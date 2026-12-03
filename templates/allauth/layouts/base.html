@@ -1,15 +1,18 @@
 {% load static %}<!doctype html>
-<html lang="de" data-theme="dark">
+<html lang="de" class="dark" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block head_title %}fufid{% endblock %}</title>
   <link rel="icon" href="{% static 'vendor/fingerprint.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'vendor/pico.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/gray-dark.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/iris-dark.css' %}">
   <link rel="stylesheet" href="{% static 'accounts.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
 <body>
+<a class="skip" href="#inhalt">Zum Inhalt</a>
 <header class="site-header">
   <nav class="container" aria-label="Hauptnavigation">
     <ul><li><a href="/" class="brand"><img src="{% static 'vendor/fingerprint.svg' %}" alt="" width="24" height="24">fufid</a></li></ul>
@@ -18,11 +21,11 @@
     {% if request.user.is_authenticated %}<li><a href="/account/">Konto</a></li>{% else %}<li><a href="/accounts/login/">Anmelden</a></li>{% endif %}</ul>
   </nav>
 </header>
-<main class="container {% block main_class %}narrow{% endblock %}">
+<main id="inhalt" class="container {% block main_class %}narrow{% endblock %}">
 {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
 {% block body %}{% block content %}{% endblock %}{% endblock %}
 </main>
-<footer class="container site-footer"><a href="/status/">Systemstatus</a></footer>
+<footer class="container site-footer"><strong>fufid</strong><a href="/status/">Systemstatus ↗</a></footer>
 {% block extra_body %}{% endblock %}
 </body>
 </html>

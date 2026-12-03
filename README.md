@@ -122,3 +122,5 @@ Die Originaldateien und ihre Lizenzen liegen in `static/vendor/`.
 Unter [fufid](https://fufi.eu.pythonanywhere.com/) können Benutzer ein Konto
 erstellen und sich anmelden. Die [Statusseite](https://fufi.eu.pythonanywhere.com/status/)
 prüft bei jedem Abruf die Datenbank. Die E-Mail-Zustellung ist separat einzurichten.
+
+Die dunklen Farbskalen Gray und Iris stammen aus [Radix Colors 3.0.0](https://www.radix-ui.com/colors). Die Website lädt die Design-Assets vom eigenen Server.

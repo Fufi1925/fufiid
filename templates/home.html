@@ -3,13 +3,17 @@
 {% block head_title %}fufid · Dein Konto{% endblock %}
 {% block main_class %}home{% endblock %}
 {% block content %}
-  <article class="welcome">
-    <img class="welcome-icon" src="{% static 'vendor/fingerprint.svg' %}" alt="" width="48" height="48">
-    <h1>Ein Konto für deine Apps.</h1>
-    <p>Mit fufid meldest du dich bei verbundenen Apps an und verwaltest dein Konto an einem Ort.</p>
-    <div class="actions">
-      <a role="button" href="{% url 'account_signup' %}">Konto erstellen</a>
-      <a role="button" class="outline secondary" href="{% url 'account_login' %}">Anmelden</a>
-    </div>
-  </article>
+<div class="hero">
+  <div>
+    <h1>Dein Konto.<br>Deine Apps.</h1>
+    <p>Einmal bei fufid anmelden und selbst entscheiden, welche Apps du mit deinem Konto verbindest.</p>
+    <div class="actions"><a role="button" href="{% url 'account_signup' %}">Konto erstellen <span aria-hidden="true">↗</span></a><a role="button" class="secondary outline" href="{% url 'account_login' %}">Anmelden</a></div>
+  </div>
+  <div class="key-art" aria-hidden="true"><div class="key-card"><div class="card-top">fufid <img src="{% static 'vendor/shield-check.svg' %}" alt=""></div><img class="print" src="{% static 'vendor/fingerprint.svg' %}" alt=""><div class="card-end">Passkey <span>••••</span></div></div></div>
+</div>
+<div class="features">
+  <section><img src="{% static 'vendor/key-round.svg' %}" alt=""><h2>Passkeys</h2><p>Melde dich mit der Displaysperre deines Geräts an. Biometrische Daten bleiben auf deinem Gerät.</p></section>
+  <section><img src="{% static 'vendor/layers.svg' %}" alt=""><h2>Verbundene Apps</h2><p>Sieh nach, welche Apps Zugriff haben, und widerrufe ihre Berechtigung jederzeit.</p></section>
+  <section><img src="{% static 'vendor/monitor-smartphone.svg' %}" alt=""><h2>Deine Geräte</h2><p>Du kannst aktive Sitzungen einsehen und dich auf einzelnen Geräten abmelden.</p></section>
+</div>
 {% endblock %}
