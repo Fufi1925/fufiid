@@ -1,0 +1,15 @@
+{% extends "allauth/layouts/base.html" %}
+{% load static %}
+{% block head_title %}fufid · Dein Konto{% endblock %}
+{% block main_class %}home{% endblock %}
+{% block content %}
+  <article class="welcome">
+    <img class="welcome-icon" src="{% static 'vendor/fingerprint.svg' %}" alt="" width="48" height="48">
+    <h1>Ein Konto für deine Apps.</h1>
+    <p>Mit fufid meldest du dich bei verbundenen Apps an und verwaltest dein Konto an einem Ort.</p>
+    <div class="actions">
+      <a role="button" href="{% url 'account_signup' %}">Konto erstellen</a>
+      <a role="button" class="outline secondary" href="{% url 'account_login' %}">Anmelden</a>
+    </div>
+  </article>
+{% endblock %}

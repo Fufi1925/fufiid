@@ -1,0 +1,14 @@
+{% extends "allauth/layouts/base.html" %}
+{% block head_title %}Systemstatus · fufid{% endblock %}
+{% block content %}
+<h1>Systemstatus</h1>
+<article>
+  {% if available %}
+  <h2 class="status-up">● Datenbank erreichbar</h2>
+  {% else %}
+  <h2 class="status-down">● Datenbank aktuell nicht erreichbar</h2>
+  {% endif %}
+  <p>Letzte Prüfung <time datetime="{{ checked_at|date:'c' }}">{{ checked_at|date:'d.m.Y, H:i:s' }} UTC</time></p>
+  <a href="{% url 'health' %}">Status als JSON</a>
+</article>
+{% endblock %}

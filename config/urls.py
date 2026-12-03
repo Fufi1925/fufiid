@@ -22,7 +22,9 @@ oauth_patterns = [
 ]
 
 urlpatterns = [
-    path("", views.dashboard, name="dashboard"),
+    path("", views.home, name="home"),
+    path("account/", views.dashboard, name="dashboard"),
+    path("status/", views.status_page, name="status"),
     path("avatar/", views.avatar, name="avatar"),
     path("devices/<int:pk>/end/", views.end_device, name="end_device"),
     path("devices/end-all/", views.end_all, name="end_all"),

@@ -49,7 +49,7 @@ class AccountTests(TestCase):
             self.assertContains(client.get("/"), "Hallo, testperson")
         response = self.client.post(reverse("end_all"))
         self.assertEqual(response.status_code, 302)
-        self.assertRedirects(second.get("/"), "/accounts/login/?next=/")
+        self.assertRedirects(second.get("/account/"), "/accounts/login/?next=/account/")
         self.assertTrue(self.user.password.startswith("argon2$argon2id"))
 
     @patch.dict(os.environ, {"ACCOUNTS_OPEN_SIGNUP": "0"})
@@ -96,7 +96,7 @@ class AccountTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password(new_password))
-        self.assertRedirects(second.get("/"), "/accounts/login/?next=/")
+        self.assertRedirects(second.get("/account/"), "/accounts/login/?next=/account/")
         self.assertEqual(self.client.get("/api/v1/records/", headers=token).status_code, 401)
 
     def test_registration_creates_user_with_uuid(self):

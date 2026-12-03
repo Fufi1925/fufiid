@@ -48,7 +48,7 @@ class PythonAnywhere:
             root_file = name in {"requirements.txt", "manage.py"}
             source_file = (
                 name.startswith(("accounts/", "config/", "static/", "templates/", "deploy/"))
-                and Path(name).suffix in {".py", ".sh", ".html", ".css"}
+                and Path(name).suffix in {".py", ".sh", ".html", ".css", ".svg", ".md", ".txt"}
                 and not any(part.startswith(".") for part in Path(name).parts)
             )
             if not root_file and not source_file:

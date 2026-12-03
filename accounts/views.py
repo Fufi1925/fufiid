@@ -7,11 +7,12 @@ from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.sessions.models import Session
-from django.db import connection, transaction
+from django.db import DatabaseError, connection, transaction
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST, require_safe
 from oauth2_provider.models import AccessToken, Grant, IDToken, RefreshToken
 from PIL import Image, ImageOps
 
@@ -56,6 +57,12 @@ def revoke_tokens(user, app_id=None):
         if app_id:
             tokens = tokens.filter(application_id=app_id)
         tokens.delete()
+
+
+def home(request):
+    if request.user.is_authenticated:
+        return dashboard(request)
+    return render(request, "home.html")
 
 
 @login_required
@@ -134,7 +141,27 @@ def delete_account(request):
     return render(request, "delete.html")
 
 
+def database_available():
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT id FROM accounts_user LIMIT 1")
+    except DatabaseError:
+        return False
+    return True
+
+
+@require_safe
+@never_cache
 def health(request):
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT id FROM accounts_user LIMIT 1")
-    return JsonResponse({"status": "ok"})
+    available = database_available()
+    return JsonResponse({"status": "ok" if available else "unavailable"}, status=200 if available else 503)
+
+
+@require_safe
+@never_cache
+def status_page(request):
+    available = database_available()
+    return render(request, "status.html", {
+        "available": available,
+        "checked_at": timezone.now(),
+    }, status=200 if available else 503)

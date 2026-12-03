@@ -112,3 +112,13 @@ Der Browser-Test `node tests/browser.cjs` benötigt Node.js, Playwright und Chro
 - `pip check` fand keine defekten Abhängigkeiten. `pip-audit` meldete keine bekannten Schwachstellen für die gepinnten Versionen.
 - Drei lokale Deployment-Tests prüfen die Release-Kennung beim Neustart und die OIDC-Issuer-URL mit simulierten HTTP-Antworten.
 - Live-Deployment, echte Plattform-Authentifikatoren und SMTP-Zustellung sind noch nicht verifiziert.
+
+## Website und Live-Status
+
+Die Oberfläche verwendet [Pico CSS 2.1.1](https://picocss.com/) und das
+[Fingerprint-Icon aus Lucide 0.468.0](https://lucide.dev/icons/fingerprint).
+Die Originaldateien und ihre Lizenzen liegen in `static/vendor/`.
+
+Unter [fufid](https://fufi.eu.pythonanywhere.com/) können Benutzer ein Konto
+erstellen und sich anmelden. Die [Statusseite](https://fufi.eu.pythonanywhere.com/status/)
+prüft bei jedem Abruf die Datenbank. Die E-Mail-Zustellung ist separat einzurichten.
