@@ -1,0 +1,155 @@
+"""Stage or activate a release using the documented PythonAnywhere EU API."""
+
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import re
+import subprocess
+from urllib.parse import quote
+
+import requests
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class PythonAnywhere:
+    def __init__(self):
+        username = os.environ["PYTHONANYWHERE_USERNAME"]
+        host = os.getenv("PYTHONANYWHERE_HOST", "eu.pythonanywhere.com")
+        if host != "eu.pythonanywhere.com" or not re.fullmatch(r"[a-zA-Z0-9]+", username):
+            raise ValueError("Expected PythonAnywhere EU and a valid username")
+        self.base = f"https://{host}/api/v0/user/{username}/"
+        self.domain = f"{username}.eu.pythonanywhere.com"
+        self.webapp = f"webapps/{self.domain}/"
+        self.wsgi = f"/var/www/{username}_eu_pythonanywhere_com_wsgi.py"
+        self.root = f"/home/{username}/account-system"
+        self.session = requests.Session()
+        self.session.headers["Authorization"] = "Token " + os.environ["PYTHONANYWHERE_API_TOKEN"]
+
+    def call(self, method, path, expected=(200,), **kwargs):
+        response = self.session.request(method, self.base + path, timeout=30, allow_redirects=False, **kwargs)
+        if response.status_code not in expected:
+            raise RuntimeError(f"PythonAnywhere {method} {path}: HTTP {response.status_code}")
+        return response
+
+    def files_path(self, path):
+        return "files/path" + quote(path, safe="/")
+
+    def upload(self, path, content):
+        self.call("POST", self.files_path(path), (200, 201), files={"content": ("content", content)})
+
+    def upload_release(self, release):
+        # Use the committed tree so ignored secrets and work-in-progress edits stay local.
+        tree = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", "-z", "HEAD"], cwd=ROOT)
+        for name in tree.decode().split("\0"):
+            root_file = name in {"requirements.txt", "manage.py"}
+            source_file = (
+                name.startswith(("accounts/", "config/", "static/", "templates/", "deploy/"))
+                and Path(name).suffix in {".py", ".sh", ".html", ".css"}
+                and not any(part.startswith(".") for part in Path(name).parts)
+            )
+            if not root_file and not source_file:
+                continue
+            content = subprocess.check_output(["git", "show", f"HEAD:{name}"], cwd=ROOT)
+            self.upload(f"{self.root}/releases/{release}/{name}", content)
+
+    def provision(self):
+        existing = self.call("GET", self.webapp, (200, 404))
+        if existing.status_code == 404:
+            self.call("POST", "webapps/", (200, 201), data={
+                "domain_name": self.domain, "python_version": "python312",
+            })
+        else:
+            config = existing.json()
+            source = config.get("source_directory") or ""
+            if source and not source.startswith(self.root + "/releases/"):
+                raise RuntimeError("The free web app slot belongs to an existing project")
+
+    def activate(self, release):
+        ready = f"{self.root}/state/ready-{release}"
+        requirements_hash = self.call("GET", self.files_path(ready)).text.strip()
+        if not re.fullmatch("[a-f0-9]{64}", requirements_hash):
+            raise RuntimeError("Release marker has an invalid dependency hash")
+        venv = f"{self.root}/venvs/{requirements_hash}"
+        existing = self.call("GET", self.files_path(self.wsgi), (200, 404))
+        if existing.ok and b"accounts-system-managed" not in existing.content:
+            config = self.call("GET", self.webapp).json()
+            if config.get("source_directory"):
+                raise RuntimeError("An existing WSGI configuration owns this domain")
+        source = f"{self.root}/releases/{release}"
+        wsgi = f"""# accounts-system-managed
+import os
+import shlex
+import sys
+from pathlib import Path
+
+for line in Path({(self.root + '/state/settings.env')!r}).read_text().splitlines():
+    if line.startswith("export "):
+        key, value = line[7:].split("=", 1)
+        os.environ[key] = shlex.split(value)[0]
+sys.path.insert(0, {source!r})
+from config.wsgi import application
+"""
+        old_config = self.call("GET", self.webapp).json()
+        try:
+            self.upload(self.wsgi, wsgi.encode())
+            self.call("PATCH", self.webapp, data={
+                "source_directory": source, "virtualenv_path": venv, "force_https": "true",
+            })
+            self.reload()
+            response = requests.get(f"https://{self.domain}/health/", timeout=20, allow_redirects=False)
+            response.raise_for_status()
+            if response.json().get("status") != "ok":
+                raise RuntimeError("Invalid health response")
+            discovery = requests.get(
+                f"https://{self.domain}/.well-known/openid-configuration", timeout=20, allow_redirects=False,
+            )
+            discovery.raise_for_status()
+            metadata = discovery.json()
+            if metadata.get("issuer") != f"https://{self.domain}":
+                raise RuntimeError("OIDC issuer does not match the deployed domain")
+        except (RuntimeError, ValueError, requests.RequestException):
+            if existing.ok:
+                self.upload(self.wsgi, existing.content)
+                self.call("PATCH", self.webapp, data={
+                    key: old_config[key] for key in ("source_directory", "virtualenv_path", "force_https")
+                    if old_config.get(key) is not None
+                })
+                self.reload()
+            raise
+
+    def reload(self):
+        self.call("POST", self.webapp + "reload/", (200, 202, 204))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("phase", choices=["probe", "stage", "activate"])
+    parser.add_argument("--release")
+    args = parser.parse_args()
+    api = PythonAnywhere()
+    if args.phase == "probe":
+        api.call("GET", "cpu/")
+        api.call("GET", "default_python3_version/")
+        api.call("GET", "webapps/")
+        print("Authentication, CPU, Python version and web app listing verified.")
+        return
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT)
+    release = args.release or hashlib.sha256(revision).hexdigest()[:16]
+    if not re.fullmatch("[a-f0-9]{16}", release):
+        parser.error("Expected a 16-character release ID")
+    if args.phase == "stage":
+        if args.release:
+            parser.error("Stage derives the release ID from the current commit")
+        api.provision()
+        api.upload_release(release)
+        print(f'bash "$HOME/account-system/releases/{release}/deploy/bootstrap.sh" {release}')
+    else:
+        api.activate(release)
+        print(f"https://{api.domain}/")
+
+
+if __name__ == "__main__":
+    main()

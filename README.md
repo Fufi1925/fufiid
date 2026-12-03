@@ -1,0 +1,112 @@
+# Zentrales Account-System
+
+Django-Identitätsanbieter mit OIDC, Passkeys und einer nach Account und Client getrennten Daten-API. Der Zugang zur Registrierung ist standardmäßig geschlossen. Der Textspeicher ist eine eigenständige Django-Anwendung und greift ausschließlich über OIDC und HTTPS beziehungsweise lokales HTTP auf das Backend zu.
+
+## Lokal starten
+
+Python 3.12 und OpenSSL sind erforderlich. Führe die Befehle im Projektverzeichnis aus.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+umask 077
+mkdir -p state
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out state/oidc.pem
+export DJANGO_SECRET_KEY="$(openssl rand -hex 48)"
+export ACCOUNTS_OIDC_KEY="$PWD/state/oidc.pem"
+export ACCOUNTS_LOCAL=1
+python manage.py migrate
+python manage.py createcachetable
+python manage.py createsuperuser
+python manage.py collectstatic --noinput
+python manage.py runserver localhost:3000
+```
+
+- Account-Verwaltung unter `http://localhost:3000/`.
+- Entwicklerbereich unter `http://localhost:3000/developer/`. Ein Staff-Account ist erforderlich.
+- Für lokale Registrierung mit Wegwerfkonten setze beim Serverstart `ACCOUNTS_OPEN_SIGNUP=1`. Entferne diese Variable für geschlossene Tests und lege Teilnehmer im Entwicklerbereich an.
+- Passkeys benötigen eine sichere Origin. Für den lokalen Test verwende durchgängig den Hostnamen `localhost`. Das Gerät bestätigt den Zugriff lokal per Biometrie oder PIN. Der Server erhält die kryptografische Bestätigung.
+
+### Test-App
+
+Öffne ein zweites Terminal im gleichen Projektordner. Setze dort dieselben Backend-Variablen für den Registrierungsschritt. Registriere den Test-Client genau einmal und notiere seine Client-ID.
+
+```bash
+source .venv/bin/activate
+python manage.py register_testapp
+export TESTAPP_CLIENT_ID='<ausgegebene Client-ID>'
+export TESTAPP_SECRET_KEY="$(openssl rand -hex 48)"
+export TESTAPP_ISSUER=http://localhost:3000
+export DJANGO_SETTINGS_MODULE=testapp.settings
+python -m django migrate
+python -m django runserver 127.0.0.1:3100
+```
+
+Öffne `http://127.0.0.1:3100/`. Melde dich an, erlaube den Zugriff, speichere einen Text und melde dich erneut an. Über die zentrale Account-Verwaltung kannst du einen Passkey anlegen und für die nächste zentrale Anmeldung verwenden. Die Abmeldung aus dem Textspeicher beendet dessen Sitzung. Für eine neue zentrale Anmeldeaufforderung melde dich zusätzlich am Konto ab.
+
+## Eigene Apps integrieren
+
+1. Registriere im Entwicklerbereich pro App einen Client mit RS256, einer festen Redirect-URL und den gewünschten Berechtigungen. Die Test-App verwendet einen öffentlichen Client. Native Apps starten den Login im Systembrowser und verwenden eine registrierte App-Link-URL.
+2. Lade die Discovery-Konfiguration von `/.well-known/openid-configuration` am Issuer. Verwende Authorization Code mit PKCE S256, zufälligem `state` und `nonce`. Lass eine etablierte OIDC-Bibliothek Issuer, Signatur über JWKS, Algorithmus, Audience, Ablauf und Nonce prüfen.
+3. Verwende `openid` für die Identität, `profile` für den Anzeigenamen und `data` für den Datenspeicher. Identifiziere Nutzer mit dem Paar aus `iss` und `sub`. Bewahre native Tokens im Keystore oder Keychain auf. Serverseitige Clients halten Tokens auf ihrem Server.
+4. Übermittle Access-Tokens im Header `Authorization: Bearer …`. Access-Tokens laufen nach fünf Minuten ab. Neu ausgegebene Refresh-Tokens ersetzen die alten. Bei Abmeldung stellt Discovery den Widerrufsendpunkt bereit.
+
+| Methode | Pfad | Verhalten |
+|---|---|---|
+| GET | `/api/v1/records/` | Aktueller Datensatz pro Schlüssel inklusive Löschmarkierungen |
+| GET | `/api/v1/records/<key>/` | Aktueller Wert und Version eines vorhandenen Eintrags |
+| PUT | `/api/v1/records/<key>/` | JSON mit `value`. Sende `If-Match: "0"` zum Anlegen oder die bekannte Version zum Ändern |
+| DELETE | `/api/v1/records/<key>/` | Sende die bekannte Version in `If-Match`. Erzeugt eine Löschmarkierung mit erhöhter Version |
+
+Bei HTTP 412 lädt der Client den aktuellen Stand und löst den Konflikt. Pro Benutzer und App gelten 128 Schlüssel inklusive Löschmarkierungen und 8 KiB pro gespeichertem Wert. Datenversionen sind für Synchronisation und Konflikterkennung. Ein gelöschter Wert ist über die API nicht mehr abrufbar. Aufbewahrte Backups können ältere Daten enthalten.
+
+## PythonAnywhere EU
+
+Der dokumentierte Gratis-Tarif hat eine Web-App mit einem Worker, 512 MiB Speicherplatz, ein CPU-Kontingent und eine monatliche Ablaufzeit. Die separate Test-App läuft deshalb lokal oder auf einem eigenen autorisierten Host. Prüfe ausgehende Verbindungen und installierbare Wheels im EU-Konto. Die REST-Aufrufe stammen aus der offiziellen Dokumentation. Der erste Lauf auf einem echten Konto steht aus.
+
+1. Lege ein kostenloses EU-Konto an und erzeuge einen API-Token. Stelle `PYTHONANYWHERE_USERNAME`, `PYTHONANYWHERE_API_TOKEN` und optional `PYTHONANYWHERE_HOST=eu.pythonanywhere.com` im geschützten Terminal bereit.
+2. Führe `python deploy/pythonanywhere.py probe` und `python deploy/pythonanywhere.py stage` aus. Der zweite Befehl lädt ausschließlich den letzten Commit hoch und gibt den Bash-Befehl für dieses Release aus.
+3. Führe den ausgegebenen Befehl einmal in einer PythonAnywhere-Bash-Konsole aus. Er verwaltet Schlüssel, virtuelle Umgebung, Sicherung, Migration und statische Dateien. API-erstellte Konsolen starten laut Dokumentation erst beim Verbinden im Browser.
+4. Führe lokal `python deploy/pythonanywhere.py activate` aus. Das Skript setzt WSGI und HTTPS, lädt die App neu und prüft `/health/`. Die Account-Verwaltung liegt danach unter `https://<Benutzername>.eu.pythonanywhere.com/`.
+5. Lege den ersten Betreiber in der PythonAnywhere-Konsole an, indem du im aktiven Release die geschützte Datei `~/account-system/state/settings.env` lädst und mit dessen Python-Umgebung `manage.py createsuperuser` ausführst.
+
+Für Updates verwende dieselben drei Phasen in einem Wartungsfenster. Installiere Releases mit inkompatiblen Migrationen erst nach einem Wiederherstellungstest. Bei einer fehlgeschlagenen Aktivierung versucht das Skript, vorhandene WSGI-Konfiguration und Web-App-Einstellungen zurückzusetzen. Eine Datenbankmigration wird dabei nicht rückgängig gemacht. Lies die Backup-Anleitung, bevor du eine neue Datenbankdatei einsetzt.
+
+Quellen [PythonAnywhere REST API](https://help.pythonanywhere.com/pages/API/) · [Gratis-Tarif](https://help.pythonanywhere.com/pages/FreeAccountsFeatures/) · [Deployment-Beispiel](https://help.pythonanywhere.com/pages/IntegratingWithPythonAnywhere/).
+
+### Backup, Wiederherstellung und Betrieb
+
+Setze `ACCOUNTS_BACKUP_KEY` auf eine geschützte Datei mit einem Fernet-Schlüssel und lagere eine Kopie des Schlüssels getrennt. Das Bootstrap-Skript erzeugt diesen Schlüssel für das Hosting.
+
+```bash
+python deploy/backup.py backup /pfad/db.sqlite3 /pfad/backup.enc
+python deploy/backup.py restore /pfad/backup.enc /pfad/restored.sqlite3
+```
+
+Teste die wiederhergestellte Datei separat. Stoppe vor einem Wechsel alle Schreiber und bewahre die bisherige Datei auf. Verwende für den neuen Datenbankstand einen neuen Dateipfad, passe `ACCOUNTS_DATABASE` an und starte die Web-App neu. Nach einer Wiederherstellung aus einer älteren Sicherung widerrufe wiederhergestellte Sessions und Tokens, bevor du die App erneut öffnest. Überwache Plattenverbrauch und Ablaufdatum beim Hoster. Es läuft kein Hintergrunddienst für automatische Bereinigung.
+
+E-Mail-Verifizierung und Passwort-Reset per Mail benötigen einen geeigneten SMTP-Dienst und einen echten Zustelltest. In der Standardkonfiguration steht passwortlosen Nutzern die Wiederherstellung über allauth-Codes zur Verfügung. Beim Verlust aller Faktoren ohne konfigurierten Mailversand ist ein betreuter, separat identitätsgeprüfter Wiederherstellungsprozess nötig.
+
+SQLite-Dateien enthalten Testdaten und müssen auf dem Host vor fremdem Zugriff geschützt werden. Konfiguriere und prüfe zusätzlich die Plattform-Logs, da Webserver trotz datenarmen Anwendungslogs Anfragepfade und Query-Parameter erfassen können. Berechtigungen und Backups müssen vor dem Einsatz mit sensiblen Daten geprüft werden. Der Textspeicher bietet keine Ende-zu-Ende-Verschlüsselung für Passworttresore.
+
+## Prüfungen
+
+```bash
+python manage.py test
+python manage.py makemigrations --check --dry-run
+python -m pip check
+```
+
+Die automatisierten Tests decken Registrierungssperre, Passwortlogin, Sitzungswiderruf, OIDC Discovery und JWKS, PKCE-Codeaustausch, Refresh-Rotation, Scope-Prüfung, Datentrennung und Versionskonflikte ab. Der SQLite-Cache für Login-Drosselung wird durch `createcachetable` eingerichtet. Mit `pip-audit -r requirements.txt` kannst du die gepinnten Paketversionen gegen bekannte Schwachstellen prüfen.
+
+Der Browser-Test `node tests/browser.cjs` benötigt Node.js, Playwright und Chromium sowie beide lokalen Server. Aktiviere dafür die Registrierung nur in einer Wegwerf-Datenbank. Optional lässt sich ein vorhandener Chromium-Pfad über `CHROMIUM_PATH` angeben. Der Test legt ein zufälliges Testkonto an und registriert einen virtuellen CTAP2-Passkey.
+
+### Ergebnisse dieser Umsetzung
+
+- Sieben Django-Tests bestanden. Konsistenz der Migrationen und Django-Produktionsprüfungen waren fehlerfrei.
+- Chromium bestätigte Registrierung, Passwortlogin, den separaten OIDC-Client, Single Sign-on, Textspeicherung und erneutes Abrufen nach Abmeldung aus der Test-App. Registrierung und passwortloses Anmelden mit einem virtuellen CTAP2-Passkey bestanden.
+- Eine verschlüsselte SQLite-Sicherung wurde in eine neue Datei zurückgespielt. Die logischen Inhalte der Originaldatei und der Wiederherstellung stimmten überein.
+- 20 lokale Argon2id-Verifikationen hatten einen Median von 22,2 ms und ein Maximum von 26,8 ms. Das CPU-Verhalten auf PythonAnywhere bleibt offen.
+- `pip check` fand keine defekten Abhängigkeiten. `pip-audit` meldete keine bekannten Schwachstellen für die gepinnten Versionen.
+- Live-Deployment, echte Plattform-Authentifikatoren und SMTP-Zustellung sind noch nicht verifiziert.
