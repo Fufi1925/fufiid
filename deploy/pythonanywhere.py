@@ -22,9 +22,9 @@ class PythonAnywhere:
         if host != "eu.pythonanywhere.com" or not re.fullmatch(r"[a-zA-Z0-9]+", username):
             raise ValueError("Expected PythonAnywhere EU and a valid username")
         self.base = f"https://{host}/api/v0/user/{username}/"
-        self.domain = f"{username}.eu.pythonanywhere.com"
+        self.domain = f"{username.lower()}.eu.pythonanywhere.com"
         self.webapp = f"webapps/{self.domain}/"
-        self.wsgi = f"/var/www/{username}_eu_pythonanywhere_com_wsgi.py"
+        self.wsgi = f"/var/www/{username.lower()}_eu_pythonanywhere_com_wsgi.py"
         self.root = f"/home/{username}/fufid"
         self.session = requests.Session()
         self.session.headers["Authorization"] = "Token " + os.environ["PYTHONANYWHERE_API_TOKEN"]
@@ -57,8 +57,8 @@ class PythonAnywhere:
             self.upload(f"{self.root}/releases/{release}/{name}", content)
 
     def provision(self):
-        existing = self.call("GET", self.webapp, (200, 404))
-        if existing.status_code == 404:
+        webapps = self.call("GET", "webapps/").json()
+        if self.domain not in webapps:
             self.call("POST", "webapps/", (200, 201), data={
                 "domain_name": self.domain, "python_version": "python312",
             })

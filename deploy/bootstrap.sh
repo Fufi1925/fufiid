@@ -13,7 +13,7 @@ if [[ ! -s "$state/settings.env" ]]; then
     openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$state/oidc.pem"
     {
         printf 'export DJANGO_SECRET_KEY=%q\n' "$(openssl rand -hex 48)"
-        printf 'export ACCOUNTS_ISSUER=https://%s.eu.pythonanywhere.com\n' "$(id -un)"
+        printf 'export ACCOUNTS_ISSUER=https://%s.eu.pythonanywhere.com\n' "$(id -un | tr '[:upper:]' '[:lower:]')"
         printf 'export ACCOUNTS_DATABASE=%q\n' "$state/db.sqlite3"
         printf 'export ACCOUNTS_OIDC_KEY=%q\n' "$state/oidc.pem"
         printf 'export ACCOUNTS_BACKUP_KEY=%q\n' "$state/backup.key"
