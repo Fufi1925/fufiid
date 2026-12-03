@@ -86,7 +86,7 @@ python deploy/backup.py restore /pfad/backup.enc /pfad/restored.sqlite3
 
 Teste die wiederhergestellte Datei separat. Stoppe vor einem Wechsel alle Schreiber und bewahre die bisherige Datei auf. Verwende für den neuen Datenbankstand einen neuen Dateipfad, passe `ACCOUNTS_DATABASE` an und starte die Web-App neu. Nach einer Wiederherstellung aus einer älteren Sicherung widerrufe wiederhergestellte Sessions und Tokens, bevor du die App erneut öffnest. Überwache Plattenverbrauch und Ablaufdatum beim Hoster. Es läuft kein Hintergrunddienst für automatische Bereinigung.
 
-E-Mail-Verifizierung und Passwort-Reset per Mail benötigen einen geeigneten SMTP-Dienst und einen echten Zustelltest. In der Standardkonfiguration steht passwortlosen Nutzern die Wiederherstellung über allauth-Codes zur Verfügung. Beim Verlust aller Faktoren ohne konfigurierten Mailversand ist ein betreuter, separat identitätsgeprüfter Wiederherstellungsprozess nötig.
+E-Mail-Verifizierung und Passwort-Reset per Mail benötigen einen geeigneten SMTP-Dienst und einen echten Zustelltest. Allauth-Wiederherstellungscodes ersetzen einen verlorenen zweiten Faktor, wenn das Passwort noch bekannt ist. Beim Verlust aller Faktoren ohne konfigurierten Mailversand ist ein betreuter, separat identitätsgeprüfter Wiederherstellungsprozess nötig.
 
 SQLite-Dateien enthalten Testdaten und müssen auf dem Host vor fremdem Zugriff geschützt werden. Konfiguriere und prüfe zusätzlich die Plattform-Logs, da Webserver trotz datenarmen Anwendungslogs Anfragepfade und Query-Parameter erfassen können. Berechtigungen und Backups müssen vor dem Einsatz mit sensiblen Daten geprüft werden. Der Textspeicher bietet keine Ende-zu-Ende-Verschlüsselung für Passworttresore.
 
@@ -100,7 +100,7 @@ python -m pip check
 
 Die automatisierten Tests decken Registrierungssperre, Passwortlogin, Sitzungswiderruf, OIDC Discovery und JWKS, PKCE-Codeaustausch, Refresh-Rotation, Scope-Prüfung, Datentrennung und Versionskonflikte ab. Der SQLite-Cache für Login-Drosselung wird durch `createcachetable` eingerichtet. Mit `pip-audit -r requirements.txt` kannst du die gepinnten Paketversionen gegen bekannte Schwachstellen prüfen.
 
-Der Browser-Test `node tests/browser.cjs` benötigt Node.js, Playwright und Chromium sowie beide lokalen Server. Aktiviere dafür die Registrierung nur in einer Wegwerf-Datenbank. Optional lässt sich ein vorhandener Chromium-Pfad über `CHROMIUM_PATH` angeben. Der Test legt ein zufälliges Testkonto an und registriert einen virtuellen CTAP2-Passkey.
+Der Browser-Test `node tests/browser.cjs` benötigt Node.js, Playwright und Chromium sowie beide lokalen Server. Installiere Playwright mit `npm install --no-save playwright` und Chromium mit `npx playwright install chromium`. Aktiviere dafür die Registrierung nur in einer Wegwerf-Datenbank. Optional lässt sich ein vorhandener Chromium-Pfad über `CHROMIUM_PATH` angeben. Der Test legt ein zufälliges Testkonto an und registriert einen virtuellen CTAP2-Passkey.
 
 ### Ergebnisse dieser Umsetzung
 

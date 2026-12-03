@@ -61,11 +61,14 @@ class PythonAnywhere:
             self.call("POST", "webapps/", (200, 201), data={
                 "domain_name": self.domain, "python_version": "python312",
             })
+            self.upload(f"{self.root}/state/managed-domain", self.domain.encode())
         else:
-            config = existing.json()
-            source = config.get("source_directory") or ""
-            if source and not source.startswith(self.root + "/releases/"):
-                raise RuntimeError("The free web app slot belongs to an existing project")
+            self.require_managed_domain()
+
+    def require_managed_domain(self):
+        marker = self.call("GET", self.files_path(f"{self.root}/state/managed-domain"), (200, 404))
+        if not marker.ok or marker.text.strip() != self.domain:
+            raise RuntimeError("The web app slot is not marked as managed by this project")
 
     def activate(self, release):
         ready = f"{self.root}/state/ready-{release}"
@@ -73,11 +76,8 @@ class PythonAnywhere:
         if not re.fullmatch("[a-f0-9]{64}", requirements_hash):
             raise RuntimeError("Release marker has an invalid dependency hash")
         venv = f"{self.root}/venvs/{requirements_hash}"
+        self.require_managed_domain()
         existing = self.call("GET", self.files_path(self.wsgi), (200, 404))
-        if existing.ok and b"accounts-system-managed" not in existing.content:
-            config = self.call("GET", self.webapp).json()
-            if config.get("source_directory"):
-                raise RuntimeError("An existing WSGI configuration owns this domain")
         source = f"{self.root}/releases/{release}"
         wsgi = f"""# accounts-system-managed
 import os

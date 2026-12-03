@@ -6,3 +6,5 @@ __pycache__/
 *.enc
 state/
 staticfiles/
+
+node_modules/
