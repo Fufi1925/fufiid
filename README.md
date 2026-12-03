@@ -1,4 +1,4 @@
-# Zentrales Account-System
+# fufid
 
 Django-Identitätsanbieter mit OIDC, Passkeys und einer nach Account und Client getrennten Daten-API. Der Zugang zur Registrierung ist standardmäßig geschlossen. Der Textspeicher ist eine eigenständige Django-Anwendung und greift ausschließlich über OIDC und HTTPS beziehungsweise lokales HTTP auf das Backend zu.
 
@@ -69,7 +69,7 @@ Der dokumentierte Gratis-Tarif hat eine Web-App mit einem Worker, 512 MiB Speich
 2. Führe `python deploy/pythonanywhere.py probe` und `python deploy/pythonanywhere.py stage` aus. Der zweite Befehl lädt ausschließlich den letzten Commit hoch und gibt den Bash-Befehl für dieses Release aus.
 3. Führe den ausgegebenen Befehl einmal in einer PythonAnywhere-Bash-Konsole aus. Er verwaltet Schlüssel, virtuelle Umgebung, Sicherung, Migration und statische Dateien. API-erstellte Konsolen starten laut Dokumentation erst beim Verbinden im Browser.
 4. Führe lokal `python deploy/pythonanywhere.py activate` aus. Das Skript setzt WSGI und HTTPS, lädt die App neu und prüft `/health/`. Die Account-Verwaltung liegt danach unter `https://<Benutzername>.eu.pythonanywhere.com/`.
-5. Lege den ersten Betreiber in der PythonAnywhere-Konsole an, indem du im aktiven Release die geschützte Datei `~/account-system/state/settings.env` lädst und mit dessen Python-Umgebung `manage.py createsuperuser` ausführst.
+5. Lege den ersten Betreiber in der PythonAnywhere-Konsole an, indem du im aktiven Release die geschützte Datei `~/fufid/state/settings.env` lädst und mit dessen Python-Umgebung `manage.py createsuperuser` ausführst.
 
 Für Updates verwende dieselben drei Phasen in einem Wartungsfenster. Installiere Releases mit inkompatiblen Migrationen erst nach einem Wiederherstellungstest. Bei einer fehlgeschlagenen Aktivierung versucht das Skript, vorhandene WSGI-Konfiguration und Web-App-Einstellungen zurückzusetzen. Eine Datenbankmigration wird dabei nicht rückgängig gemacht. Lies die Backup-Anleitung, bevor du eine neue Datenbankdatei einsetzt.
 

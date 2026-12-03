@@ -13,7 +13,7 @@ def response(payload, *, release=None):
     result.status_code = 200
     result._content = json.dumps(payload).encode()
     if release:
-        result.headers["X-Accounts-Release"] = release
+        result.headers["X-Fufid-Release"] = release
     return result
 
 

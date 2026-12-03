@@ -25,7 +25,7 @@ class PythonAnywhere:
         self.domain = f"{username}.eu.pythonanywhere.com"
         self.webapp = f"webapps/{self.domain}/"
         self.wsgi = f"/var/www/{username}_eu_pythonanywhere_com_wsgi.py"
-        self.root = f"/home/{username}/account-system"
+        self.root = f"/home/{username}/fufid"
         self.session = requests.Session()
         self.session.headers["Authorization"] = "Token " + os.environ["PYTHONANYWHERE_API_TOKEN"]
 
@@ -80,7 +80,7 @@ class PythonAnywhere:
         self.require_managed_domain()
         existing = self.call("GET", self.files_path(self.wsgi), (200, 404))
         source = f"{self.root}/releases/{release}"
-        wsgi = f"""# accounts-system-managed
+        wsgi = f"""# fufid-managed
 import os
 import shlex
 import sys
@@ -96,7 +96,7 @@ from config.wsgi import application as django_application
 def application(environ, start_response):
     def identify_release(status, headers, exc_info=None):
         if environ.get("PATH_INFO") == "/health/":
-            headers.append(("X-Accounts-Release", {release!r}))
+            headers.append(("X-Fufid-Release", {release!r}))
         return start_response(status, headers, exc_info)
 
     return django_application(environ, identify_release)
@@ -127,7 +127,7 @@ def application(environ, start_response):
                 health.raise_for_status()
                 if (
                     health.status_code == 200
-                    and health.headers.get("X-Accounts-Release") == release
+                    and health.headers.get("X-Fufid-Release") == release
                     and health.json().get("status") == "ok"
                 ):
                     break
@@ -170,7 +170,7 @@ def main():
             parser.error("Stage derives the release ID from the current commit")
         api.provision()
         api.upload_release(release)
-        print(f'bash "$HOME/account-system/releases/{release}/deploy/bootstrap.sh" {release}')
+        print(f'bash "$HOME/fufid/releases/{release}/deploy/bootstrap.sh" {release}')
     else:
         api.activate(release)
         print(f"https://{api.domain}/")

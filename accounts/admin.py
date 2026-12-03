@@ -11,7 +11,7 @@ from .models import AppPolicy, User
 
 
 Application = get_application_model()
-admin.site.site_header = "Account-System · Entwicklerbereich"
+admin.site.site_header = "fufid · Entwicklerbereich"
 
 
 class PolicyForm(forms.ModelForm):

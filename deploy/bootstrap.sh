@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
-exec 9>"$HOME/.accounts-deploy.lock"
+exec 9>"$HOME/.fufid-deploy.lock"
 flock -n 9
-root="$HOME/account-system"
+root="$HOME/fufid"
 release="$root/releases/${1:?release ID required}"
 [[ "$1" =~ ^[a-f0-9]{16}$ ]]
 state="$root/state"
