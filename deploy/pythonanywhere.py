@@ -58,7 +58,7 @@ class PythonAnywhere:
 
     def provision(self):
         webapps = self.call("GET", "webapps/").json()
-        if self.domain not in webapps:
+        if not any(app["domain_name"] == self.domain for app in webapps):
             self.call("POST", "webapps/", (200, 201), data={
                 "domain_name": self.domain, "python_version": "python312",
             })
