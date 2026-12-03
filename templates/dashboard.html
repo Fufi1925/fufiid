@@ -1,36 +1,106 @@
 {% extends "allauth/layouts/base.html" %}
-{% block main_class %}{% endblock %}
+{% load static %}
+{% block head_title %}Mein Konto · Fufi ID{% endblock %}
+{% block main_class %}account-page{% endblock %}
 {% block content %}
 <div class="account-layout">
-<nav class="account-nav panel" aria-label="Kontobereiche"><ul>
-<li><a href="#profil">Profil</a></li><li><a href="#sicherheit">Sicherheit</a></li>
-<li><a href="#geraete">Geräte</a></li><li><a href="#apps">Apps</a></li>
-<li><a href="#einstellungen">Einstellungen</a></li>
-{% if request.user.is_staff %}<li><a href="/developer/">Entwicklerbereich</a></li>{% endif %}
-</ul></nav>
-<div class="account-body">
-<h1>Hallo, {{ user.username }}</h1>
-<p>{{ user.email }} · <code>{{ user.pk }}</code></p>
-<div class="grid">
-<section id="profil"><h2>Persönliche Informationen</h2>
-{% if user.avatar %}<img class="avatar" src="{% url 'avatar' %}" alt="Profilbild">{% endif %}
-<form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button>Profil speichern</button></form></section>
-<section id="sicherheit"><h2>Sicherheit</h2>
-<p><a href="{% url 'account_change_password' %}">Passwort ändern</a></p>
-<p><a href="{% url 'mfa_index' %}">Passkeys und Wiederherstellungscodes</a></p>
-{% if mail_configured %}<p><a href="{% url 'account_email' %}">E-Mail-Adressen verwalten</a></p>{% endif %}
-<ul>{% for event in events %}<li>{{ event.created|date:"d.m.Y H:i" }} · {{ event.action }}</li>{% empty %}<li>Keine Einträge</li>{% endfor %}</ul></section>
-<section id="geraete"><h2>Geräte und Sitzungen</h2>
-{% for device in devices %}<form action="{% url 'end_device' device.pk %}" method="post">{% csrf_token %}
-<p>{{ device.label }}{% if device.key == request.session.session_key %} · Aktuell{% endif %}</p><button>Diese Sitzung beenden</button></form>{% endfor %}
-<form action="{% url 'end_all' %}" method="post">{% csrf_token %}<button>Alle Geräte und Apps abmelden</button></form></section>
-<section id="apps"><h2>Verbundene Apps</h2>
-{% for app in apps %}<form action="{% url 'disconnect' app.application_id %}" method="post">{% csrf_token %}<p>{{ app.application__name }}</p><button>Zugriff widerrufen</button></form>
-{% empty %}<p>Keine verbundenen Apps</p>{% endfor %}</section>
-<section><h2>Gespeicherte Daten</h2>
-<ul>{% for record in records %}<li>{{ record.application.name }} · {{ record.key }} · Version {{ record.version }}</li>{% empty %}<li>Keine Daten gespeichert</li>{% endfor %}</ul></section>
-<section id="einstellungen"><h2>Account-Einstellungen</h2><p><a href="{% url 'account_logout' %}">Abmelden</a></p><p><a href="{% url 'delete_account' %}">Account löschen</a></p></section>
-</div>
-</div>
+  <aside class="account-sidebar">
+    <strong>Mein Konto</strong>
+    <nav class="account-nav" aria-label="Kontobereiche">
+      {% url 'dashboard' as overview_url %}
+      {% url 'account_profile' as profile_url %}
+      {% url 'account_security' as security_url %}
+      {% url 'account_devices' as devices_url %}
+      {% url 'account_apps' as apps_url %}
+      {% url 'account_settings' as settings_url %}
+      {% include "account/section_link.html" with href=overview_url key="uebersicht" label="Übersicht" %}
+      {% include "account/section_link.html" with href=profile_url key="profil" label="Profil" %}
+      {% include "account/section_link.html" with href=security_url key="sicherheit" label="Sicherheit" %}
+      {% include "account/section_link.html" with href=devices_url key="geraete" label="Geräte" %}
+      {% include "account/section_link.html" with href=apps_url key="apps" label="Apps & Daten" %}
+      {% include "account/section_link.html" with href=settings_url key="einstellungen" label="Einstellungen" %}
+      {% if user.is_staff %}<a href="/developer/">Entwicklerbereich</a>{% endif %}
+    </nav>
+  </aside>
+
+  <div class="account-body">
+    {% if section == "uebersicht" %}
+      <div class="account-heading"><h1>Hallo, {{ user.username }}</h1><p>Was möchtest du verwalten?</p></div>
+      <div class="account-card-list">
+        {% include "account/action_link.html" with href=profile_url icon="vendor/fingerprint.svg" label="Profil bearbeiten" description="Name und Profilbild ändern" %}
+        {% include "account/action_link.html" with href=security_url icon="vendor/shield-check.svg" label="Anmeldung absichern" description="Passkeys, Passwort und letzte Aktivitäten" %}
+        {% include "account/action_link.html" with href=devices_url icon="vendor/monitor-smartphone.svg" label="Geräte verwalten" description="Angemeldete Sitzungen prüfen oder beenden" %}
+        {% include "account/action_link.html" with href=apps_url icon="vendor/layers.svg" label="Apps und Daten ansehen" description="Berechtigungen und gespeicherte Daten prüfen" %}
+      </div>
+    {% elif section == "profil" %}
+      <div class="account-heading"><h1>Profil</h1><p>Bearbeite deinen Namen und dein Profilbild.</p></div>
+      <section class="panel">
+        <div class="profile-summary">
+          {% if user.avatar %}<img class="avatar" src="{% url 'avatar' %}" alt="">
+          {% else %}<span class="profile-initial" aria-hidden="true">{{ user.username|first|upper }}</span>{% endif %}
+          <div><strong>{{ user.username }}</strong><br><span>{{ user.email }}</span></div>
+        </div>
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button type="submit">Profil speichern</button>
+        </form>
+      </section>
+    {% elif section == "sicherheit" %}
+      <div class="account-heading"><h1>Sicherheit</h1><p>Verwalte deine Anmeldung und prüfe Änderungen am Konto.</p></div>
+      <div class="account-card-list">
+        {% url 'mfa_index' as passkey_url %}
+        {% url 'account_change_password' as password_url %}
+        {% include "account/action_link.html" with href=passkey_url icon="vendor/key-round.svg" label="Passkeys verwalten" description="Passkeys und Wiederherstellungscodes" %}
+        {% include "account/action_link.html" with href=password_url icon="vendor/shield-check.svg" label="Passwort ändern" description="Ein neues Passwort für dein Konto festlegen" %}
+      </div>
+      <section class="panel detail-panel"><h2>Letzte Aktivitäten</h2>
+        {% if events %}<ul class="record-list">{% for event in events %}<li>{{ event.action }} <small>{{ event.created|date:"d.m.Y H:i" }}</small></li>{% endfor %}</ul>
+        {% else %}<p class="empty-state">Es sind noch keine Aktivitäten vorhanden.</p>{% endif %}
+      </section>
+    {% elif section == "geraete" %}
+      <div class="account-heading"><h1>Geräte</h1><p>Hier siehst du die aktiven Sitzungen deines Kontos.</p></div>
+      <section class="panel"><h2>Aktive Sitzungen</h2>
+        {% for device in devices %}
+        <div class="manage-row">
+          <div><strong>{% if device.key == request.session.session_key %}Dieses Gerät{% else %}Weitere Sitzung{% endif %}</strong><details><summary>Browserdetails</summary>{{ device.label }}</details></div>
+          <form action="{% url 'end_device' device.pk %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="outline secondary">{% if device.key == request.session.session_key %}Hier abmelden{% else %}Sitzung beenden{% endif %}</button>
+          </form>
+        </div>
+        {% empty %}<p class="empty-state">Keine aktiven Sitzungen erfasst.</p>{% endfor %}
+      </section>
+      <section class="panel detail-panel"><h2>Überall abmelden</h2><p>Beendet alle Sitzungen und widerruft den Zugriff verbundener Apps.</p>
+        <details><summary>Alle Sitzungen beenden</summary>
+          <form action="{% url 'end_all' %}" method="post">{% csrf_token %}<button type="submit" class="outline danger">Alle Geräte und Apps abmelden</button></form>
+        </details>
+      </section>
+    {% elif section == "apps" %}
+      <div class="account-heading"><h1>Apps und Daten</h1><p>Prüfe, welche Apps mit deinem Konto verbunden sind und welche Daten gespeichert wurden.</p></div>
+      <section class="panel"><h2>Verbundene Apps</h2>
+        {% for app in apps %}
+        <div class="manage-row">
+          <strong>{{ app.application__name }}</strong>
+          <form action="{% url 'disconnect' app.application_id %}" method="post">
+            {% csrf_token %}<button type="submit" class="outline secondary">Zugriff widerrufen</button>
+          </form>
+        </div>
+        {% empty %}<p class="empty-state">Es sind keine Apps verbunden.</p>{% endfor %}
+      </section>
+      <section class="panel detail-panel"><h2>Gespeicherte Daten</h2>
+        {% if records %}<ul class="record-list">{% for record in records %}<li>{{ record.application.name }} · {{ record.key }} <small>Version {{ record.version }}</small></li>{% endfor %}</ul>
+        {% else %}<p class="empty-state">Es wurden keine App-Daten gespeichert.</p>{% endif %}
+      </section>
+    {% else %}
+      <div class="account-heading"><h1>Einstellungen</h1><p>Verwalte deine Kontodaten und deine Sitzung.</p></div>
+      <section class="panel"><h2>Kontodaten</h2>
+        <dl><dt>E-Mail-Adresse</dt><dd>{{ user.email }}</dd><dt>Konto-ID</dt><dd><code>{{ user.pk }}</code></dd></dl>
+        {% if mail_configured %}<a href="{% url 'account_email' %}">E-Mail-Adressen verwalten</a>{% endif %}
+      </section>
+      <section class="panel detail-panel"><h2>Sitzung</h2><a role="button" class="outline secondary" href="{% url 'account_logout' %}">Abmelden</a></section>
+      <section class="panel detail-panel"><h2>Konto löschen</h2><p>Dabei werden dein Konto, seine Passkeys und die gespeicherten App-Daten dauerhaft entfernt.</p><a role="button" class="outline danger" href="{% url 'delete_account' %}">Zur Kontolöschung</a></section>
+    {% endif %}
+  </div>
 </div>
 {% endblock %}

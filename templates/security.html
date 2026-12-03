@@ -6,6 +6,6 @@
 <header class="page-intro"><h1>Sicherheit</h1><p>Verwalte, wie du dich anmeldest und welche Geräte Zugriff haben.</p></header>
 <div class="grid">
   <section class="panel"><img class="line-icon" src="{% static 'vendor/key-round.svg' %}" alt=""><h2>Passkeys</h2><p>Melde dich mit der Displaysperre deines Geräts an. Biometrische Daten bleiben auf deinem Gerät.</p><a href="{% url 'mfa_index' %}">Passkeys verwalten →</a></section>
-  <section class="panel"><img class="line-icon" src="{% static 'vendor/monitor-smartphone.svg' %}" alt=""><h2>Geräte und Sitzungen</h2><p>Sieh aktive Sitzungen ein und melde einzelne Geräte ab.</p><a href="{% url 'dashboard' %}#geraete">Geräte ansehen →</a></section>
+  <section class="panel"><img class="line-icon" src="{% static 'vendor/monitor-smartphone.svg' %}" alt=""><h2>Geräte und Sitzungen</h2><p>Sieh aktive Sitzungen ein und melde einzelne Geräte ab.</p><a href="{% url 'account_devices' %}">Geräte ansehen →</a></section>
 </div>
 {% endblock %}

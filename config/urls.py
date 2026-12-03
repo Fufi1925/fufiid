@@ -23,6 +23,11 @@ oauth_patterns = [
 urlpatterns = [
     path("", views.home, name="home"),
     path("account/", views.dashboard, name="dashboard"),
+    path("account/profil/", views.dashboard, {"section": "profil"}, name="account_profile"),
+    path("account/sicherheit/", views.dashboard, {"section": "sicherheit"}, name="account_security"),
+    path("account/geraete/", views.dashboard, {"section": "geraete"}, name="account_devices"),
+    path("account/apps/", views.dashboard, {"section": "apps"}, name="account_apps"),
+    path("account/einstellungen/", views.dashboard, {"section": "einstellungen"}, name="account_settings"),
     path("sicherheit/", TemplateView.as_view(template_name="security.html"), name="security"),
     path("apps/", TemplateView.as_view(template_name="apps.html"), name="apps"),
     path("dokumentation/", TemplateView.as_view(template_name="integration.html"), name="documentation"),

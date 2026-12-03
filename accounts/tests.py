@@ -46,7 +46,7 @@ class AccountTests(TestCase):
         for client in (self.client, second):
             response = client.post(reverse("account_login"), {"login": self.user.username, "password": self.password})
             self.assertEqual(response.status_code, 302)
-            self.assertContains(client.get("/"), "Hallo, testperson")
+            self.assertContains(client.get(reverse("dashboard")), "Hallo, testperson")
         response = self.client.post(reverse("end_all"))
         self.assertEqual(response.status_code, 302)
         self.assertRedirects(second.get("/account/"), "/accounts/login/?next=/account/")

@@ -1,0 +1,5 @@
+{% extends "allauth/layouts/base.html" %}
+{% block body %}
+  <a class="account-back" href="{% url 'dashboard' %}">← Zur Kontoübersicht</a>
+  {{ block.super }}
+{% endblock %}

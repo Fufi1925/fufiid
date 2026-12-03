@@ -5,7 +5,7 @@
 {% block content %}
 <header class="page-intro"><h1>Apps</h1><p>Verwalte den Zugriff deiner Apps über dein Fufi-ID-Konto.</p></header>
 <div class="grid">
-  <section class="panel"><img class="line-icon" src="{% static 'vendor/layers.svg' %}" alt=""><h2>Verbundene Apps</h2><p>Prüfe, welche Apps du autorisiert hast. Du kannst einen Zugriff in deinem Konto widerrufen.</p><a href="{% url 'dashboard' %}#apps">Verbundene Apps ansehen →</a></section>
+  <section class="panel"><img class="line-icon" src="{% static 'vendor/layers.svg' %}" alt=""><h2>Verbundene Apps</h2><p>Prüfe, welche Apps du autorisiert hast. Du kannst einen Zugriff in deinem Konto widerrufen.</p><a href="{% url 'account_apps' %}">Verbundene Apps ansehen →</a></section>
   <section class="panel"><img class="line-icon" src="{% static 'vendor/shield-check.svg' %}" alt=""><h2>Eigene App verbinden</h2><p>Die Dokumentation beschreibt die Anmeldung über OpenID Connect und die API für App-Daten.</p><a href="{% url 'documentation' %}">Zur Dokumentation →</a></section>
 </div>
 {% endblock %}

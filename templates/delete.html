@@ -1,5 +1,16 @@
 {% extends "allauth/layouts/base.html" %}
+{% block head_title %}Konto löschen · Fufi ID{% endblock %}
 {% block content %}
-<section><h1>Account löschen</h1><p>Dein Account, deine Passkeys und deine gespeicherten App-Daten werden dauerhaft gelöscht.</p>
-<form method="post">{% csrf_token %}<button>Account dauerhaft löschen</button></form><p><a href="/">Abbrechen</a></p></section>
+<a class="account-back" href="{% url 'account_settings' %}">← Zu den Einstellungen</a>
+<h1>Konto löschen</h1>
+<section class="panel">
+  <p>Dein Konto, deine Passkeys und deine gespeicherten App-Daten werden dauerhaft gelöscht.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-actions">
+      <a role="button" class="outline secondary" href="{% url 'account_settings' %}">Abbrechen</a>
+      <button type="submit" class="outline danger">Konto dauerhaft löschen</button>
+    </div>
+  </form>
+</section>
 {% endblock %}

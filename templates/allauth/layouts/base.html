@@ -6,7 +6,7 @@
   <title>{% block head_title %}Fufi ID{% endblock %}</title>
   <link rel="icon" href="{% static 'vendor/fingerprint.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'vendor/pico.min.css' %}">
-  <link rel="stylesheet" href="{% static 'fufid.css' %}">
+  <link rel="stylesheet" href="{% static 'fufid-ui.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
 <body>
@@ -17,7 +17,7 @@
       <a href="{% url 'home' %}" class="brand"><span class="brand-mark" aria-hidden="true">F</span>Fufi ID</a>
       {% with route=request.resolver_match.url_name %}
       <ul class="site-links">
-        <li><a href="{% url 'home' %}"{% if route == 'home' and not request.user.is_authenticated %} aria-current="page"{% endif %}>Start</a></li>
+        <li><a href="{% url 'home' %}"{% if route == 'home' %} aria-current="page"{% endif %}>Start</a></li>
         <li><a href="{% url 'security' %}"{% if route == 'security' %} aria-current="page"{% endif %}>Sicherheit</a></li>
         <li><a href="{% url 'apps' %}"{% if route == 'apps' %} aria-current="page"{% endif %}>Apps</a></li>
         <li><a href="{% url 'documentation' %}"{% if route == 'documentation' %} aria-current="page"{% endif %}>Dokumentation</a></li>
@@ -32,7 +32,7 @@
   </nav>
 </header>
 <main id="inhalt" class="container {% block main_class %}narrow{% endblock %}">
-  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  {% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
   {% block body %}{% block content %}{% endblock %}{% endblock %}
 </main>
 <footer class="container site-footer">

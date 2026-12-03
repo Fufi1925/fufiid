@@ -60,31 +60,47 @@ def revoke_tokens(user, app_id=None):
 
 
 def home(request):
-    if request.user.is_authenticated:
+    if request.method == "POST" and request.user.is_authenticated:
         return dashboard(request)
     return render(request, "home.html")
 
 
 @login_required
-def dashboard(request):
+def dashboard(request, section="uebersicht"):
     user = request.user
-    form = ProfileForm(request.POST or None, request.FILES or None, instance=user)
-    if request.method == "POST" and form.is_valid():
-        if form.cleaned_data["picture"]:
-            user.avatar = form.cleaned_data["picture"]
-        form.save()
-        messages.success(request, "Profil gespeichert.")
-        return redirect("dashboard")
-    devices = DeviceSession.objects.filter(
-        user=user, key__in=Session.objects.filter(expire_date__gt=timezone.now()).values("session_key"),
-    ).order_by("-created")
-    apps = AccessToken.objects.filter(user=user).values("application_id", "application__name").distinct()
-    return render(request, "dashboard.html", {
-        "form": form, "devices": devices, "apps": apps,
-        "events": SecurityEvent.objects.filter(user=user).order_by("-created")[:30],
-        "records": AppRecord.objects.filter(user=user, deleted=False).select_related("application").order_by("key"),
-        "mail_configured": bool(settings.EMAIL_HOST),
-    })
+    context = {"section": section}
+    if request.method == "POST" and section == "uebersicht":
+        section = context["section"] = "profil"
+    if section == "profil":
+        form = ProfileForm(
+            request.POST if request.method == "POST" else None,
+            request.FILES if request.method == "POST" else None,
+            instance=user,
+        )
+        if request.method == "POST" and form.is_valid():
+            if form.cleaned_data["picture"]:
+                user.avatar = form.cleaned_data["picture"]
+            form.save()
+            messages.success(request, "Profil gespeichert.")
+            return redirect("account_profile")
+        context["form"] = form
+    elif section == "geraete":
+        active_sessions = Session.objects.filter(expire_date__gt=timezone.now()).values("session_key")
+        context["devices"] = DeviceSession.objects.filter(
+            user=user, key__in=active_sessions,
+        ).order_by("-created")
+    elif section == "apps":
+        context["apps"] = AccessToken.objects.filter(
+            user=user,
+        ).values("application_id", "application__name").distinct()
+        context["records"] = AppRecord.objects.filter(
+            user=user, deleted=False,
+        ).select_related("application").order_by("key")
+    elif section == "sicherheit":
+        context["events"] = SecurityEvent.objects.filter(user=user).order_by("-created")[:30]
+    elif section == "einstellungen":
+        context["mail_configured"] = bool(settings.EMAIL_HOST)
+    return render(request, "dashboard.html", context)
 
 
 @login_required
@@ -105,7 +121,8 @@ def end_device(request, pk):
     Session.objects.filter(session_key=device.key).delete()
     device.delete()
     SecurityEvent.objects.create(user=request.user, action="Sitzung beendet")
-    return redirect("dashboard")
+    messages.success(request, "Sitzung beendet.")
+    return redirect("account_devices")
 
 
 @login_required
@@ -125,7 +142,8 @@ def end_all(request):
 def disconnect(request, pk):
     revoke_tokens(request.user, pk)
     SecurityEvent.objects.create(user=request.user, action="App-Zugriff widerrufen")
-    return redirect("dashboard")
+    messages.success(request, "App-Zugriff widerrufen.")
+    return redirect("account_apps")
 
 
 @login_required

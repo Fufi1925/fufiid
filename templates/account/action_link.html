@@ -1,0 +1,6 @@
+{% load static %}
+<a class="account-card-link" href="{{ href }}">
+  <span class="action-icon"><img src="{% static icon %}" alt=""></span>
+  <span><strong>{{ label }}</strong><small>{{ description }}</small></span>
+  <span class="action-arrow" aria-hidden="true">→</span>
+</a>
