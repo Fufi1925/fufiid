@@ -1,6 +1,7 @@
 """Encrypt a consistent SQLite snapshot, or restore it to a new file."""
 
 import argparse
+from contextlib import closing
 import os
 from pathlib import Path
 import sqlite3
@@ -10,7 +11,7 @@ from cryptography.fernet import Fernet
 
 
 def verify(database):
-    with sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True) as db:
+    with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
             raise ValueError("SQLite integrity check failed")
 
@@ -25,8 +26,8 @@ def main():
     with TemporaryDirectory() as directory:
         snapshot = Path(directory) / "snapshot.sqlite3"
         if args.action == "backup":
-            with sqlite3.connect(args.source.resolve().as_uri() + "?mode=ro", uri=True) as source:
-                with sqlite3.connect(snapshot) as destination:
+            with closing(sqlite3.connect(args.source.resolve().as_uri() + "?mode=ro", uri=True)) as source:
+                with closing(sqlite3.connect(snapshot)) as destination:
                     source.backup(destination)
             verify(snapshot)
             output = key.encrypt(snapshot.read_bytes())
