@@ -1,0 +1,148 @@
+import base64
+import hashlib
+import os
+import secrets
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlencode, urlsplit
+
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.test import Client, TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+from oauth2_provider.models import AccessToken, get_application_model
+
+from .models import AppPolicy
+
+
+@override_settings(ALLOWED_HOSTS=["testserver"])
+class AccountTests(TestCase):
+    def setUp(self):
+        call_command("createcachetable")
+        self.password = secrets.token_urlsafe(28)
+        self.user = get_user_model().objects.create_user("testperson", "test@example.test", self.password)
+        self.app = self.application("Test")
+        self.other = self.application("Other")
+
+    def application(self, name):
+        model = get_application_model()
+        application = model.objects.create(
+            name=name, client_type=model.CLIENT_PUBLIC, redirect_uris="http://127.0.0.1:3100/callback",
+            authorization_grant_type=model.GRANT_AUTHORIZATION_CODE, algorithm=model.RS256_ALGORITHM,
+        )
+        AppPolicy.objects.create(application=application, scopes="openid profile data")
+        return application
+
+    def issue(self, user, app, scope="data"):
+        token = secrets.token_urlsafe()
+        AccessToken.objects.create(
+            user=user, application=app, token=token, scope=scope,
+            expires=timezone.now() + timezone.timedelta(minutes=5),
+        )
+        return {"Authorization": f"Bearer {token}"}
+
+    def test_password_and_session_revocation(self):
+        second = Client()
+        for client in (self.client, second):
+            response = client.post(reverse("account_login"), {"login": self.user.username, "password": self.password})
+            self.assertEqual(response.status_code, 302)
+            self.assertContains(client.get("/"), "Hallo, testperson")
+        response = self.client.post(reverse("end_all"))
+        self.assertEqual(response.status_code, 302)
+        self.assertRedirects(second.get("/"), "/accounts/login/?next=/")
+        self.assertTrue(self.user.password.startswith("argon2$argon2id"))
+
+    @patch.dict(os.environ, {"ACCOUNTS_OPEN_SIGNUP": "0"})
+    def test_signup_gate(self):
+        self.assertContains(self.client.get(reverse("account_signup")), "geschlossen", status_code=200)
+
+    def test_data_isolation_versions_and_revocation(self):
+        headers = self.issue(self.user, self.app)
+        url = "/api/v1/records/note/"
+        create = self.client.put(url, {"value": "persist"}, content_type="application/json",
+                                 headers={**headers, "If-Match": '"0"'})
+        self.assertEqual(create.status_code, 201)
+        self.assertEqual(create.json()["version"], 1)
+        self.assertEqual(self.client.get(url, headers=headers).json()["value"], "persist")
+        another_user = get_user_model().objects.create_user("another", "another@example.test", self.password)
+        for token in (self.issue(another_user, self.app), self.issue(self.user, self.other)):
+            self.assertEqual(self.client.get(url, headers=token).status_code, 404)
+        self.assertEqual(self.client.get(url, headers=self.issue(self.user, self.app, "openid")).status_code, 403)
+        self.assertEqual(self.client.delete(url, headers={**headers, "If-Match": '"0"'}).status_code, 412)
+        deleted = self.client.delete(url, headers={**headers, "If-Match": '"1"'})
+        self.assertEqual(deleted.json()["version"], 2)
+        self.assertIsNone(deleted.json()["value"])
+        self.assertEqual(self.client.get(url, headers=headers).status_code, 404)
+        self.client.force_login(self.user)
+        self.client.post(reverse("disconnect", args=[self.app.pk]))
+        self.assertEqual(self.client.get(url, headers=headers).status_code, 401)
+
+    def test_expired_access_token(self):
+        headers = self.issue(self.user, self.app)
+        AccessToken.objects.filter(user=self.user, application=self.app).update(
+            expires=timezone.now() - timezone.timedelta(seconds=1),
+        )
+        self.assertEqual(self.client.get("/api/v1/records/", headers=headers).status_code, 401)
+
+    def test_password_change_ends_sessions_and_tokens(self):
+        self.client.force_login(self.user)
+        second = Client()
+        second.force_login(self.user)
+        token = self.issue(self.user, self.app)
+        new_password = secrets.token_urlsafe(28)
+        response = self.client.post(reverse("account_change_password"), {
+            "oldpassword": self.password, "password1": new_password, "password2": new_password,
+        })
+        self.assertEqual(response.status_code, 302)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(new_password))
+        self.assertRedirects(second.get("/"), "/accounts/login/?next=/")
+        self.assertEqual(self.client.get("/api/v1/records/", headers=token).status_code, 401)
+
+    def test_registration_creates_user_with_uuid(self):
+        with patch.dict(os.environ, {"ACCOUNTS_OPEN_SIGNUP": "1"}):
+            response = self.client.post(reverse("account_signup"), {
+                "username": "new-account", "email": "new@example.test",
+                "password1": self.password, "password2": self.password,
+            })
+        self.assertEqual(response.status_code, 302)
+        user = get_user_model().objects.get(username="new-account")
+        self.assertEqual(user.pk.version, 4)
+        self.assertTrue(user.check_password(self.password))
+
+    def test_oidc_discovery_and_code_exchange(self):
+        metadata = self.client.get("/.well-known/openid-configuration").json()
+        self.assertEqual(metadata["code_challenge_methods_supported"], ["S256"])
+        self.assertTrue(self.client.get("/.well-known/jwks.json").json()["keys"])
+        self.client.force_login(self.user)
+        verifier = secrets.token_urlsafe(48)
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+        params = {
+            "client_id": self.app.client_id, "redirect_uri": self.app.redirect_uris,
+            "response_type": "code", "scope": "openid profile data", "state": "teststate",
+            "nonce": "testnonce", "code_challenge": challenge, "code_challenge_method": "S256",
+        }
+        consent = self.client.get("/authorize/?" + urlencode(params))
+        self.assertContains(consent, self.app.name)
+        fields = {key: value for key, value in consent.context["form"].initial.items() if value is not None}
+        response = self.client.post("/authorize/", {**fields, "allow": "Authorize"})
+        self.assertEqual(response.status_code, 302, response.content)
+        result = parse_qs(urlsplit(response.url).query)
+        self.assertIn("code", result, response.url)
+        self.assertEqual(result["state"], ["teststate"])
+        request = {
+            "grant_type": "authorization_code", "code": result["code"][0],
+            "client_id": self.app.client_id, "redirect_uri": self.app.redirect_uris, "code_verifier": verifier,
+        }
+        token = self.client.post("/token/", request)
+        self.assertEqual(token.status_code, 200, token.content)
+        self.assertIn("id_token", token.json())
+        self.assertEqual(self.client.get("/userinfo/", headers={
+            "Authorization": "Bearer " + token.json()["access_token"],
+        }).json()["sub"], str(self.user.pk))
+        refresh = self.client.post("/token/", {
+            "grant_type": "refresh_token", "client_id": self.app.client_id,
+            "refresh_token": token.json()["refresh_token"],
+        })
+        self.assertEqual(refresh.status_code, 200, refresh.content)
+        self.assertNotEqual(refresh.json()["refresh_token"], token.json()["refresh_token"])

@@ -1,0 +1,19 @@
+{% extends "allauth/layouts/base.html" %}
+{% block head_title %}App verbinden{% endblock %}
+{% block content %}
+<section>
+{% if error %}
+<h1>App-Verbindung fehlgeschlagen</h1><p>{{ error.description }}</p>
+{% else %}
+<h1>{{ application.name }} verbinden</h1>
+<p>Diese App bittet um folgende Berechtigungen.</p>
+<ul>{% for description in scopes_descriptions %}<li>{{ description }}</li>{% endfor %}</ul>
+<form method="post">
+{% csrf_token %}{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{{ form.errors }}
+<button type="submit" name="allow" value="1">Zugriff erlauben</button>
+<button type="submit">Ablehnen</button>
+</form>
+{% endif %}
+</section>
+{% endblock %}

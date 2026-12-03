@@ -1,0 +1,15 @@
+{% extends "allauth/layouts/base.html" %}
+{% block content %}
+<section><h1>Apps integrieren</h1>
+<p>Registriere pro App eine Client-ID, eine feste Redirect-URL und die benötigten Scopes.</p>
+<ul>
+<li><a href="/.well-known/openid-configuration">OpenID Connect Discovery</a></li>
+<li><a href="/.well-known/jwks.json">Öffentliche Signaturschlüssel</a></li>
+<li>Authorization Code mit PKCE S256, abgesichert mit <code>state</code> und <code>nonce</code>.</li>
+<li><code>openid</code> für Identität, <code>profile</code> für den Benutzernamen und <code>data</code> für App-Daten.</li>
+<li><code>GET /api/v1/records/</code> listet App-Einträge mit Versionen und Löschmarkierungen.</li>
+<li><code>PUT /api/v1/records/&lt;key&gt;/</code> speichert JSON mit <code>value</code>. Der Header <code>If-Match</code> enthält die bekannte Version in Anführungszeichen. Neue Schlüssel beginnen mit Version 0.</li>
+<li><code>DELETE /api/v1/records/&lt;key&gt;/</code> markiert Einträge als gelöscht und erhöht ihre Version. Gleiche Versionsregel wie beim Speichern.</li>
+</ul>
+</section>
+{% endblock %}

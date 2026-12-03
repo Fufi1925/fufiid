@@ -1,0 +1,17 @@
+{% extends "allauth/layouts/base.html" %}
+{% block head_title %}Textspeicher{% endblock %}
+{% block content %}
+<section><h1>Textspeicher</h1>
+{% if profile %}
+<p>{{ profile.preferred_username }} · <code>{{ profile.sub }}</code></p>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<form method="post">{% csrf_token %}
+<input type="hidden" name="version" value="{{ note.version }}">
+<p><label for="note">Dein Text</label></p>
+<p><textarea id="note" name="note" rows="8" cols="55">{{ note.value|default_if_none:"" }}</textarea></p>
+<button>Speichern</button>
+</form>
+<form action="/logout" method="post">{% csrf_token %}<button>Aus Textspeicher abmelden</button></form>
+{% else %}<p><a href="/login">Mit meinem Account anmelden</a></p>{% endif %}
+</section>
+{% endblock %}

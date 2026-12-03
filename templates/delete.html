@@ -1,0 +1,5 @@
+{% extends "allauth/layouts/base.html" %}
+{% block content %}
+<section><h1>Account löschen</h1><p>Dein Account, deine Passkeys und deine gespeicherten App-Daten werden dauerhaft gelöscht.</p>
+<form method="post">{% csrf_token %}<button>Account dauerhaft löschen</button></form><p><a href="/">Abbrechen</a></p></section>
+{% endblock %}

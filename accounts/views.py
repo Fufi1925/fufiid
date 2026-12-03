@@ -1,0 +1,140 @@
+from io import BytesIO
+
+from allauth.account.decorators import reauthentication_required
+from django import forms
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import logout
+from django.contrib.auth.decorators import login_required
+from django.contrib.sessions.models import Session
+from django.db import connection, transaction
+from django.http import Http404, HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+from oauth2_provider.models import AccessToken, Grant, IDToken, RefreshToken
+from PIL import Image, ImageOps
+
+from .models import AppRecord, DeviceSession, SecurityEvent, User
+
+
+class ProfileForm(forms.ModelForm):
+    first_name = forms.CharField(label="Vorname", max_length=150, required=False)
+    last_name = forms.CharField(label="Nachname", max_length=150, required=False)
+    picture = forms.ImageField(label="Profilbild", required=False)
+
+    class Meta:
+        model = User
+        fields = ["first_name", "last_name"]
+        labels = {"first_name": "Vorname", "last_name": "Nachname"}
+
+    def clean_picture(self):
+        picture = self.cleaned_data["picture"]
+        if not picture:
+            return None
+        image = picture.image
+        if picture.size > 256000 or image.width * image.height > 4_000_000:
+            raise forms.ValidationError("Das Bild darf höchstens 250 KiB und 4 Megapixel groß sein.")
+        picture.seek(0)
+        with Image.open(picture) as original:
+            thumbnail = ImageOps.exif_transpose(original).convert("RGB")
+            thumbnail.thumbnail((256, 256))
+            result = BytesIO()
+            thumbnail.save(result, "JPEG", quality=85)
+        return result.getvalue()
+
+
+def revoke_sessions(user):
+    devices = DeviceSession.objects.filter(user=user)
+    Session.objects.filter(session_key__in=list(devices.values_list("key", flat=True))).delete()
+    devices.delete()
+
+
+def revoke_tokens(user, app_id=None):
+    for model in (RefreshToken, AccessToken, Grant, IDToken):
+        tokens = model.objects.filter(user=user)
+        if app_id:
+            tokens = tokens.filter(application_id=app_id)
+        tokens.delete()
+
+
+@login_required
+def dashboard(request):
+    user = request.user
+    form = ProfileForm(request.POST or None, request.FILES or None, instance=user)
+    if request.method == "POST" and form.is_valid():
+        if form.cleaned_data["picture"]:
+            user.avatar = form.cleaned_data["picture"]
+        form.save()
+        messages.success(request, "Profil gespeichert.")
+        return redirect("dashboard")
+    devices = DeviceSession.objects.filter(
+        user=user, key__in=Session.objects.filter(expire_date__gt=timezone.now()).values("session_key"),
+    ).order_by("-created")
+    apps = AccessToken.objects.filter(user=user).values("application_id", "application__name").distinct()
+    return render(request, "dashboard.html", {
+        "form": form, "devices": devices, "apps": apps,
+        "events": SecurityEvent.objects.filter(user=user).order_by("-created")[:30],
+        "records": AppRecord.objects.filter(user=user, deleted=False).select_related("application").order_by("key"),
+        "mail_configured": bool(settings.EMAIL_HOST),
+    })
+
+
+@login_required
+def avatar(request):
+    if not request.user.avatar:
+        raise Http404
+    return HttpResponse(bytes(request.user.avatar), content_type="image/jpeg")
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def end_device(request, pk):
+    device = get_object_or_404(DeviceSession, pk=pk, user=request.user)
+    if device.key == request.session.session_key:
+        logout(request)
+        return redirect("account_login")
+    Session.objects.filter(session_key=device.key).delete()
+    device.delete()
+    SecurityEvent.objects.create(user=request.user, action="Sitzung beendet")
+    return redirect("dashboard")
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def end_all(request):
+    revoke_sessions(request.user)
+    revoke_tokens(request.user)
+    SecurityEvent.objects.create(user=request.user, action="Alle Geräte abgemeldet")
+    logout(request)
+    return redirect("account_login")
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def disconnect(request, pk):
+    revoke_tokens(request.user, pk)
+    SecurityEvent.objects.create(user=request.user, action="App-Zugriff widerrufen")
+    return redirect("dashboard")
+
+
+@login_required
+@reauthentication_required
+def delete_account(request):
+    if request.method == "POST":
+        with transaction.atomic():
+            user = request.user
+            revoke_sessions(user)
+            logout(request)
+            user.delete()
+        return redirect("account_login")
+    return render(request, "delete.html")
+
+
+def health(request):
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT id FROM accounts_user LIMIT 1")
+    return JsonResponse({"status": "ok"})

@@ -1,0 +1,6 @@
+{% load static %}<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block head_title %}Mein Konto{% endblock %}</title><link rel="stylesheet" href="{% static 'accounts.css' %}">{% block extra_head %}{% endblock %}</head>
+<body><header><a href="/">Mein Konto</a>{% if request.user.is_staff %}<a href="/developer/">Entwicklerbereich</a>{% endif %}</header>
+<main>{% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+{% block body %}{% block content %}{% endblock %}{% endblock %}</main>
+{% block extra_body %}{% endblock %}</body></html>

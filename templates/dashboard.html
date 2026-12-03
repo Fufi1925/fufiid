@@ -1,0 +1,25 @@
+{% extends "allauth/layouts/base.html" %}
+{% block content %}
+<h1>Hallo, {{ user.username }}</h1>
+<p>{{ user.email }} · <code>{{ user.pk }}</code></p>
+<div class="grid">
+<section><h2>Persönliche Informationen</h2>
+{% if user.avatar %}<img class="avatar" src="{% url 'avatar' %}" alt="Profilbild">{% endif %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button>Profil speichern</button></form></section>
+<section><h2>Sicherheit</h2>
+<p><a href="{% url 'account_change_password' %}">Passwort ändern</a></p>
+<p><a href="{% url 'mfa_index' %}">Passkeys und Wiederherstellungscodes</a></p>
+{% if mail_configured %}<p><a href="{% url 'account_email' %}">E-Mail-Adressen verwalten</a></p>{% endif %}
+<ul>{% for event in events %}<li>{{ event.created|date:"d.m.Y H:i" }} · {{ event.action }}</li>{% empty %}<li>Keine Einträge</li>{% endfor %}</ul></section>
+<section><h2>Geräte und Sitzungen</h2>
+{% for device in devices %}<form action="{% url 'end_device' device.pk %}" method="post">{% csrf_token %}
+<p>{{ device.label }}{% if device.key == request.session.session_key %} · Aktuell{% endif %}</p><button>Diese Sitzung beenden</button></form>{% endfor %}
+<form action="{% url 'end_all' %}" method="post">{% csrf_token %}<button>Alle Geräte und Apps abmelden</button></form></section>
+<section><h2>Verbundene Apps</h2>
+{% for app in apps %}<form action="{% url 'disconnect' app.application_id %}" method="post">{% csrf_token %}<p>{{ app.application__name }}</p><button>Zugriff widerrufen</button></form>
+{% empty %}<p>Keine verbundenen Apps</p>{% endfor %}</section>
+<section><h2>Gespeicherte Daten</h2>
+<ul>{% for record in records %}<li>{{ record.application.name }} · {{ record.key }} · Version {{ record.version }}</li>{% empty %}<li>Keine Daten gespeichert</li>{% endfor %}</ul></section>
+<section><h2>Account-Einstellungen</h2><p><a href="{% url 'account_logout' %}">Abmelden</a></p><p><a href="{% url 'delete_account' %}">Account löschen</a></p></section>
+</div>
+{% endblock %}

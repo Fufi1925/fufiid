@@ -1,0 +1,45 @@
+from django.conf import settings
+from django.contrib import admin
+from django.contrib.admin.views.decorators import staff_member_required
+from django.http import HttpResponse
+from django.urls import include, path
+from django.views.generic import RedirectView, TemplateView
+from oauth2_provider import views as oauth
+from oauth2_provider.urls import oidc_urlpatterns
+
+from accounts import views
+from accounts.api import Records
+
+admin.site.login = staff_member_required(
+    RedirectView.as_view(url="/developer/"), login_url="account_login",
+)
+
+oauth_patterns = [
+    path("authorize/", oauth.AuthorizationView.as_view(), name="authorize"),
+    path("token/", oauth.TokenView.as_view(), name="token"),
+    path("revoke_token/", oauth.RevokeTokenView.as_view(), name="revoke-token"),
+    *oidc_urlpatterns,
+]
+
+urlpatterns = [
+    path("", views.dashboard, name="dashboard"),
+    path("avatar/", views.avatar, name="avatar"),
+    path("devices/<int:pk>/end/", views.end_device, name="end_device"),
+    path("devices/end-all/", views.end_all, name="end_all"),
+    path("apps/<int:pk>/disconnect/", views.disconnect, name="disconnect"),
+    path("delete/", views.delete_account, name="delete_account"),
+    path("health/", views.health, name="health"),
+    path("developer/integration/", admin.site.admin_view(TemplateView.as_view(template_name="integration.html"))),
+    path("developer/", admin.site.urls),
+    path("accounts/", include("allauth.urls")),
+    path("", include((oauth_patterns, "oauth2_provider"))),
+    path("api/v1/records/", Records.as_view(), name="records"),
+    path("api/v1/records/<slug:key>/", Records.as_view(), name="record"),
+]
+
+if not settings.EMAIL_HOST:
+    urlpatterns.insert(0, path("accounts/password/reset/", RedirectView.as_view(url="/recovery/")))
+    urlpatterns.append(path("recovery/", lambda request: HttpResponse(
+        "E-Mail-Wiederherstellung ist derzeit nicht eingerichtet. Verwende vorhandene Wiederherstellungscodes oder kontaktiere den Betreiber.",
+        content_type="text/plain; charset=utf-8",
+    )))
