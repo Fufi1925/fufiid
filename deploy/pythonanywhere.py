@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import time
 from urllib.parse import quote
 
 import requests
@@ -90,7 +91,15 @@ for line in Path({(self.root + '/state/settings.env')!r}).read_text().splitlines
         key, value = line[7:].split("=", 1)
         os.environ[key] = shlex.split(value)[0]
 sys.path.insert(0, {source!r})
-from config.wsgi import application
+from config.wsgi import application as django_application
+
+def application(environ, start_response):
+    def identify_release(status, headers, exc_info=None):
+        if environ.get("PATH_INFO") == "/health/":
+            headers.append(("X-Accounts-Release", {release!r}))
+        return start_response(status, headers, exc_info)
+
+    return django_application(environ, identify_release)
 """
         old_config = self.call("GET", self.webapp).json()
         try:
@@ -99,17 +108,7 @@ from config.wsgi import application
                 "source_directory": source, "virtualenv_path": venv, "force_https": "true",
             })
             self.reload()
-            response = requests.get(f"https://{self.domain}/health/", timeout=20, allow_redirects=False)
-            response.raise_for_status()
-            if response.json().get("status") != "ok":
-                raise RuntimeError("Invalid health response")
-            discovery = requests.get(
-                f"https://{self.domain}/.well-known/openid-configuration", timeout=20, allow_redirects=False,
-            )
-            discovery.raise_for_status()
-            metadata = discovery.json()
-            if metadata.get("issuer") != f"https://{self.domain}":
-                raise RuntimeError("OIDC issuer does not match the deployed domain")
+            self.verify_release(release)
         except (RuntimeError, ValueError, requests.RequestException):
             if existing.ok:
                 self.upload(self.wsgi, existing.content)
@@ -119,6 +118,32 @@ from config.wsgi import application
                 })
                 self.reload()
             raise
+
+    def verify_release(self, release):
+        origin = f"https://{self.domain}"
+        for attempt in range(5):
+            try:
+                health = requests.get(f"{origin}/health/", timeout=5, allow_redirects=False)
+                health.raise_for_status()
+                if (
+                    health.status_code == 200
+                    and health.headers.get("X-Accounts-Release") == release
+                    and health.json().get("status") == "ok"
+                ):
+                    break
+            except (ValueError, requests.RequestException):
+                pass
+            if attempt < 4:
+                time.sleep(2)
+        else:
+            raise RuntimeError("The newly activated release did not become healthy")
+
+        discovery = requests.get(
+            f"{origin}/.well-known/openid-configuration", timeout=10, allow_redirects=False,
+        )
+        discovery.raise_for_status()
+        if discovery.status_code != 200 or discovery.json().get("issuer") != origin:
+            raise RuntimeError("OIDC issuer does not match the deployed domain")
 
     def reload(self):
         self.call("POST", self.webapp + "reload/", (200, 202, 204))

@@ -94,6 +94,7 @@ SQLite-Dateien enthalten Testdaten und müssen auf dem Host vor fremdem Zugriff 
 
 ```bash
 python manage.py test
+python -m unittest discover -s tests -p test_deploy.py
 python manage.py makemigrations --check --dry-run
 python -m pip check
 ```
@@ -109,4 +110,5 @@ Der Browser-Test `node tests/browser.cjs` benötigt Node.js, Playwright und Chro
 - Eine verschlüsselte SQLite-Sicherung wurde in eine neue Datei zurückgespielt. Die logischen Inhalte der Originaldatei und der Wiederherstellung stimmten überein.
 - 20 lokale Argon2id-Verifikationen hatten einen Median von 22,2 ms und ein Maximum von 26,8 ms. Das CPU-Verhalten auf PythonAnywhere bleibt offen.
 - `pip check` fand keine defekten Abhängigkeiten. `pip-audit` meldete keine bekannten Schwachstellen für die gepinnten Versionen.
+- Drei lokale Deployment-Tests prüfen die Release-Kennung beim Neustart und die OIDC-Issuer-URL mit simulierten HTTP-Antworten.
 - Live-Deployment, echte Plattform-Authentifikatoren und SMTP-Zustellung sind noch nicht verifiziert.
