@@ -1,6 +1,9 @@
 {% extends "allauth/layouts/base.html" %}
+{% block head_title %}Dokumentation · Fufi ID{% endblock %}
+{% block main_class %}page-content{% endblock %}
 {% block content %}
-<section><h1>Apps integrieren</h1>
+<header class="page-intro"><h1>Dokumentation</h1><p>Apps mit Fufi ID verbinden.</p></header>
+<section class="panel"><h2>OpenID Connect und App-Daten</h2>
 <p>Registriere pro App eine Client-ID, eine feste Redirect-URL und die benötigten Scopes.</p>
 <ul>
 <li><a href="/.well-known/openid-configuration">OpenID Connect Discovery</a></li>

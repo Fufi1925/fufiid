@@ -1,7 +1,6 @@
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.admin.views.decorators import staff_member_required
-from django.http import HttpResponse
 from django.urls import include, path
 from django.views.generic import RedirectView, TemplateView
 from oauth2_provider import views as oauth
@@ -24,6 +23,9 @@ oauth_patterns = [
 urlpatterns = [
     path("", views.home, name="home"),
     path("account/", views.dashboard, name="dashboard"),
+    path("sicherheit/", TemplateView.as_view(template_name="security.html"), name="security"),
+    path("apps/", TemplateView.as_view(template_name="apps.html"), name="apps"),
+    path("dokumentation/", TemplateView.as_view(template_name="integration.html"), name="documentation"),
     path("status/", views.status_page, name="status"),
     path("avatar/", views.avatar, name="avatar"),
     path("devices/<int:pk>/end/", views.end_device, name="end_device"),
@@ -41,7 +43,4 @@ urlpatterns = [
 
 if not settings.EMAIL_HOST:
     urlpatterns.insert(0, path("accounts/password/reset/", RedirectView.as_view(url="/recovery/")))
-    urlpatterns.append(path("recovery/", lambda request: HttpResponse(
-        "E-Mail-Wiederherstellung ist derzeit nicht eingerichtet. Verwende vorhandene Wiederherstellungscodes oder kontaktiere den Betreiber.",
-        content_type="text/plain; charset=utf-8",
-    )))
+    urlpatterns.append(path("recovery/", TemplateView.as_view(template_name="recovery.html")))

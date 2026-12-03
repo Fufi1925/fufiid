@@ -1,4 +1,6 @@
 {% extends "admin/base.html" %}
-{% block title %}{{ title }} | Entwicklerbereich{% endblock %}
-{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}">{{ site_header }}</a></div>{% endblock %}
-{% block nav-global %}<p><a href="/health/">Backend-Status</a> · <a href="/developer/integration/">API-Integration</a></p>{% endblock %}
+{% load static %}
+{% block title %}{{ title }} | Fufi ID{% endblock %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'fufid-admin.css' %}">{% endblock %}
+{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}">Fufi ID · Entwicklerbereich</a></div>{% endblock %}
+{% block nav-global %}<p><a href="{% url 'status' %}">Systemstatus</a> · <a href="{% url 'documentation' %}">Dokumentation</a></p>{% endblock %}

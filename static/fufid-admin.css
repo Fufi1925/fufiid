@@ -1,0 +1,26 @@
+:root, html[data-theme="dark"], html[data-theme="light"], html[data-theme="auto"] {
+  color-scheme: dark;
+  --primary: #353535;
+  --secondary: #111;
+  --accent: #f5f5f5;
+  --body-bg: #090909;
+  --body-fg: #f5f5f5;
+  --body-quiet-color: #b7b7b7;
+  --body-loud-color: #fff;
+  --darkened-bg: #171717;
+  --selected-bg: #292929;
+  --selected-row: #282828;
+  --hairline-color: #252525;
+  --border-color: #474747;
+  --link-fg: #efefef;
+  --link-hover-color: #fff;
+  --link-selected-fg: #fff;
+  --message-success-bg: #16271c;
+  --message-warning-bg: #302614;
+  --message-error-bg: #331b1b;
+  --button-bg: #424242;
+  --button-hover-bg: #595959;
+  --default-button-bg: #414141;
+  --default-button-hover-bg: #5a5a5a;
+}
+.theme-toggle { display: none; }

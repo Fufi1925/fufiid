@@ -1,19 +1,41 @@
 {% extends "allauth/layouts/base.html" %}
 {% load static %}
-{% block head_title %}fufid · Dein Konto{% endblock %}
+{% block head_title %}Fufi ID · Ein Account für deine Apps{% endblock %}
 {% block main_class %}home{% endblock %}
 {% block content %}
 <div class="hero">
-  <div>
-    <h1>Dein Konto.<br>Deine Apps.</h1>
-    <p>Einmal bei fufid anmelden und selbst entscheiden, welche Apps du mit deinem Konto verbindest.</p>
-    <div class="actions"><a role="button" href="{% url 'account_signup' %}">Konto erstellen <span aria-hidden="true">↗</span></a><a role="button" class="secondary outline" href="{% url 'account_login' %}">Anmelden</a></div>
+  <div class="hero-copy">
+    <p class="identity"><img src="{% static 'vendor/shield-check.svg' %}" alt="">Deine Identität. Deine Kontrolle.</p>
+    <h1>Ein Account für<br class="desktop-break"> alle deine Apps.</h1>
+    <p class="hero-description">Verwalte deine Identität, deine Geräte und den Zugriff auf deine Apps an einem Ort.</p>
+    <div class="actions">
+      <a role="button" href="{% url 'account_signup' %}">Konto erstellen <span aria-hidden="true">→</span></a>
+      <a role="button" class="outline" href="{% url 'security' %}">Mehr erfahren</a>
+    </div>
   </div>
-  <div class="key-art" aria-hidden="true"><div class="key-card"><div class="card-top">fufid <img src="{% static 'vendor/shield-check.svg' %}" alt=""></div><img class="print" src="{% static 'vendor/fingerprint.svg' %}" alt=""><div class="card-end">Passkey <span>••••</span></div></div></div>
-</div>
-<div class="features">
-  <section><img src="{% static 'vendor/key-round.svg' %}" alt=""><h2>Passkeys</h2><p>Melde dich mit der Displaysperre deines Geräts an. Biometrische Daten bleiben auf deinem Gerät.</p></section>
-  <section><img src="{% static 'vendor/layers.svg' %}" alt=""><h2>Verbundene Apps</h2><p>Sieh nach, welche Apps Zugriff haben, und widerrufe ihre Berechtigung jederzeit.</p></section>
-  <section><img src="{% static 'vendor/monitor-smartphone.svg' %}" alt=""><h2>Deine Geräte</h2><p>Du kannst aktive Sitzungen einsehen und dich auf einzelnen Geräten abmelden.</p></section>
+  <div class="preview-wrap" aria-hidden="true">
+    <div class="account-preview">
+      <div class="preview-sidebar">
+        <div class="brand"><span class="brand-mark">F</span>Fufi ID</div>
+        <span class="selected">Übersicht</span><span>Profil</span><span>Sicherheit</span>
+        <span>Geräte</span><span>Apps</span><span>Einstellungen</span>
+      </div>
+      <div class="preview-main">
+        <p class="preview-title">Mein Account</p>
+        <div class="preview-profile">
+          <span class="preview-avatar brand-mark">F</span>
+          <div><strong>Dein Profil</strong><small>Fufi ID</small></div>
+        </div>
+        <div class="preview-row">
+          <img src="{% static 'vendor/key-round.svg' %}" alt="">
+          <div><strong>Passkeys</strong><small>Anmeldung verwalten</small></div><b>›</b>
+        </div>
+        <div class="preview-row">
+          <img src="{% static 'vendor/monitor-smartphone.svg' %}" alt="">
+          <div><strong>Aktive Geräte</strong><small>Sitzungen ansehen</small></div><b>›</b>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}
