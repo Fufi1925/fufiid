@@ -197,3 +197,15 @@ def recovery(request):
     if settings.EMAIL_HOST:
         return redirect("account_reset_password")
     return render(request, "recovery.html")
+
+
+@require_safe
+@never_cache
+def fusch_callback(request):
+    from urllib.parse import urlencode
+
+    values = {key: request.GET[key] for key in ("code", "state", "error") if key in request.GET}
+    uri = "fuschid://login/callback?" + urlencode(values)
+    response = render(request, "fusch_callback.html", {"return_uri": uri})
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response

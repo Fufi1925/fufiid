@@ -36,6 +36,7 @@ urlpatterns = [
     path("devices/end-all/", views.end_all, name="end_all"),
     path("apps/<int:pk>/disconnect/", views.disconnect, name="disconnect"),
     path("delete/", views.delete_account, name="delete_account"),
+    path("fusch/callback/", views.fusch_callback, name="fusch_callback"),
     path("health/", views.health, name="health"),
     path("developer/integration/", admin.site.admin_view(TemplateView.as_view(template_name="integration.html"))),
     path("developer/", admin.site.urls),
