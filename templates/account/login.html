@@ -1,0 +1,19 @@
+{% extends "account/login.html" %}
+{% block head_title %}Anmelden · Fufi ID{% endblock %}
+{% block content %}
+<h1>Anmelden</h1>
+{% if not SOCIALACCOUNT_ONLY %}
+<form method="post" action="{% url 'account_login' %}">
+  {% csrf_token %}
+  {{ form.as_p }}
+  {{ redirect_field }}
+  <button type="submit">Anmelden</button>
+</form>
+{% endif %}
+<div class="auth-options">
+  {% if PASSKEY_LOGIN_ENABLED %}<button class="outline" type="submit" form="mfa_login" id="passkey_login">Mit Passkey anmelden</button>{% endif %}
+  {% if LOGIN_BY_CODE_ENABLED %}<a class="action-link" href="{{ request_login_code_url }}">Anmeldecode anfordern</a>{% endif %}
+</div>
+{% if SOCIALACCOUNT_ENABLED %}{% include "socialaccount/snippets/login.html" with page_layout="entrance" %}{% endif %}
+{% if signup_url %}<div class="auth-switch"><p>Noch kein Konto?</p><a class="action-link" href="{{ signup_url }}">Konto erstellen</a></div>{% endif %}
+{% endblock %}

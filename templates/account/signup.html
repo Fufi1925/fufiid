@@ -1,0 +1,16 @@
+{% extends "account/base_entrance.html" %}
+{% block head_title %}Konto erstellen · Fufi ID{% endblock %}
+{% block content %}
+<h1>Konto erstellen</h1>
+{% if not SOCIALACCOUNT_ONLY %}
+<form method="post" action="{% url 'account_signup' %}">
+  {% csrf_token %}
+  {{ form.as_p }}
+  {{ redirect_field }}
+  <button type="submit">Konto erstellen</button>
+</form>
+{% endif %}
+{% if PASSKEY_SIGNUP_ENABLED %}<a class="action-link" href="{{ signup_by_passkey_url }}">Konto mit Passkey erstellen</a>{% endif %}
+{% if SOCIALACCOUNT_ENABLED %}{% include "socialaccount/snippets/login.html" with page_layout="entrance" %}{% endif %}
+<div class="auth-switch"><p>Schon registriert?</p><a class="action-link" href="{{ login_url }}">Anmelden</a></div>
+{% endblock %}

@@ -96,7 +96,7 @@
       <div class="account-heading"><h1>Einstellungen</h1><p>Verwalte deine Kontodaten und deine Sitzung.</p></div>
       <section class="panel"><h2>Kontodaten</h2>
         <dl><dt>E-Mail-Adresse</dt><dd>{{ user.email }}</dd><dt>Konto-ID</dt><dd><code>{{ user.pk }}</code></dd></dl>
-        {% if mail_configured %}<a href="{% url 'account_email' %}">E-Mail-Adressen verwalten</a>{% endif %}
+        {% if mail_configured %}<a class="action-link" href="{% url 'account_email' %}">E-Mail-Adressen verwalten</a>{% endif %}
       </section>
       <section class="panel detail-panel"><h2>Sitzung</h2><a role="button" class="outline secondary" href="{% url 'account_logout' %}">Abmelden</a></section>
       <section class="panel detail-panel"><h2>Konto löschen</h2><p>Dabei werden dein Konto, seine Passkeys und die gespeicherten App-Daten dauerhaft entfernt.</p><a role="button" class="outline danger" href="{% url 'delete_account' %}">Zur Kontolöschung</a></section>

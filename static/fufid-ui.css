@@ -280,3 +280,41 @@ main form :is(button, input, select, textarea) { max-width: 100%; }
   .site-footer { align-items: center; }
   .narrow { overflow-wrap: anywhere; }
 }
+
+.action-link, .narrow .helptext a, .account-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: .55rem 1rem;
+  border: 1px solid #676767;
+  border-radius: .65rem;
+  background: #1c1c1c;
+  color: #fafafa;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-decoration: none;
+}
+:is(.action-link, .narrow .helptext a, .account-back):hover {
+  color: white; background: #303030; border-color: #999;
+}
+.auth-options { display: grid; gap: .65rem; }
+.auth-options button, .auth-switch p { margin: 0; }
+.auth-switch {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: .6rem; padding-top: 1rem; margin-top: 1rem;
+  border-top: 1px solid #333;
+}
+.narrow form p:has(input[type=password]) .helptext { display: block; }
+.narrow .helptext { color: #c6c6c6; }
+.narrow .errorlist { color: #ffb7b2; padding-inline-start: 1.25rem; }
+.narrow form :is(fieldset, input, select) { min-width: 0; }
+.narrow form button:last-child { margin-bottom: 0; }
+@media (max-width: 540px) {
+  .auth-switch { display: grid; }
+  .auth-switch a, .panel > .action-link, .narrow .helptext a { width: 100%; }
+  .narrow input:not([type=checkbox],[type=radio]), .narrow select { font-size: 1rem; }
+  .narrow pre, .narrow textarea { max-width: 100%; overflow-x: auto; }
+}

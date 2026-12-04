@@ -11,6 +11,6 @@
   <h2 class="status-down">Datenbank aktuell nicht erreichbar</h2>
   {% endif %}
   <p>Letzte Prüfung <time datetime="{{ checked_at|date:'c' }}">{{ checked_at|date:'d.m.Y, H:i:s' }} UTC</time></p>
-  <a href="{% url 'health' %}">Status als JSON →</a>
+  <a class="action-link" href="{% url 'health' %}">Status als JSON →</a>
 </article>
 {% endblock %}
