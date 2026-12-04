@@ -1,0 +1,21 @@
+{% autoescape off %}Fufi ID
+{{ title }}
+
+{{ body }}
+{% if code %}
+{% if url %}Gib diesen Code im geöffneten Fenster ein.
+{% endif %}{{ code }}
+{% elif url %}
+{{ button }}
+{{ url }}
+{% endif %}{% if username %}
+Dein Benutzername: {{ username }}
+{% endif %}{% if notice %}
+Falls dir diese Änderung unbekannt ist, prüfe die Geräte und Anmeldemethoden in deinem Konto.
+{% if timestamp %}
+Zeitpunkt: {{ timestamp }}
+IP-Adresse: {{ ip }}
+Browser: {{ user_agent }}
+{% endif %}{% else %}
+Falls du das nicht angefordert hast, kannst du diese Nachricht ignorieren.
+{% endif %}{% endautoescape %}

@@ -122,12 +122,18 @@ class AccountTests(TestCase):
             "password1": self.password, "password2": self.password,
         })
         confirmation = re.search(r"https?://[^/\s]+(/accounts/confirm-email/[^\s]+)", mail.outbox[-1].body)
+        html, mime = mail.outbox[-1].alternatives[0]
+        self.assertEqual(mime, "text/html")
+        self.assertIn(f'href="{confirmation.group(0)}"', html)
         self.client.post(confirmation.group(1))
         user = get_user_model().objects.get(email=email)
         self.assertTrue(user.emailaddress_set.get(email=email).verified)
         self.client = Client()
         self.client.post(reverse("account_reset_password"), {"email": email})
         reset = re.search(r"https?://[^/\s]+(/accounts/password/reset/key/[^\s]+)", mail.outbox[-1].body)
+        html, mime = mail.outbox[-1].alternatives[0]
+        self.assertEqual(mime, "text/html")
+        self.assertIn(f'href="{reset.group(0)}"', html)
         page = self.client.get(reset.group(1), follow=True)
         password = secrets.token_urlsafe(27)
         self.client.post(page.redirect_chain[-1][0], {"password1": password, "password2": password})

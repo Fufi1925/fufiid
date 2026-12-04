@@ -1,0 +1,8 @@
+{% with route=request.resolver_match.url_name %}
+      <ul class="site-links">
+        <li><a href="{% url 'home' %}"{% if route == 'home' %} aria-current="page"{% endif %}>Start</a></li>
+        <li><a href="{% url 'security' %}"{% if route == 'security' %} aria-current="page"{% endif %}>Sicherheit</a></li>
+        <li><a href="{% url 'apps' %}"{% if route == 'apps' %} aria-current="page"{% endif %}>Apps</a></li>
+        <li><a href="{% url 'documentation' %}"{% if route == 'documentation' %} aria-current="page"{% endif %}>Dokumentation</a></li>
+      </ul>
+      {% endwith %}

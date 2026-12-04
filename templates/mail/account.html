@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }}</title></head>
+<body style="margin:0;background:#f4f4f3;color:#171717;font:16px/1.55 Arial,Helvetica,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border:1px solid #dededc;border-radius:16px"><tr>
+<td style="padding:18px 24px;background:#111;color:#fff;border-radius:15px 15px 0 0;font-size:19px;font-weight:bold">Fufi ID</td></tr>
+<tr><td style="padding:24px;text-align:left">
+<h1 style="font-size:26px;line-height:1.16;margin:0 0 16px">{{ title }}</h1>
+<p style="margin:0 0 20px">{{ body }}</p>
+{% if code %}{% if url %}<p>Gib diesen Code im geöffneten Fenster ein.</p>{% endif %}
+<p style="padding:12px 16px;background:#f1f1ef;font: bold 24px/1.5 monospace;letter-spacing:2px">{{ code }}</p>
+{% elif url %}<a href="{{ url }}" style="display:inline-block;background:#161616;color:white;padding:13px 20px;border-radius:8px;font-weight:bold;text-decoration:none">{{ button }}</a>
+<p style="margin:20px 0 4px;color:#555;font-size:14px">Link zum Kopieren</p>
+<a href="{{ url }}" style="font-size:14px;color:#333;word-break:break-all">{{ url }}</a>{% endif %}
+{% if username %}<p>Dein Benutzername: {{ username }}</p>{% endif %}
+{% if notice %}<p>Falls dir diese Änderung unbekannt ist, prüfe die Geräte und Anmeldemethoden in deinem Konto.</p>
+{% if timestamp %}<p>Zeitpunkt: {{ timestamp }}<br>IP-Adresse: {{ ip }}<br>Browser: {{ user_agent }}</p>{% endif %}
+{% else %}<p style="font-size:14px;color:#555;margin:24px 0 0">Falls du das nicht angefordert hast, kannst du diese Nachricht ignorieren.</p>{% endif %}
+</td></tr></table></td></tr></table></body></html>
