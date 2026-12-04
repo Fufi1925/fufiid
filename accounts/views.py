@@ -1,6 +1,7 @@
 from io import BytesIO
 
 from allauth.account.decorators import reauthentication_required
+from allauth.account.views import password_reset as allauth_password_reset
 from django import forms
 from django.conf import settings
 from django.contrib import messages
@@ -183,3 +184,9 @@ def status_page(request):
         "available": available,
         "checked_at": timezone.now(),
     }, status=200 if available else 503)
+
+
+def password_reset(request):
+    if settings.EMAIL_HOST:
+        return allauth_password_reset(request)
+    return redirect("/recovery/")

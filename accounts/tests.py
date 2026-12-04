@@ -1,11 +1,13 @@
 import base64
 import hashlib
 import os
+import re
 import secrets
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
@@ -109,6 +111,47 @@ class AccountTests(TestCase):
         user = get_user_model().objects.get(username="new-account")
         self.assertEqual(user.pk.version, 4)
         self.assertTrue(user.check_password(self.password))
+
+    @override_settings(ACCOUNT_EMAIL_VERIFICATION="mandatory", EMAIL_HOST="mail.example.test",
+                       EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    @patch.dict(os.environ, {"ACCOUNTS_OPEN_SIGNUP": "1"})
+    def test_verification_and_password_reset(self):
+        email = "verify@example.test"
+        self.client.post(reverse("account_signup"), {
+            "username": "verify-user", "email": email,
+            "password1": self.password, "password2": self.password,
+        })
+        confirmation = re.search(r"https?://[^/\s]+(/accounts/confirm-email/[^\s]+)", mail.outbox[-1].body)
+        self.client.post(confirmation.group(1))
+        user = get_user_model().objects.get(email=email)
+        self.assertTrue(user.emailaddress_set.get(email=email).verified)
+        self.client = Client()
+        self.client.post(reverse("account_reset_password"), {"email": email})
+        reset = re.search(r"https?://[^/\s]+(/accounts/password/reset/key/[^\s]+)", mail.outbox[-1].body)
+        page = self.client.get(reset.group(1), follow=True)
+        password = secrets.token_urlsafe(27)
+        self.client.post(page.redirect_chain[-1][0], {"password1": password, "password2": password})
+        user.refresh_from_db()
+        self.assertTrue(user.check_password(password))
+
+    def test_end_single_remote_session(self):
+        other = Client()
+        for client in (self.client, other):
+            client.force_login(self.user)
+        device = self.user.devicesession_set.get(key=other.session.session_key)
+        self.assertRedirects(self.client.post(reverse("end_device", args=[device.pk])), reverse("account_devices"))
+        self.assertEqual(self.client.get(reverse("dashboard")).status_code, 200)
+        self.assertEqual(other.get(reverse("dashboard")).status_code, 302)
+
+    def test_delete_own_account_revokes_access(self):
+        token = self.issue(self.user, self.app)
+        self.client.post(reverse("account_login"), {"login": self.user.username, "password": self.password})
+        confirmation = self.client.get(reverse("delete_account"))
+        if confirmation.status_code == 302:
+            self.client.post(confirmation.url, {"password": self.password})
+        self.assertEqual(self.client.post(reverse("delete_account")).status_code, 302)
+        self.assertFalse(get_user_model().objects.filter(pk=self.user.pk).exists())
+        self.assertEqual(self.client.get("/api/v1/records/", headers=token).status_code, 401)
 
     def test_oidc_discovery_and_code_exchange(self):
         metadata = self.client.get("/.well-known/openid-configuration").json()

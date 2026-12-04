@@ -1,4 +1,3 @@
-from django.conf import settings
 from django.contrib import admin
 from django.contrib.admin.views.decorators import staff_member_required
 from django.urls import include, path
@@ -46,6 +45,5 @@ urlpatterns = [
     path("api/v1/records/<slug:key>/", Records.as_view(), name="record"),
 ]
 
-if not settings.EMAIL_HOST:
-    urlpatterns.insert(0, path("accounts/password/reset/", RedirectView.as_view(url="/recovery/")))
-    urlpatterns.append(path("recovery/", TemplateView.as_view(template_name="recovery.html")))
+urlpatterns.insert(0, path("accounts/password/reset/", views.password_reset))
+urlpatterns.append(path("recovery/", TemplateView.as_view(template_name="recovery.html")))
