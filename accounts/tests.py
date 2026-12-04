@@ -195,3 +195,16 @@ class AccountTests(TestCase):
         })
         self.assertEqual(refresh.status_code, 200, refresh.content)
         self.assertNotEqual(refresh.json()["refresh_token"], token.json()["refresh_token"])
+
+    @override_settings(ACCOUNTS_INVITE_ONLY=True)
+    @patch.dict(os.environ, {"ACCOUNTS_OPEN_SIGNUP": "1"})
+    def test_registration_requires_operator_approval(self):
+        from .models import TestParticipant
+
+        fields = {"username": "participant", "email": "approved@example.test",
+                  "password1": self.password, "password2": self.password}
+        self.assertContains(self.client.post(reverse("account_signup"), fields), "nicht freigegeben")
+        self.assertFalse(get_user_model().objects.filter(username="participant").exists())
+        TestParticipant.objects.create(email="Approved@example.test")
+        self.assertEqual(self.client.post(reverse("account_signup"), fields).status_code, 302)
+        self.assertTrue(get_user_model().objects.filter(username="participant").exists())

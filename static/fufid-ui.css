@@ -318,3 +318,36 @@ main form :is(button, input, select, textarea) { max-width: 100%; }
   .narrow input:not([type=checkbox],[type=radio]), .narrow select { font-size: 1rem; }
   .narrow pre, .narrow textarea { max-width: 100%; overflow-x: auto; }
 }
+
+.site-footer { align-items: center; flex-wrap: wrap; gap: .75rem; }
+.theme-switch { width: auto; margin: 0; min-height: 44px; padding: .4rem .8rem; font-size: .9rem; }
+.theme-switch[hidden] { display: none; }
+html[data-theme="light"] {
+  --pico-background-color: #fafafa;
+  --pico-color: #202020;
+  --pico-primary: #292929;
+  --pico-primary-hover: #111;
+  --pico-primary-background: #242424;
+  --pico-primary-hover-background: #101010;
+  --pico-primary-border: #242424;
+  --pico-primary-inverse: white;
+  --pico-muted-color: #535353;
+  color-scheme: light;
+}
+[data-theme="light"] :is(.site-nav a,.site-footer a,.mobile-menu summary) { color: #242424; }
+[data-theme="light"] .site-nav .nav-action { background: #222; color: white; }
+[data-theme="light"] :is(.panel,.account-body section,article,.account-nav,.narrow form:has(button),.mobile-menu .site-links,.account-card-link,.action-link,.account-back,.narrow .helptext a) {
+  background: white; color: #202020; border-color: #aaa;
+}
+[data-theme="light"] :is(.action-link,.account-back,.narrow .helptext a,.account-card-link,.account-nav a):hover { background: #ededed; }
+[data-theme="light"] .account-nav a[aria-current="page"] { background: #282828; color: white; }
+[data-theme="light"] .mobile-menu a[aria-current="page"] { background: #e8e8e8; }
+[data-theme="light"] :is(.identity,.action-icon,.profile-initial) { background: #eee; color: #222; border-color: #aaa; }
+[data-theme="light"] :is(.identity img,.line-icon,.action-icon img) { filter: none; }
+[data-theme="light"] :is(.hero-description,.narrow .helptext) { color: #444; }
+[data-theme="light"] .account-preview { color: #fafafa; }
+[data-theme="light"] .notice { background: #e5f7ea; border-color: #397348; }
+[data-theme="light"] .status-up { color: #226333; }
+[data-theme="light"] :is(.danger,.status-down,.errorlist) { color: #922b27; }
+[data-theme="light"] .danger:hover { color: white; }
+[data-theme="light"] :focus-visible { outline-color: #235fa2; }

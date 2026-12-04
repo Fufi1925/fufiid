@@ -2,6 +2,7 @@
 {% block head_title %}Konto erstellen · Fufi ID{% endblock %}
 {% block content %}
 <h1>Konto erstellen</h1>
+{% if form.invite_only %}<p>Für den geschlossenen Test brauchst du eine freigegebene E-Mail-Adresse.</p>{% endif %}
 {% if not SOCIALACCOUNT_ONLY %}
 <form method="post" action="{% url 'account_signup' %}">
   {% csrf_token %}

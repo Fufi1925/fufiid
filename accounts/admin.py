@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from oauth2_provider.models import AccessToken, Grant, IDToken, RefreshToken, get_application_model
 
 from .views import ProfileForm
-from .models import AppPolicy, User
+from .models import AppPolicy, TestParticipant, User
 
 
 Application = get_application_model()
@@ -98,3 +98,9 @@ class ClientAdmin(admin.ModelAdmin):
 @admin.register(User)
 class AccountAdmin(UserAdmin):
     add_fieldsets = UserAdmin.add_fieldsets + (("Kontakt", {"fields": ("email",)}),)
+
+
+@admin.register(TestParticipant)
+class ParticipantAdmin(admin.ModelAdmin):
+    search_fields = ["email"]
+    list_display = ["email"]

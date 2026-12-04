@@ -2,6 +2,10 @@
 
 Django-Identitätsanbieter mit OIDC, Passkeys und einer nach Account und Client getrennten Daten-API. Der Zugang zur Registrierung ist standardmäßig geschlossen. Der Textspeicher ist eine eigenständige Django-Anwendung und greift ausschließlich über OIDC und HTTPS beziehungsweise lokales HTTP auf das Backend zu.
 
+## Geschlossener Test
+
+Die [Kontoverwaltung](https://fufi.eu.pythonanywhere.com/account/) läuft auf PythonAnywhere EU. Bestehende Konten können sich anmelden. Für neue Konten trägt ein berechtigter Betreiber die Adresse unter [Entwicklerbereich → Testfreigaben](https://fufi.eu.pythonanywhere.com/developer/accounts/testparticipant/) ein. Danach kann die Person ihr Konto selbst erstellen und die Adresse über den zugesandten Link bestätigen. Mit `ACCOUNTS_OPEN_SIGNUP=0` ist die Registrierung auch für freigegebene Adressen geschlossen. Lokale Wegwerftests mit `ACCOUNTS_LOCAL=1` benötigen keine Freigabeliste.
+
 ## Lokal starten
 
 Python 3.12 und OpenSSL sind erforderlich. Führe die Befehle im Projektverzeichnis aus.
@@ -63,15 +67,15 @@ Bei HTTP 412 lädt der Client den aktuellen Stand und löst den Konflikt. Pro Be
 
 ## PythonAnywhere EU
 
-Der dokumentierte Gratis-Tarif hat eine Web-App mit einem Worker, 512 MiB Speicherplatz, ein CPU-Kontingent und eine monatliche Ablaufzeit. Die separate Test-App läuft deshalb lokal oder auf einem eigenen autorisierten Host. Prüfe ausgehende Verbindungen und installierbare Wheels im EU-Konto. Die REST-Aufrufe stammen aus der offiziellen Dokumentation. Der erste Lauf auf einem echten Konto steht aus.
+Der dokumentierte Gratis-Tarif hat eine Web-App mit einem Worker, 512 MiB Speicherplatz, ein CPU-Kontingent und eine monatliche Ablaufzeit. Die separate Test-App läuft deshalb lokal oder auf einem eigenen autorisierten Host. Prüfe ausgehende Verbindungen und installierbare Wheels im EU-Konto. Die REST-Aufrufe stammen aus der offiziellen Dokumentation. Die API wurde auf dem EU-Konto für Dateiübertragung, Bash-Konsole, WSGI, HTTPS und Reload verwendet.
 
 1. Lege ein kostenloses EU-Konto an und erzeuge einen API-Token. Stelle `PYTHONANYWHERE_USERNAME`, `PYTHONANYWHERE_API_TOKEN` und optional `PYTHONANYWHERE_HOST=eu.pythonanywhere.com` im geschützten Terminal bereit.
-2. Führe `python deploy/pythonanywhere.py probe` und `python deploy/pythonanywhere.py stage` aus. Der zweite Befehl lädt ausschließlich den letzten Commit hoch und gibt den Bash-Befehl für dieses Release aus.
+2. Führe `python deploy/pythonanywhere.py probe` und `python deploy/pythonanywhere.py stage` aus. Der zweite Befehl lädt die Deployment-Dateien des letzten Commits als ein Archiv hoch und gibt den Bash-Befehl für dieses Release aus.
 3. Führe den ausgegebenen Befehl einmal in einer PythonAnywhere-Bash-Konsole aus. Er verwaltet Schlüssel, virtuelle Umgebung, Sicherung, Migration und statische Dateien. API-erstellte Konsolen starten laut Dokumentation erst beim Verbinden im Browser.
 4. Führe lokal `python deploy/pythonanywhere.py activate` aus. Das Skript setzt WSGI und HTTPS, lädt die App neu und prüft `/health/`. Die Account-Verwaltung liegt danach unter `https://<Benutzername>.eu.pythonanywhere.com/`.
 5. Lege den ersten Betreiber in der PythonAnywhere-Konsole an, indem du im aktiven Release die geschützte Datei `~/fufid/state/settings.env` lädst und mit dessen Python-Umgebung `manage.py createsuperuser` ausführst.
 
-Für Updates verwende dieselben drei Phasen in einem Wartungsfenster. Installiere Releases mit inkompatiblen Migrationen erst nach einem Wiederherstellungstest. Bei einer fehlgeschlagenen Aktivierung versucht das Skript, vorhandene WSGI-Konfiguration und Web-App-Einstellungen zurückzusetzen. Eine Datenbankmigration wird dabei nicht rückgängig gemacht. Lies die Backup-Anleitung, bevor du eine neue Datenbankdatei einsetzt.
+Mit einer bereits geöffneten PythonAnywhere-Bash-Konsole erledigt `python deploy/pythonanywhere.py deploy --console <Konsolen-ID>` Upload, Vorbereitung, Aktivierung und Prüfung in einem Aufruf. Installiere Releases mit inkompatiblen Migrationen erst nach einem Wiederherstellungstest. Bei einer fehlgeschlagenen Aktivierung versucht das Skript, vorhandene WSGI-Konfiguration und Web-App-Einstellungen zurückzusetzen. Eine Datenbankmigration wird dabei nicht rückgängig gemacht. Lies die Backup-Anleitung, bevor du eine neue Datenbankdatei einsetzt.
 
 Quellen [PythonAnywhere REST API](https://help.pythonanywhere.com/pages/API/) · [Gratis-Tarif](https://help.pythonanywhere.com/pages/FreeAccountsFeatures/) · [Deployment-Beispiel](https://help.pythonanywhere.com/pages/IntegratingWithPythonAnywhere/).
 
@@ -105,13 +109,13 @@ Der Browser-Test `node tests/browser.cjs` benötigt Node.js, Playwright und Chro
 
 ### Ergebnisse dieser Umsetzung
 
-- Sieben Django-Tests bestanden. Konsistenz der Migrationen und Django-Produktionsprüfungen waren fehlerfrei.
+- Elf Django-Tests bestanden. Konsistenz der Migrationen und Django-Produktionsprüfungen waren fehlerfrei.
 - Chromium bestätigte Registrierung, Passwortlogin, den separaten OIDC-Client, Single Sign-on, Textspeicherung und erneutes Abrufen nach Abmeldung aus der Test-App. Registrierung und passwortloses Anmelden mit einem virtuellen CTAP2-Passkey bestanden.
 - Eine verschlüsselte SQLite-Sicherung wurde in eine neue Datei zurückgespielt. Die logischen Inhalte der Originaldatei und der Wiederherstellung stimmten überein.
 - 20 lokale Argon2id-Verifikationen hatten einen Median von 22,2 ms und ein Maximum von 26,8 ms. Das CPU-Verhalten auf PythonAnywhere bleibt offen.
 - `pip check` fand keine defekten Abhängigkeiten. `pip-audit` meldete keine bekannten Schwachstellen für die gepinnten Versionen.
 - Drei lokale Deployment-Tests prüfen die Release-Kennung beim Neustart und die OIDC-Issuer-URL mit simulierten HTTP-Antworten.
-- Live-Deployment, echte Plattform-Authentifikatoren und SMTP-Zustellung sind noch nicht verifiziert.
+- Das EU-Backend wurde nach Updates über Health und OIDC-Discovery geprüft. Der Betreiber bestätigte Passkey-Anmeldung auf seinem Gerät sowie zugestellte E-Mails und funktionierende Links. Ein lokaler Chromium-Test prüft zusätzlich die Anmeldung mit Passwort und Wiederherstellungscode.
 
 ## Website und Live-Status
 
@@ -121,6 +125,6 @@ Die Originaldateien und ihre Lizenzen liegen in `static/vendor/`.
 
 Unter [fufid](https://fufi.eu.pythonanywhere.com/) können Benutzer ein Konto
 erstellen und sich anmelden. Die [Statusseite](https://fufi.eu.pythonanywhere.com/status/)
-prüft bei jedem Abruf die Datenbank. Die E-Mail-Zustellung ist separat einzurichten.
+prüft bei jedem Abruf die Datenbank. Bestätigungs- und Rücksetzmails werden über das eingerichtete SMTP-Konto versendet.
 
 Das schwarz-weiße Design folgt der Fufi-ID-Vorlage. Die Website lädt die Design-Assets vom eigenen Server.

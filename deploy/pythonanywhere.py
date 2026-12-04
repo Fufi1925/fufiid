@@ -42,19 +42,32 @@ class PythonAnywhere:
         self.call("POST", self.files_path(path), (200, 201), files={"content": ("content", content)})
 
     def upload_release(self, release):
-        # Use the committed tree so ignored secrets and work-in-progress edits stay local.
+        # Archive only tracked deployment sources from the committed revision.
         tree = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", "-z", "HEAD"], cwd=ROOT)
+        sources = []
         for name in tree.decode().split("\0"):
-            root_file = name in {"requirements.txt", "manage.py"}
-            source_file = (
+            if name in {"requirements.txt", "manage.py"} or (
                 name.startswith(("accounts/", "config/", "static/", "templates/", "deploy/"))
-                and Path(name).suffix in {".py", ".sh", ".html", ".css", ".svg", ".md", ".txt"}
+                and Path(name).suffix in {".py", ".sh", ".html", ".js", ".css", ".svg", ".md", ".txt"}
                 and not any(part.startswith(".") for part in Path(name).parts)
-            )
-            if not root_file and not source_file:
-                continue
-            content = subprocess.check_output(["git", "show", f"HEAD:{name}"], cwd=ROOT)
-            self.upload(f"{self.root}/releases/{release}/{name}", content)
+            ):
+                sources.append(name)
+        archive = subprocess.check_output(["git", "archive", "--format=tar.gz", "HEAD", "--", *sources], cwd=ROOT)
+        self.upload(f"{self.root}/state/{release}.tar.gz", archive)
+        directory = f"{self.root}/releases/{release}"
+        return (
+            f"mkdir -p {directory} && tar -xzf {self.root}/state/{release}.tar.gz -C {directory} "
+            f"&& bash {directory}/deploy/bootstrap.sh {release}"
+        )
+
+    def prepare_in_console(self, release, command, console):
+        self.call("POST", f"consoles/{console}/send_input/", (200, 201), data={"input": command + "\n"})
+        for attempt in range(120):
+            marker = self.call("GET", self.files_path(f"{self.root}/state/ready-{release}"), (200, 404, 429))
+            if marker.ok:
+                return
+            time.sleep(5)
+        raise RuntimeError("Release preparation timed out. Check the PythonAnywhere console.")
 
     def provision(self):
         webapps = self.call("GET", "webapps/").json()
@@ -151,9 +164,12 @@ def application(environ, start_response):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=["probe", "stage", "activate"])
+    parser.add_argument("phase", choices=["probe", "stage", "activate", "deploy"])
     parser.add_argument("--release")
+    parser.add_argument("--console", type=int, help="ID of an open PythonAnywhere Bash console")
     args = parser.parse_args()
+    if args.phase == "deploy" and not args.console:
+        parser.error("deploy requires --console")
     api = PythonAnywhere()
     if args.phase == "probe":
         api.call("GET", "cpu/")
@@ -165,13 +181,16 @@ def main():
     release = args.release or hashlib.sha256(revision).hexdigest()[:16]
     if not re.fullmatch("[a-f0-9]{16}", release):
         parser.error("Expected a 16-character release ID")
-    if args.phase == "stage":
+    if args.phase in {"stage", "deploy"}:
         if args.release:
             parser.error("Stage derives the release ID from the current commit")
         api.provision()
-        api.upload_release(release)
-        print(f'bash "$HOME/fufid/releases/{release}/deploy/bootstrap.sh" {release}')
-    else:
+        command = api.upload_release(release)
+        if args.phase == "stage":
+            print(command)
+            return
+        api.prepare_in_console(release, command, args.console)
+    if args.phase in {"deploy", "activate"}:
         api.activate(release)
         print(f"https://{api.domain}/")
 

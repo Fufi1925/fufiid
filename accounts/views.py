@@ -190,3 +190,10 @@ def password_reset(request):
     if settings.EMAIL_HOST:
         return allauth_password_reset(request)
     return redirect("/recovery/")
+
+
+@require_safe
+def recovery(request):
+    if settings.EMAIL_HOST:
+        return redirect("account_reset_password")
+    return render(request, "recovery.html")

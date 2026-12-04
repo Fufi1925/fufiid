@@ -46,4 +46,4 @@ urlpatterns = [
 ]
 
 urlpatterns.insert(0, path("accounts/password/reset/", views.password_reset))
-urlpatterns.append(path("recovery/", TemplateView.as_view(template_name="recovery.html")))
+urlpatterns.append(path("recovery/", views.recovery))

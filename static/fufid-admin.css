@@ -1,4 +1,4 @@
-:root, html[data-theme="dark"], html[data-theme="light"], html[data-theme="auto"] {
+html[data-theme="dark"] {
   color-scheme: dark;
   --primary: #353535;
   --secondary: #111;
@@ -23,4 +23,3 @@
   --default-button-bg: #414141;
   --default-button-hover-bg: #5a5a5a;
 }
-.theme-toggle { display: none; }

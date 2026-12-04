@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block head_title %}Fufi ID{% endblock %}</title>
+  <script src="{% static 'theme.js' %}"></script>
   <link rel="icon" href="{% static 'vendor/fingerprint.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'vendor/pico.min.css' %}">
   <link rel="stylesheet" href="{% static 'fufid-ui.css' %}">
@@ -34,6 +35,7 @@
 </main>
 <footer class="container site-footer">
   <strong>Fufi ID</strong>
+  <button type="button" class="theme-switch" id="theme-switch" aria-pressed="false" hidden>Helle Ansicht</button>
   {% block footer_links %}<a href="{% url 'status' %}">Systemstatus</a>{% endblock %}
 </footer>
 {% block extra_body %}{% endblock %}

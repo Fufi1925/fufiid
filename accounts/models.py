@@ -47,3 +47,14 @@ class AppRecord(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "application", "key"], name="unique_record")]
+
+
+class TestParticipant(models.Model):
+    email = models.EmailField(unique=True, verbose_name="E-Mail-Adresse")
+
+    class Meta:
+        verbose_name = "Testfreigabe"
+        verbose_name_plural = "Testfreigaben"
+
+    def __str__(self):
+        return self.email
