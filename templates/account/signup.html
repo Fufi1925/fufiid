@@ -7,7 +7,13 @@
 {% if not SOCIALACCOUNT_ONLY %}
 <form method="post" action="{% url 'account_signup' %}">
   {% csrf_token %}
-  {{ form.as_p }}
+  {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
+    {{ form.non_field_errors }}
+    {% for field in form %}{% if field.is_hidden %}{{ field }}{% else %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}
+      {% if field.name == 'password1' %}<p class="field-note">Mindestens 15 Zeichen.</p>{% endif %}
+    {% endif %}{% endfor %}
+  {% else %}{{ form.as_p }}{% endif %}
   {{ redirect_field }}
   <button type="submit">Konto erstellen</button>
 </form>

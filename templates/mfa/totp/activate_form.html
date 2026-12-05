@@ -1,0 +1,26 @@
+{% extends "mfa/totp/activate_form.html" %}
+{% load static %}
+{% block content %}
+{% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
+<div class="task-screen">
+  {% include 'mobile/back.html' %}
+  <h1>Authenticator einrichten</h1>
+  <p>Scanne den QR-Code mit deiner Authenticator-App oder kopiere den Einrichtungsschlüssel für die manuelle Eingabe.</p>
+  <div class="mcard authenticator-setup">
+    <img class="setup-qr" src="{{ totp_svg_data_uri }}" alt="QR-Code zur Einrichtung">
+    <label for="setup-secret">Einrichtungsschlüssel</label>
+    <input id="setup-secret" type="text" value="{{ form.secret }}" readonly spellcheck="false" autocomplete="off">
+    <button class="outline" type="button" id="copy-setup-secret">Schlüssel kopieren</button>
+    <div id="copy-setup-status" role="status"></div>
+  </div>
+  <form method="post" action="{% url 'mfa_activate_totp' %}">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <label for="{{ form.code.id_for_label }}">Sechsstelliger Code aus der App</label>
+    {{ form.code }}{{ form.code.errors }}
+    <button type="submit">Authenticator aktivieren</button>
+  </form>
+</div>
+<script src="{% static 'fuff-mobile.js' %}" defer></script>
+{% else %}{{ block.super }}{% endif %}
+{% endblock %}

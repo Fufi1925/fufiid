@@ -76,3 +76,24 @@ main .account-body .group-title {font-size:15px;color:#c5c5c9;margin:24px 2px 9p
 main .prefs .mrow strong {font-size:16px}main .prefs .mrow small {font-size:14px}
 .account-details {margin-top:20px;padding:0 16px}.account-details summary {display:flex;align-items:center;justify-content:space-between;margin:0;font-weight:600}
 .account-details[open] {padding-bottom:18px}.account-details dt {font-size:14px;color:#bbb}.account-details dd {margin:4px 0 14px}
+
+.task-screen {max-width:420px;margin:12px auto 0}
+.task-screen h1 {margin-bottom:10px}
+.task-screen h1+p {margin-bottom:22px}
+.signin.task-screen {margin-top:clamp(16px,5vh,48px)}
+.task-back,.quiet-action {display:flex;align-items:center;min-height:44px;color:#d4d4d7;font-size:14px}
+.task-back {gap:8px;margin-bottom:12px;text-decoration:none}
+.task-back .mi {width:18px;height:18px}
+.quiet-action {justify-content:center;text-underline-offset:4px;margin:4px auto 10px;width:fit-content}
+.signin-links {display:flex;flex-wrap:wrap;justify-content:center;gap:4px 20px;margin-top:12px}
+.signin-links a {display:flex;align-items:center;min-height:44px;font-size:14px;color:#ddd;text-underline-offset:4px}
+main.narrow .task-screen form:has(button) {padding:0;border:0;background:transparent;box-shadow:none;margin:20px 0 0}
+.task-screen form button[type=submit] {width:100%}
+.task-screen label {font-size:14px;font-weight:600}
+.authenticator-setup {padding:16px;margin-top:16px}
+.authenticator-setup .setup-qr {display:block;width:min(192px,100%);height:auto;padding:8px;background:white;border-radius:10px;margin:0 auto 20px}
+.authenticator-setup input {font-family:monospace;font-size:13px;margin-bottom:10px}
+.authenticator-setup button {width:100%;margin-bottom:0}
+#copy-setup-status:not(:empty) {margin-top:10px;font-size:14px;color:#c5c5c9}
+.field-note {font-size:13px}
+.method-buttons .mrow {display:flex;text-align:left;background:#171717;border-color:#333}

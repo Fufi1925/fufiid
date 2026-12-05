@@ -2,23 +2,30 @@
 {% block head_title %}Anmelden · Fufi ID{% endblock %}
 {% block content %}
 {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
-<div class="signin">
-  <div class="signin-symbol">{% include 'mobile/icon.html' with name='key-round' %}</div>
-  <h1>{% if app_brand %}Bei {{ app_brand.name }} anmelden{% else %}Willkommen bei Fuff ID{% endif %}</h1>
-  <p>Auf diesem Gerät bleibst du nach der Anmeldung angemeldet.</p>
-  {% if PASSKEY_LOGIN_ENABLED %}<button class="primary-action" type="submit" form="mfa_login" id="passkey_login">{% include 'mobile/icon.html' with name='key-round' %}Mit Passkey anmelden</button>{% endif %}
-  <details class="password-choice" {% if form.errors or not PASSKEY_LOGIN_ENABLED %}open{% endif %}>
-    <summary>Mit Passwort anmelden</summary>
+{% if request.GET.method == 'options' %}
+  {% if PASSKEY_LOGIN_ENABLED %}<button id="passkey_login" form="mfa_login" type="submit" hidden></button>{% endif %}
+  {% include 'mobile/login_methods.html' %}
+{% else %}
+<div class="signin task-screen">
+  {% if PASSKEY_LOGIN_ENABLED and request.GET.method != 'passkey' %}<button id="passkey_login" form="mfa_login" type="submit" hidden></button>{% endif %}
+  {% if request.GET.method == 'passkey' and PASSKEY_LOGIN_ENABLED %}
+    <a class="task-back" href="?method=options{% if redirect_field_value %}&amp;next={{ redirect_field_value|urlencode:'' }}{% endif %}">{% include 'mobile/icon.html' with name='arrow-left' %}Zurück</a>
+    <h1>Mit Passkey anmelden</h1>
+    <p>Bestätige die Anmeldung auf deinem Gerät.</p>
+    <button class="primary-action" type="submit" form="mfa_login" id="passkey_login">{% include 'mobile/icon.html' with name='key-round' %}Passkey verwenden</button>
+  {% else %}
+    <h1>{% if app_brand %}Bei {{ app_brand.name }} anmelden{% else %}Bei Fuff ID anmelden{% endif %}</h1>
     <form method="post" action="{% url 'account_login' %}">
       {% csrf_token %}{{ redirect_field }}{{ form.non_field_errors }}
       <label for="{{ form.login.id_for_label }}">E-Mail oder Benutzername</label>{{ form.login }}{{ form.login.errors }}
       <label for="{{ form.password.id_for_label }}">Passwort</label>{{ form.password }}{{ form.password.errors }}
-      <a class="reset-link" href="{% url 'account_reset_password' %}">Passwort vergessen?</a>
       <button type="submit">Anmelden</button>
     </form>
-  </details>
-  {% if signup_url %}<div class="signup-action"><a href="{{ signup_url }}">Konto erstellen</a></div>{% endif %}
+    {% if PASSKEY_LOGIN_ENABLED or LOGIN_BY_CODE_ENABLED %}<a class="quiet-action" href="?method=options{% if redirect_field_value %}&amp;next={{ redirect_field_value|urlencode:'' }}{% endif %}">Alternative Optionen</a>{% endif %}
+    <div class="signin-links"><a href="{% url 'account_reset_password' %}">Passwort vergessen?</a>{% if signup_url %}<a href="{{ signup_url }}">Konto erstellen</a>{% endif %}</div>
+  {% endif %}
 </div>
+{% endif %}
 {% else %}
 {% if app_brand %}{% include "account/app_brand.html" with app=app_brand %}{% endif %}
 <h1>{% if app_brand %}Bei {{ app_brand.name }} anmelden{% else %}Anmelden{% endif %}</h1>

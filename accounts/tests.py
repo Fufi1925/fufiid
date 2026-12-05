@@ -261,3 +261,32 @@ class AccountTests(TestCase):
         self.assertEqual(result.url, target)
         self.assertIn("code=", self.client.get(target).url)
         self.assertEqual(self.client.get(target).status_code, 403)
+
+    def test_mobile_consent_alternative_stays_bound_to_the_same_request(self):
+        import time
+
+        from allauth.mfa.models import Authenticator
+        from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret, hotp_value
+        from oauth2_provider.models import Grant
+
+        secret = generate_totp_secret()
+        TOTP.activate(self.user, secret)
+        Authenticator.objects.create(user=self.user, type=Authenticator.Type.WEBAUTHN, data={})
+        self.client.force_login(self.user)
+        fields = {"client_id": self.app.client_id, "redirect_uri": self.app.redirect_uris,
+                  "response_type": "code", "scope": "openid profile", "state": "consent",
+                  "code_challenge": "A" * 43, "code_challenge_method": "S256", "allow": "1"}
+        proof = self.client.post("/authorize/", fields).url
+        target = parse_qs(urlsplit(proof).query)["next"][0]
+        self.assertIn("webauthn", proof)
+        choices = self.client.get(reverse("mobile_confirmation_methods"), {"next": target}).url
+        self.assertContains(self.client.get(choices, HTTP_USER_AGENT="FuffIDAndroid/2"), "Authentifizierungscode")
+        self.assertEqual(self.client.post(choices, {"method": "password"}).status_code, 403)
+        proof = self.client.post(choices, {"method": "totp"}).url
+        self.assertEqual(urlsplit(proof).path, reverse("mfa_reauthenticate"))
+        self.assertFalse(Grant.objects.exists())
+        code = f"{hotp_value(secret, int(time.time()) // 30):06d}"
+        result = self.client.post(proof, {"code": code, "next": target})
+        self.assertEqual(result.url, target)
+        self.assertIn("code=", self.client.get(target).url)
+        self.assertEqual(self.client.get(choices).status_code, 403)

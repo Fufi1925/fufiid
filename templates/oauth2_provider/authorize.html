@@ -21,7 +21,7 @@
 <form method="post">
 {% csrf_token %}{% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {{ form.errors }}
-{% if 'webauthn' in factors and 'totp' in factors %}
+{% if 'webauthn' in factors and 'totp' in factors and 'FuffIDAndroid/2' not in request.META.HTTP_USER_AGENT %}
 <label>Freigabe bestätigen mit<select name="confirm_with"><option value="webauthn">Passkey</option><option value="totp">6-stelligem Authentifizierungscode</option></select></label>
 {% elif 'webauthn' in factors %}<p>Bestätige die Freigabe mit deinem Passkey.</p>
 {% elif 'totp' in factors %}<p>Bestätige die Freigabe mit deinem 6-stelligen Authentifizierungscode.</p>

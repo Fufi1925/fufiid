@@ -3,6 +3,11 @@ package id.fuff.account;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.widget.ScrollView;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.net.Uri;
@@ -24,7 +29,8 @@ public final class AccountActivity extends Activity {
     private WebView web;
     private LinearLayout shell;
     private String start;
-    private boolean started, unlocked, prompting;
+    private boolean started, unlocked, prompting, showingLockSettings;
+    private TextView lockMessage;
     private CancellationSignal signal;
 
     @Override public void onCreate(Bundle state) {
@@ -58,11 +64,7 @@ public final class AccountActivity extends Activity {
                 Uri uri = req.getUrl();
                 if (trusted(uri) && "/android/device-lock/".equals(uri.getPath())) {
                     if (req.isForMainFrame() && req.hasGesture()) {
-                        new android.app.AlertDialog.Builder(AccountActivity.this)
-                            .setTitle("App-Sperre")
-                            .setMessage(lockedSetting() ? "Die App-Sperre ist eingeschaltet." : "Die App-Sperre ist ausgeschaltet.")
-                            .setPositiveButton(lockedSetting() ? "Ausschalten" : "Einschalten", (dialog, which) -> confirmDevice(true))
-                            .setNegativeButton("Abbrechen", null).show();
+                        showLockSettings();
                     }
                     return true;
                 }
@@ -95,59 +97,139 @@ public final class AccountActivity extends Activity {
         setContentView(shell);
         if (!started) { started = true; web.loadUrl(start); }
     }
+    private LinearLayout protectionScreen(String title, String description) {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(0xff050505);
+        LinearLayout page = column();
+        page.setGravity(Gravity.CENTER);
+        page.setPadding(dp(24), dp(24), dp(24), dp(24));
+        scroll.addView(page);
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(R.drawable.mark);
+        mark.setBackground(rounded(0xff171717, 18));
+        mark.setClipToOutline(true);
+        page.addView(mark, dp(64), dp(64));
+        TextView heading = new TextView(this);
+        heading.setText(title);
+        heading.setTextSize(28);
+        heading.setTextColor(0xfffafafa);
+        heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        heading.setGravity(Gravity.CENTER);
+        heading.setPadding(0, dp(20), 0, dp(8));
+        page.addView(heading);
+        lockMessage = new TextView(this);
+        lockMessage.setText(description);
+        lockMessage.setTextSize(16);
+        lockMessage.setTextColor(0xffb7b7ba);
+        lockMessage.setGravity(Gravity.CENTER);
+        lockMessage.setPadding(0, 0, 0, dp(22));
+        lockMessage.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        page.addView(lockMessage);
+        setContentView(scroll);
+        return page;
+    }
     private void cover() {
-        LinearLayout cover = column();
-        cover.setGravity(Gravity.CENTER);
-        cover.setPadding(dp(24),0,dp(24),0);
-        cover.setBackgroundColor(0xff09090b);
-        TextView title = new TextView(this);
-        title.setText("Fuff ID entsperren");
-        title.setTextSize(28);
-        cover.addView(title);
-        cover.addView(button("Mit Gerätesperre bestätigen", v -> confirmDevice(false)));
-        setContentView(cover);
+        LinearLayout page = protectionScreen("Fuff ID ist gesperrt",
+                "Entsperre dein Konto mit Fingerabdruck, Gesicht oder deinem Gerätecode.");
+        addProtectionAction(page, "Entsperren", true, view -> confirmDevice(false));
+    }
+    private void showLockSettings() {
+        showingLockSettings = true;
+        boolean active = lockedSetting();
+        LinearLayout page = protectionScreen("App-Sperre", active
+                ? "Aktiv · Fuff ID wird beim Verlassen gesperrt."
+                : "Aus · Schütze Fuff ID mit deiner Android-Gerätesperre.");
+        addProtectionAction(page, active ? "App-Sperre ausschalten" : "App-Sperre einschalten",
+                true, view -> confirmDevice(true));
+        addProtectionAction(page, "Zurück zu Einstellungen", false, view -> {
+            showingLockSettings = false;
+            showAccount();
+        });
+    }
+    private void addProtectionAction(LinearLayout page, String label, boolean primary,
+                                     View.OnClickListener action) {
+        Button control = new Button(this);
+        control.setText(label);
+        control.setAllCaps(false);
+        control.setTextSize(16);
+        control.setTextColor(primary ? 0xff101010 : 0xffededed);
+        control.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40787878),
+                rounded(primary ? 0xfffafafa : 0xff202020, 12), null));
+        control.setOnClickListener(action);
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, -2);
+        size.topMargin = dp(8);
+        control.setMinHeight(dp(52));
+        page.addView(control, size);
+    }
+    private GradientDrawable rounded(int color, int radius) {
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(color);
+        background.setCornerRadius(dp(radius));
+        return background;
     }
     private void confirmDevice(boolean change) {
         if (prompting) return;
         if (getSystemService(BiometricManager.class).canAuthenticate(FACTORS) != BiometricManager.BIOMETRIC_SUCCESS) {
-            toast("Richte zuerst eine sichere Android-Gerätesperre ein."); return;
+            lockMessage.setText("Richte in den Android-Einstellungen eine Gerätesperre ein.");
+            return;
         }
         prompting = true;
         signal = new CancellationSignal();
         new BiometricPrompt.Builder(this).setTitle(change ? "App-Sperre ändern" : "Fuff ID entsperren")
+            .setSubtitle("Mit der Android-Gerätesperre bestätigen")
             .setAllowedAuthenticators(FACTORS).build().authenticate(signal, getMainExecutor(),
                 new BiometricPrompt.AuthenticationCallback() {
                     @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
                         prompting = false;
                         if (change) getPreferences(MODE_PRIVATE).edit().putBoolean("lock", !lockedSetting()).apply();
                         unlocked = true;
-                        showAccount();
-                        updateLockLabel();
+                        if (change) {
+                            updateLockLabel();
+                            showLockSettings();
+                        } else {
+                            showAccount();
+                        }
                     }
                     @Override public void onAuthenticationError(int code, CharSequence message) {
-                        prompting = false; toast(message.toString());
+                        prompting = false;
+                        lockMessage.setText("Bestätigung beendet. Tippe auf die Schaltfläche, um es erneut zu versuchen.");
                     }
                 });
     }
     @Override protected void onResume() {
         super.onResume();
-        if (lockedSetting() && !unlocked) { cover(); confirmDevice(false); }
-        else showAccount();
+        if (lockedSetting() && !unlocked) {
+            showingLockSettings = false;
+            cover();
+        } else if (!showingLockSettings) {
+            showAccount();
+        }
     }
     @Override protected void onStop() {
         super.onStop();
         CookieManager.getInstance().flush();
-        if (lockedSetting()) { unlocked = false; cover(); }
+        if (lockedSetting()) {
+            unlocked = false;
+            showingLockSettings = false;
+            // Android may open its own device-code screen while the prompt is active.
+            // Keep the content covered until the authentication callback succeeds.
+            cover();
+        }
     }
     @Override protected void onDestroy() {
         if (signal != null) signal.cancel();
         shell.removeView(web); web.destroy(); super.onDestroy();
     }
     @Override public void onBackPressed() {
-        if ((!lockedSetting() || unlocked) && web.canGoBack()) web.goBack(); else super.onBackPressed();
-    }
-    private Button button(String text, View.OnClickListener action) {
-        Button b = new Button(this); b.setText(text); b.setAllCaps(false); b.setOnClickListener(action); return b;
+        if (showingLockSettings) {
+            showingLockSettings = false;
+            showAccount();
+        } else if ((!lockedSetting() || unlocked) && web.canGoBack()) {
+            web.goBack();
+        } else {
+            super.onBackPressed();
+        }
     }
     private LinearLayout column() {
         LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l;

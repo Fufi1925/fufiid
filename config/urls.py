@@ -7,6 +7,7 @@ from oauth2_provider.urls import oidc_urlpatterns
 
 from accounts import views
 from accounts import branding
+from accounts import mobile
 from accounts import android, consent
 from accounts.api import Records
 
@@ -24,6 +25,7 @@ oauth_patterns = [
 urlpatterns = [
     path("", views.home, name="home"),
     path(".well-known/assetlinks.json", android.asset_links),
+    path("freigabe/<uuid:pk>/methoden/", consent.methods, name="consent_methods"),
     path("freigabe/<uuid:pk>/", consent.finish, name="finish_consent"),
     path("account/", views.dashboard, name="dashboard"),
     path("account/profil/", views.dashboard, {"section": "profil"}, name="account_profile"),
@@ -31,6 +33,7 @@ urlpatterns = [
     path("account/geraete/", views.dashboard, {"section": "geraete"}, name="account_devices"),
     path("account/apps/", views.dashboard, {"section": "apps"}, name="account_apps"),
     path("account/einstellungen/", views.dashboard, {"section": "einstellungen"}, name="account_settings"),
+    path("account/bestaetigung/methoden/", mobile.confirmation_methods, name="mobile_confirmation_methods"),
     path("sicherheit/", TemplateView.as_view(template_name="security.html"), name="security"),
     path("apps/", TemplateView.as_view(template_name="apps.html"), name="apps"),
     path("dokumentation/", TemplateView.as_view(template_name="integration.html"), name="documentation"),

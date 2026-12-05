@@ -1,0 +1,17 @@
+{% extends "allauth/layouts/base.html" %}
+{% block head_title %}Alternative Optionen · Fuff ID{% endblock %}
+{% block content %}
+<div class="task-screen">
+  {% include 'mobile/back.html' %}
+  <h1>Freigabe bestätigen</h1>
+  <p>Wähle eine Methode für diese Freigabe.</p>
+  <form method="post" class="method-buttons">
+    {% csrf_token %}
+    {% for method in options %}
+    <button class="outline mrow" type="submit" name="method" value="{{ method.id }}">
+      {% include 'mobile/icon.html' with name=method.icon %}<span>{{ method.label }}</span>{% include 'mobile/icon.html' with name='chevron-right' %}
+    </button>
+    {% endfor %}
+  </form>
+</div>
+{% endblock %}

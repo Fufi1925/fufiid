@@ -9,15 +9,55 @@ from allauth.mfa.models import Authenticator
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import HttpResponseForbidden
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods
 from oauth2_provider.views import AuthorizationView
 
 from .models import PendingConsent
+from .mobile import METHOD_DETAILS
 
 METHODS = {"webauthn": "mfa_reauthenticate_webauthn", "totp": "mfa_reauthenticate",
            "password": "account_reauthenticate"}
+
+
+def available_factors(user):
+    factors = set(Authenticator.objects.filter(user=user).values_list("type", flat=True))
+    return [method for method in ("webauthn", "totp") if method in factors] or ["password"]
+
+
+def confirmation_url(pending):
+    target = reverse("finish_consent", args=[pending.pk])
+    return reverse(METHODS[pending.method]) + "?" + urlencode({"next": target})
+
+
+@login_required
+@never_cache
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+def methods(request, pk):
+    pending = PendingConsent.objects.filter(pk=pk, user=request.user, confirmed=False,
+        session=request.session.session_key, started__gte=time.time() - 300).first()
+    if not pending or request.session.get("confirm_consent") != str(pk):
+        return HttpResponseForbidden("Freigabe abgelaufen. Starte die Anmeldung erneut.")
+    available = available_factors(request.user)
+    if request.method == "POST":
+        method = request.POST.get("method")
+        if method not in available:
+            return HttpResponseForbidden("Diese Bestätigung ist nicht eingerichtet.")
+        pending.method = method
+        pending.save(update_fields=["method"])
+        return redirect(confirmation_url(pending))
+    options = [
+        {"id": method, "label": METHOD_DETAILS[details][0], "icon": METHOD_DETAILS[details][2]}
+        for method, details in (("webauthn", "mfa_reauthenticate:webauthn"),
+                                ("totp", "mfa_reauthenticate"), ("password", "reauthenticate"))
+        if method in available
+    ]
+    return render(request, "mobile/consent_methods.html", {
+        "options": options, "back_url": confirmation_url(pending),
+    })
 
 
 class ConfirmedAuthorization(AuthorizationView):
@@ -35,8 +75,7 @@ class ConfirmedAuthorization(AuthorizationView):
         if not form.cleaned_data["allow"]:
             return super().form_valid(form)
         user = self.request.user
-        factors = set(Authenticator.objects.filter(user=user).values_list("type", flat=True))
-        available = [method for method in ("webauthn", "totp") if method in factors] or ["password"]
+        available = available_factors(user)
         method = self.request.POST.get("confirm_with") or available[0]
         if method not in available:
             return HttpResponseForbidden("Diese Bestätigung ist nicht eingerichtet.")
@@ -46,8 +85,7 @@ class ConfirmedAuthorization(AuthorizationView):
             fields=form.data.dict(), method=method, started=now)
         # One outstanding ceremony per session, including across browser tabs.
         self.request.session["confirm_consent"] = str(pending.pk)
-        target = reverse("finish_consent", args=[pending.pk])
-        return redirect(reverse(METHODS[method]) + "?" + urlencode({"next": target}))
+        return redirect(confirmation_url(pending))
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
