@@ -120,7 +120,12 @@ def application(environ, start_response):
             self.call("PATCH", self.webapp, data={
                 "source_directory": source, "virtualenv_path": venv, "force_https": "true",
             })
-            self.reload()
+            try:
+                self.reload()
+            except requests.exceptions.ReadTimeout:
+                # The host can finish the reload after the API request times out.
+                # Verify the running release before deciding whether to roll back.
+                pass
             self.verify_release(release)
         except (RuntimeError, ValueError, requests.RequestException):
             if existing.ok:

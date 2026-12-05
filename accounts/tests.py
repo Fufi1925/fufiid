@@ -402,3 +402,13 @@ class AccountTests(TestCase):
         other.post(reverse("account_login"), login)
         other.post(response.url, {"method": "recovery_codes", "code": code})
         self.assertNotIn("_auth_user_id", other.session)
+
+    def test_android_settings_link_to_new_security_features(self):
+        self.client.force_login(self.user)
+        headers = {"HTTP_USER_AGENT": "Mozilla/5.0 FuffIDAndroid/2"}
+        settings_page = self.client.get(reverse("account_settings"), **headers)
+        self.assertContains(settings_page, reverse("two_factor_settings"))
+        self.assertContains(settings_page, 'href="/android/biometrics/"')
+        two_factor = self.client.get(reverse("two_factor_settings"), **headers)
+        self.assertContains(two_factor, "Authenticator-App")
+        self.assertContains(two_factor, "E-Mail-Code")
