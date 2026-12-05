@@ -1,0 +1,10 @@
+<h1>Profil</h1><p>Deine Kontodaten bei Fuff ID.</p>
+<div class="mcard rows">
+<div class="identity">{% if user.avatar %}<img class="portrait" src="{% url 'avatar' %}" alt="">{% else %}<span class="portrait">{{ user.username|first|upper }}</span>{% endif %}<span class="identity-text"><strong>{{ user.get_full_name|default:user.username }}</strong><small>{{ user.email }}</small></span></div>
+{% include 'mobile/row.html' with href='?edit=name' icon='pencil' label='Name bearbeiten' %}
+{% url 'account_email' as email_url %}{% include 'mobile/row.html' with href=email_url icon='mail' label='E-Mail-Adresse ändern' %}
+{% include 'mobile/row.html' with href='?edit=picture' icon='image' label='Profilbild ändern' %}
+</div>
+{% if request.GET.edit or form.errors %}<form class="mcard editform" method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.non_field_errors }}
+{% if request.GET.edit == 'picture' %}{{ form.first_name.as_hidden }}{{ form.last_name.as_hidden }}{{ form.picture.as_field_group }}{% else %}{{ form.first_name.as_field_group }}{{ form.last_name.as_field_group }}{% endif %}
+<button type="submit">Änderung speichern</button></form>{% endif %}

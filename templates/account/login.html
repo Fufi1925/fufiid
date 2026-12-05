@@ -1,6 +1,14 @@
 {% extends "account/login.html" %}
 {% block head_title %}Anmelden · Fufi ID{% endblock %}
 {% block content %}
+{% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
+<h1>Mit Fuff ID anmelden</h1>
+<p>{% if app_brand %}Melde dich an, um {{ app_brand.name }} zu nutzen.{% else %}Melde dich an, um dein Konto zu verwalten.{% endif %}</p>
+{% if PASSKEY_LOGIN_ENABLED %}<button class="primary-action" type="submit" form="mfa_login" id="passkey_login">{% include 'mobile/icon.html' with name='key-round' %}Mit Passkey anmelden</button>{% endif %}
+<details class="password-choice" {% if form.errors or not PASSKEY_LOGIN_ENABLED %}open{% endif %}><summary>Mit Passwort anmelden</summary>
+<form method="post" action="{% url 'account_login' %}">{% csrf_token %}{{ form.as_p }}{{ redirect_field }}<button type="submit">Anmelden</button></form></details>
+{% if signup_url %}<div class="auth-switch"><a class="action-link" href="{{ signup_url }}">Konto erstellen</a></div>{% endif %}
+{% else %}
 {% if app_brand %}{% include "account/app_brand.html" with app=app_brand %}{% endif %}
 <h1>{% if app_brand %}Bei {{ app_brand.name }} anmelden{% else %}Anmelden{% endif %}</h1>
 {% if not SOCIALACCOUNT_ONLY %}
@@ -17,4 +25,5 @@
 </div>
 {% if SOCIALACCOUNT_ENABLED %}{% include "socialaccount/snippets/login.html" with page_layout="entrance" %}{% endif %}
 {% if signup_url %}<div class="auth-switch"><p>Noch kein Konto?</p><a class="action-link" href="{{ signup_url }}">Konto erstellen</a></div>{% endif %}
+{% endif %}
 {% endblock %}

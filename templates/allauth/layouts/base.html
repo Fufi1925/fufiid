@@ -8,12 +8,15 @@
   <link rel="icon" href="{% static 'vendor/fingerprint.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'vendor/pico.min.css' %}">
   <link rel="stylesheet" href="{% static 'fufid-ui.css' %}">
-  {% if 'FuffIDAndroid/1' in request.META.HTTP_USER_AGENT %}
+  {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
+  <link rel="stylesheet" href="{% static 'fuff-mobile.css' %}">
+  {% elif 'FuffIDAndroid/1' in request.META.HTTP_USER_AGENT %}
   <link rel="stylesheet" href="{% static 'fuff-android.css' %}">
   {% endif %}
   {% block extra_head %}{% endblock %}
 </head>
 <body>
+{% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}{% include 'mobile/header.html' %}{% endif %}
 <a class="skip" href="#inhalt">Zum Inhalt</a>
 <header class="site-header">
   <nav class="site-nav container" aria-label="Hauptnavigation">
@@ -41,6 +44,9 @@
   <button type="button" class="theme-switch" id="theme-switch" aria-pressed="false" hidden>Helle Ansicht</button>
   {% block footer_links %}<a href="{% url 'status' %}">Systemstatus</a>{% endblock %}
 </footer>
+{% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT and user.is_authenticated %}
+{% if section or '/accounts/2fa/' in request.path and 'reauthenticate' not in request.path %}{% include 'mobile/nav.html' %}{% endif %}
+{% endif %}
 {% block extra_body %}{% endblock %}
 </body>
 </html>

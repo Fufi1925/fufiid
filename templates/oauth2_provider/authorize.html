@@ -4,10 +4,20 @@
 <section class="consent-panel">
 {% if error %}<h1>App-Verbindung fehlgeschlagen</h1><p>{{ error.description }}</p>
 {% else %}
-{% include "account/app_brand.html" with app=application %}
+{% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
+<div class="clientmark">{% if application.apppolicy.icon %}<img alt="" src="{% url 'app_logo' application.client_id %}">{% else %}{{ application.name|first|upper }}{% endif %}</div>
+<h1>Bei {{ application.name }} anmelden</h1>
+<p class="intro">{{ application.name }} möchte sich mit deiner Fuff ID anmelden und folgende Daten von dir erhalten.</p>
+<div class="mcard scopes">{% for scope in scopes %}<div>
+{% if scope == 'profile' %}{% include 'mobile/icon.html' with name='user-round' %}<span><strong>Benutzername</strong><small>Dein öffentlicher Benutzername bei Fuff ID</small></span>
+{% elif scope == 'email' %}{% include 'mobile/icon.html' with name='mail' %}<span><strong>E-Mail-Adresse</strong><small>Deine bestätigte E-Mail-Adresse bei Fuff ID</small></span>
+{% elif scope == 'openid' %}{% include 'mobile/icon.html' with name='shield-check' %}<span><strong>Anmeldestatus</strong><small>Bestätigung deiner Identität</small></span>
+{% else %}{% include 'mobile/icon.html' with name='database' %}<span><strong>App-Daten</strong><small>Daten für diese App verwalten</small></span>{% endif %}</div>{% endfor %}</div>
+<p>Du kannst den Zugriff jederzeit unter „Verbundene Apps“ widerrufen.</p>
+{% else %}{% include "account/app_brand.html" with app=application %}
 <h1>Bei {{ application.name }} anmelden</h1>
 <p>Diese App bittet um Zugriff auf folgende Daten.</p>
-<ul class="scope-list">{% for description in scopes_descriptions %}<li>{{ description }}</li>{% endfor %}</ul>
+<ul class="scope-list">{% for description in scopes_descriptions %}<li>{{ description }}</li>{% endfor %}</ul>{% endif %}
 <form method="post">
 {% csrf_token %}{% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {{ form.errors }}

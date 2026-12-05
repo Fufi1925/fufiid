@@ -1,0 +1,59 @@
+:root,html[data-theme] {
+  color-scheme:dark; background:#050505; --pico-background-color:#050505;
+  --pico-color:#f6f6f6; --pico-muted-color:#b6b6b8; --pico-card-background-color:#181818;
+  --pico-primary:#fff; --pico-primary-background:#fff; --pico-primary-inverse:#090909;
+  --pico-font-family:Roboto,"Arial",sans-serif; --pico-font-size:16px;
+}
+body {margin:0;display:block;background:#050505;color:#f5f5f5;font-family:Roboto,Arial,sans-serif}
+.site-header,.site-footer,.account-sidebar,.skip {display:none}
+.appbar {box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:12px 17px;min-height:64px;color:white}
+.appbar>div {display:grid;line-height:1.15}
+.appbar strong {font-size:20px}.appbar small {font-size:14px;color:#b8b8ba}
+.appbar>a {margin-left:auto;display:grid;place-items:center;width:44px;height:44px}
+.appmark,.clientmark {display:grid;place-items:center;font-weight:900;font-style:italic}
+.appmark {background:#fff;color:#111;border-radius:8px;width:34px;height:34px;font-size:26px}
+.mi {display:block;width:24px;height:24px;flex:none;filter:brightness(0) invert(1)}
+main.container {width:100%;max-width:640px;margin:auto;padding:20px 16px 28px}
+body:has(.appnav) main {padding-bottom:100px}
+main .account-layout {display:block;margin:0}
+main h1,main.narrow h1,main .account-body h1 {font-size:30px;letter-spacing:-.7px;line-height:1.15;margin:0 0 6px}
+main h2 {font-size:19px;margin:26px 0 14px}
+main p,main small {color:#bcbcbf;line-height:1.45}
+main .greeting p {font-size:18px;margin:0 0 24px}
+.mcard,.overview-actions .mrow {border:1px solid #222;background:#171717;border-radius:14px}
+.mrow,.identity,.scopes>div,.keycard {display:flex;gap:14px;align-items:center;padding:17px;color:#f7f7f7;text-decoration:none}
+.mrow>span,.identity-text,.keycard>span,.scopes span {min-width:0;flex:1;overflow-wrap:anywhere}
+main .mrow strong,main .identity strong,.scopes strong,.keycard strong {display:block;color:white;font-size:17px;line-height:1.25}
+main .mrow small,main .identity small,.scopes small,.keycard small {display:block;color:#bcbcbf;font-size:15px;line-height:1.3;margin-top:3px}
+.mrow>.mi:last-child {width:18px;height:18px}
+.portrait {border-radius:50%;width:48px;height:48px;display:grid;place-items:center;background:#343434;object-fit:cover;flex:none;font-size:21px}
+.identity.mcard {padding:14px 12px;gap:10px;flex-wrap:wrap}
+.identity-text {min-width:min(100%,95px)}
+.successchip {display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:22px;background:#193428;color:#c3efce;font-size:12px}
+.successchip .mi {width:14px;height:14px}
+.overview-actions {display:grid;gap:10px;margin-top:20px}
+.overview-actions .mrow {min-height:84px}
+.rows .mrow+.mrow,.rows .identity+.mrow {border-top:1px solid #303030}
+.spaced,.editform,.extra {margin-top:20px}.editform,.emptykeys {padding:16px}
+.appnav {position:fixed;z-index:5;inset:auto 0 0;background:#090909;border-top:1px solid #272727;display:flex;align-items:stretch;padding:6px 0 max(6px,env(safe-area-inset-bottom))}
+.appnav a {flex:1;min-width:0;color:#ddd;display:grid;place-items:center;text-decoration:none;font-size:12px;line-height:16px}
+.appnav a span {display:grid;justify-items:center;gap:2px;padding:5px 12px;border-radius:30px}
+.appnav a[aria-current] span {background:#262626;color:#fff}
+.appnav .mi {width:22px;height:22px}
+.primary-action,main button[type=submit]:not(.outline) {border:1px solid #fff;background:#fafafa;color:#080808;border-radius:10px;font-weight:650;min-height:48px}
+.primary-action {display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;margin-top:24px}
+.primary-action .mi {filter:brightness(0)}
+main .backtitle {display:flex;align-items:center;gap:12px}.backtitle a,.keycard summary {display:grid;place-items:center;min-height:44px;min-width:36px}
+.keycard {margin:8px 0;position:relative}.keycard details,.keycard summary {margin:0}.keycard summary:after {display:none}
+.keycard details div {position:absolute;z-index:1;right:12px;background:#292929;border-radius:10px;padding:6px;box-shadow:0 8px 24px #0009}
+.keycard details a {display:block;padding:10px;color:white}
+.clientmark {margin:8px auto 18px;width:76px;height:76px;background:#262629;color:white;font-size:44px;border-radius:20px;overflow:hidden}
+.clientmark img {width:100%;height:100%;object-fit:cover}
+.consent-panel h1,.consent-panel .intro {text-align:center}
+.scopes {margin:22px 0}.scopes>div {padding:14px 18px}
+main.narrow .consent-panel form:has(button) {padding:0;background:transparent;border:0;box-shadow:none}
+main .outline {min-height:48px;color:white;border:1px solid #979797;background:transparent;border-radius:10px}
+.password-choice {margin:14px 0}
+.password-choice summary {display:flex;align-items:center;justify-content:center;border:1px solid #676767;border-radius:10px;padding:12px}
+.password-choice summary:after {display:none}
+.auth-switch {display:flex;justify-content:center;margin-top:30px}

@@ -1,0 +1,9 @@
+<h1>Einstellungen</h1><p>Dein Konto und seine Sicherheit.</p>
+<div class="mcard rows">
+{% url 'mfa_list_webauthn' as passkeys %}{% include 'mobile/row.html' with href=passkeys icon='key-round' label='Passkeys' %}
+{% url 'mfa_index' as factors %}{% include 'mobile/row.html' with href=factors icon='smartphone' label='Authentifizierungscodes' %}
+{% include 'mobile/row.html' with href=security_url icon='shield-check' label='Sicherheit und Aktivitäten' %}
+{% include 'mobile/row.html' with href='/android/device-lock/' icon='lock-keyhole' label='App-Sperre' description='Mit der Gerätesperre schützen' %}
+</div>
+<div class="mcard rows spaced">{% url 'account_logout' as signout %}{% include 'mobile/row.html' with href=signout icon='log-out' label='Abmelden' %}</div>
+<details class="extra"><summary>Weitere Kontodaten</summary><p>Konto-ID<br>{{ user.pk }}</p><a href="{% url 'delete_account' %}">Konto löschen</a></details>

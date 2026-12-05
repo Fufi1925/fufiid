@@ -1,6 +1,6 @@
 # Fuff ID für Android
 
-Die Android-App ab Android 11 öffnet die Kontoseiten der Fuff-ID-Instanz. Die Navigation, die optionale Gerätesperre und verifizierte App Links sind nativ. Die Kontodaten und Freigaben kommen vom Server. Passkeys in der App benötigen eine aktuelle Android System WebView mit Web Authentication. TOTP lässt sich unter Einstellungen → Passkeys und Authentifizierungscodes mit einer Authenticator-App einrichten.
+Die Android-App ab Android 11 öffnet die Kontoseiten der Fuff-ID-Instanz. Die App-Oberfläche nutzt eigene mobile Ansichten mit einer festen Icon-Navigation. Die optionale Gerätesperre und verifizierte App Links sind nativ. Die Kontodaten und Freigaben kommen vom Server. Passkeys in der App benötigen eine aktuelle Android System WebView mit Web Authentication. TOTP lässt sich unter Einstellungen → Passkeys und Authentifizierungscodes mit einer Authenticator-App einrichten.
 
 Der Android App Link gilt für https://fufi.eu.pythonanywhere.com/authorize/. Der Server veröffentlicht den Fingerabdruck des Release-Zertifikats unter /.well-known/assetlinks.json. Die Freigabe erfordert einen neuen Nachweis nach dem Antippen von Zulassen.
 

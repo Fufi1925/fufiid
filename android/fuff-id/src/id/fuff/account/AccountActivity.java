@@ -22,9 +22,7 @@ public final class AccountActivity extends Activity {
     private static final int FACTORS = BiometricManager.Authenticators.BIOMETRIC_STRONG
             | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
     private WebView web;
-    private LinearLayout shell, toolbar, tabs;
-    private Button lockSetting;
-    private TextView heading;
+    private LinearLayout shell;
     private String start;
     private boolean started, unlocked, prompting;
     private CancellationSignal signal;
@@ -37,18 +35,8 @@ public final class AccountActivity extends Activity {
                 ? link.toString() : ROOT + "/account/";
         shell = column();
         shell.setBackgroundColor(0xff09090b);
-        toolbar = new LinearLayout(this);
-        toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setPadding(dp(16), 0, dp(12), 0);
-        ImageView mark = new ImageView(this);
-        mark.setImageResource(R.drawable.mark);
-        toolbar.addView(mark, dp(36), dp(36));
-        heading = new TextView(this);
-        heading.setText("  Fuff ID");
-        heading.setTextSize(21);
-        heading.setTextColor(-1);
-        toolbar.addView(heading);
-        shell.addView(toolbar, -1, dp(60));
+        getWindow().setStatusBarColor(0xff050505);
+        getWindow().setNavigationBarColor(0xff090909);
         web = new WebView(this);
         web.setBackgroundColor(0xff09090b);
         WebSettings settings = web.getSettings();
@@ -56,7 +44,7 @@ public final class AccountActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " FuffIDAndroid/1");
+        settings.setUserAgentString(settings.getUserAgentString() + " FuffIDAndroid/2");
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
             WebSettingsCompat.setWebAuthenticationSupport(settings, WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP);
         }
@@ -64,6 +52,16 @@ public final class AccountActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest req) {
                 Uri uri = req.getUrl();
+                if (trusted(uri) && "/android/device-lock/".equals(uri.getPath())) {
+                    if (req.isForMainFrame() && req.hasGesture()) {
+                        new android.app.AlertDialog.Builder(AccountActivity.this)
+                            .setTitle("App-Sperre")
+                            .setMessage(lockedSetting() ? "Die App-Sperre ist eingeschaltet." : "Die App-Sperre ist ausgeschaltet.")
+                            .setPositiveButton(lockedSetting() ? "Ausschalten" : "Einschalten", (dialog, which) -> confirmDevice(true))
+                            .setNegativeButton("Abbrechen", null).show();
+                    }
+                    return true;
+                }
                 if (trusted(uri)) return false;
                 if (req.isForMainFrame() && ("https".equals(uri.getScheme()) ||
                         ("fuschid".equals(uri.getScheme()) && "login".equals(uri.getHost()) &&
@@ -73,41 +71,12 @@ public final class AccountActivity extends Activity {
                 }
                 return true;
             }
-            @Override public void onPageFinished(WebView w, String url) { updateChrome(url); }
         });
         shell.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
-        lockSetting = button("", v -> confirmDevice(true));
-        shell.addView(lockSetting);
-        tabs = new LinearLayout(this);
-        String[] names = {"Übersicht", "Profil", "Einstellungen"};
-        String[] paths = {"/account/", "/account/profil/", "/account/einstellungen/"};
-        for (int i = 0; i < names.length; i++) {
-            final String path = paths[i];
-            Button b = button(names[i], v -> web.loadUrl(ROOT + path));
-            b.setTextSize(14);
-            b.setPadding(0,0,0,0);
-            tabs.addView(b, new LinearLayout.LayoutParams(0, dp(56), 1));
-        }
-        shell.addView(tabs);
-        updateChrome("");
+
     }
     private boolean trusted(Uri uri) {
         return uri != null && "https".equals(uri.getScheme()) && HOST.equals(uri.getEncodedAuthority());
-    }
-    private void updateChrome(String url) {
-        Uri uri = Uri.parse(url);
-        String path = trusted(uri) ? uri.getPath() : "";
-        boolean account = path != null && path.startsWith("/account/");
-        tabs.setVisibility(account ? View.VISIBLE : View.GONE);
-        lockSetting.setVisibility("/account/einstellungen/".equals(path) ? View.VISIBLE : View.GONE);
-        lockSetting.setText("App-Sperre " + (lockedSetting() ? "ausschalten" : "einschalten"));
-        int active = "/account/profil/".equals(path) ? 1 : "/account/einstellungen/".equals(path) ? 2 : 0;
-        for (int i = 0; i < tabs.getChildCount(); i++) {
-            Button b = (Button)tabs.getChildAt(i);
-            b.setSelected(i == active);
-            b.setTextColor(i == active ? -1 : 0xffaaaab0);
-            b.setBackgroundColor(i == active ? 0xff29292e : 0xff141416);
-        }
     }
     private boolean lockedSetting() { return getPreferences(MODE_PRIVATE).getBoolean("lock", false); }
     private void showAccount() {
@@ -140,7 +109,7 @@ public final class AccountActivity extends Activity {
                         prompting = false;
                         if (change) getPreferences(MODE_PRIVATE).edit().putBoolean("lock", !lockedSetting()).apply();
                         unlocked = true;
-                        showAccount(); updateChrome(web.getUrl() == null ? "" : web.getUrl());
+                        showAccount();
                     }
                     @Override public void onAuthenticationError(int code, CharSequence message) {
                         prompting = false; toast(message.toString());

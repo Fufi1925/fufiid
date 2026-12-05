@@ -1,0 +1,5 @@
+<nav class="appnav" aria-label="Kontonavigation">
+  <a href="{% url 'dashboard' %}" {% if section == 'uebersicht' or section == 'apps' or section == 'geraete' %}aria-current="page"{% endif %}><span>{% include 'mobile/icon.html' with name='house' %}Übersicht</span></a>
+  <a href="{% url 'account_profile' %}" {% if section == 'profil' %}aria-current="page"{% endif %}><span>{% include 'mobile/icon.html' with name='user-round' %}Profil</span></a>
+  <a href="{% url 'account_settings' %}" {% if section == 'einstellungen' or section == 'sicherheit' or not section %}aria-current="page"{% endif %}><span>{% include 'mobile/icon.html' with name='settings' %}Einstellungen</span></a>
+</nav>

@@ -1,0 +1,10 @@
+{% extends "mfa/webauthn/authenticator_list.html" %}
+{% block content %}{% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
+<h1 class="backtitle"><a href="{% url 'account_settings' %}" aria-label="Zurück zu Einstellungen">{% include 'mobile/icon.html' with name='arrow-left' %}</a>Passkeys</h1>
+<p>Verwalte die Passkeys für dein Fuff ID-Konto. Mit Passkeys kannst du dich sicher, einfach und ohne Passwort anmelden.</p>
+<h2>Registrierte Passkeys</h2>
+{% for key in authenticators %}<div class="mcard keycard">{% include 'mobile/icon.html' with name='smartphone' %}<span><strong>{{ key }}</strong><small>Registriert am {{ key.created_at|date:"j. M Y" }}</small></span>
+<details><summary aria-label="Passkey verwalten">{% include 'mobile/icon.html' with name='ellipsis-vertical' %}</summary><div><a href="{% url 'mfa_edit_webauthn' key.pk %}">Bearbeiten</a><a href="{% url 'mfa_remove_webauthn' key.pk %}">Entfernen</a></div></details></div>
+{% empty %}<p class="mcard emptykeys">Du hast noch keinen Passkey eingerichtet.</p>{% endfor %}
+<a class="primary-action" href="{% url 'mfa_add_webauthn' %}">{% include 'mobile/icon.html' with name='user-round-plus' %}Passkey hinzufügen</a>
+{% else %}{{ block.super }}{% endif %}{% endblock %}

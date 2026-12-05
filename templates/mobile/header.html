@@ -1,0 +1,5 @@
+<header class="appbar">
+  {% if section == 'uebersicht' %}{% include 'mobile/icon.html' with name='link' %}{% else %}<span class="appmark" aria-hidden="true">F</span>{% endif %}
+  <div><strong>Fuff ID</strong><small>Account-Manager</small></div>
+  {% if section == 'uebersicht' %}<a href="{% url 'account_security' %}" aria-label="Sicherheitsaktivitäten">{% include 'mobile/icon.html' with name='bell' %}</a>{% endif %}
+</header>

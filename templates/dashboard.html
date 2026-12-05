@@ -24,7 +24,10 @@
   </aside>
 
   <div class="account-body">
-    {% if section == "uebersicht" %}
+    {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT and section == 'uebersicht' %}{% include 'mobile/overview.html' %}
+    {% elif 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT and section == 'profil' %}{% include 'mobile/profile.html' %}
+    {% elif 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT and section == 'einstellungen' %}{% include 'mobile/settings.html' %}
+    {% elif section == "uebersicht" %}
       <div class="account-heading"><h1>Hallo, {{ user.username }}</h1><p>Was möchtest du verwalten?</p></div>
       <div class="account-card-list">
         {% include "account/action_link.html" with href=profile_url icon="vendor/fingerprint.svg" label="Profil bearbeiten" description="Name und Profilbild ändern" %}
