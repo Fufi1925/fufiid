@@ -6,6 +6,7 @@ import android.app.KeyguardManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -178,11 +179,14 @@ public final class AccountActivity extends Activity {
         return page;
     }
     private void cover() {
+        boolean useBiometry = biometryEnabled() && biometricStatus(BIOMETRY) == BiometricManager.BIOMETRIC_SUCCESS;
         LinearLayout page = protectionScreen("Fuff ID ist gesperrt",
-                "Entsperre dein Konto mit Fingerabdruck, Gesicht oder deinem Gerätecode.");
-        addProtectionAction(page, "Entsperren", true,
-                view -> authenticate("Fuff ID entsperren", FACTORS, this::unlockAccount));
-        addProtectionAction(page, "Mit Geräte-PIN entsperren", false,
+                useBiometry ? "Bestätige deine Identität mit Android." : "Verwende deine Android-Bildschirmsperre.");
+        if (useBiometry) {
+            addProtectionAction(page, "Mit Biometrie entsperren", true,
+                    view -> authenticate("Fuff ID entsperren", FACTORS, this::unlockAccount));
+        }
+        addProtectionAction(page, "Mit Geräte-PIN entsperren", !useBiometry,
                 view -> authenticate("Fuff ID entsperren", DEVICE_CODE, this::unlockAccount));
     }
 
@@ -209,19 +213,49 @@ public final class AccountActivity extends Activity {
         return getSystemService(KeyguardManager.class).isDeviceSecure();
     }
 
+    private boolean biometryEnabled() {
+        return getPreferences(MODE_PRIVATE).getBoolean("biometry_enabled", true);
+    }
+
     private void showBiometricSettings() {
         showingLockSettings = true;
         configuringBiometrics = true;
         boolean secured = hasDeviceCredential();
+        boolean available = biometricStatus(BIOMETRY) == BiometricManager.BIOMETRIC_SUCCESS;
         LinearLayout page = protectionScreen("Entsperrmethoden",
-                secured ? "Deine Android-Bildschirmsperre dient als Rückfall. Fingerabdruck und Gesicht sind optional."
-                        : "Richte zuerst eine Geräte-PIN als Rückfall ein. Danach kannst du Biometrie hinzufügen.");
-        addProtectionAction(page, "Geräte-PIN testen", true, view ->
-                authenticate("Geräte-PIN testen", DEVICE_CODE,
-                        () -> lockMessage.setText("Deine Android-Bildschirmsperre funktioniert.")));
-        addProtectionAction(page, "Fingerabdruck oder Gesicht testen", false, view ->
-                authenticate("Biometrie testen", BIOMETRY,
-                        () -> lockMessage.setText("Android hat deine Biometrie bestätigt.")));
+                "Lege fest, was Fuff ID beim Öffnen abfragt.");
+        Switch enable = new Switch(this);
+        enable.setText("Biometrie verwenden");
+        enable.setTextColor(0xfffafafa);
+        enable.setTextSize(17);
+        enable.setMinHeight(dp(52));
+        enable.setPadding(dp(14), 0, dp(14), 0);
+        enable.setBackground(rounded(0xff202020, 12));
+        enable.setChecked(biometryEnabled());
+        enable.setEnabled(secured && (available || biometryEnabled()));
+        page.addView(enable, new LinearLayout.LayoutParams(-1, -2));
+        enable.setOnCheckedChangeListener((control, checked) -> {
+            control.setEnabled(false);
+            authenticate("Entsperrmethoden ändern", DEVICE_CODE, () -> {
+                getPreferences(MODE_PRIVATE).edit().putBoolean("biometry_enabled", checked).apply();
+                unlocked = true;
+                showBiometricSettings();
+            }, this::showBiometricSettings);
+        });
+
+        addMethodSummary(page, "Fingerabdruck", "Android wählt einen eingerichteten Sensor.");
+        boolean advertisesFace = getPackageManager().hasSystemFeature(PackageManager.FEATURE_FACE);
+        addMethodSummary(page, "Gesichtsscan", advertisesFace
+                ? "Android meldet Gesichtserkennung. Die Systemabfrage wählt die Methode."
+                : "Android meldet Fuff ID keinen Gesichtssensor. Die Handy-Entsperrung kann trotzdem Gesichtserkennung anbieten.");
+        addMethodSummary(page, "Geräte-PIN", secured ? "Immer als Rückfall verfügbar."
+                : "Richte zuerst eine Android-Bildschirmsperre ein.");
+
+        if (secured && available) {
+            addProtectionAction(page, "Android-Biometrie testen", false, view ->
+                    authenticate("Biometrie testen", BIOMETRY,
+                            () -> lockMessage.setText("Android hat deine Biometrie bestätigt.")));
+        }
         if (!secured || biometricStatus(BIOMETRY) == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
             addProtectionAction(page, "In Android einrichten", false, view -> openEnrollment());
         }
@@ -230,6 +264,26 @@ public final class AccountActivity extends Activity {
             configuringBiometrics = false;
             showAccount();
         });
+    }
+
+    private void addMethodSummary(LinearLayout page, String title, String detail) {
+        LinearLayout row = column();
+        row.setBackground(rounded(0xff151515, 12));
+        row.setPadding(dp(14), dp(10), dp(14), dp(10));
+        TextView heading = new TextView(this);
+        heading.setText(title);
+        heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        heading.setTextColor(0xfffafafa);
+        heading.setTextSize(16);
+        row.addView(heading);
+        TextView description = new TextView(this);
+        description.setText(detail);
+        description.setTextColor(0xffb7b7ba);
+        description.setTextSize(14);
+        row.addView(description);
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, -2);
+        size.topMargin = dp(8);
+        page.addView(row, size);
     }
 
     private void openEnrollment() {
@@ -271,7 +325,7 @@ public final class AccountActivity extends Activity {
             lockMessage.setText("Richte zuerst eine Geräte-PIN als Rückfall ein.");
             return;
         }
-        authenticate("App-Sperre ändern", FACTORS, () -> {
+        authenticate("App-Sperre ändern", DEVICE_CODE, () -> {
             getPreferences(MODE_PRIVATE).edit().putBoolean("lock", !lockedSetting()).apply();
             unlocked = true;
             updateLockLabel();
@@ -280,7 +334,14 @@ public final class AccountActivity extends Activity {
     }
 
     private void authenticate(String title, int authenticators, Runnable onSuccess) {
-        if (prompting) return;
+        authenticate(title, authenticators, onSuccess, () -> {});
+    }
+
+    private void authenticate(String title, int authenticators, Runnable onSuccess, Runnable onFailure) {
+        if (prompting) {
+            onFailure.run();
+            return;
+        }
         int status = biometricStatus(authenticators);
         if (status != BiometricManager.BIOMETRIC_SUCCESS && authenticators == FACTORS
                 && biometricStatus(DEVICE_CODE) == BiometricManager.BIOMETRIC_SUCCESS) {
@@ -288,6 +349,7 @@ public final class AccountActivity extends Activity {
             status = BiometricManager.BIOMETRIC_SUCCESS;
         }
         if (status != BiometricManager.BIOMETRIC_SUCCESS) {
+            onFailure.run();
             lockMessage.setText(authenticators == BIOMETRY
                     ? "Android bietet Fuff ID gerade keinen Fingerabdruck oder Gesichtsscan an."
                     : "Android bietet gerade keine Geräte-PIN oder andere Bildschirmsperre an.");
@@ -312,12 +374,15 @@ public final class AccountActivity extends Activity {
                         @Override public void onAuthenticationError(int code, CharSequence message) {
                             prompting = false;
                             signal = null;
+                            if (isFinishing() || isDestroyed()) return;
+                            if (!lockedSetting() || unlocked) onFailure.run();
                             lockMessage.setText(message);
                         }
                     });
         } catch (IllegalArgumentException | SecurityException error) {
             prompting = false;
             signal = null;
+            onFailure.run();
             lockMessage.setText("Android konnte die Bestätigung gerade nicht öffnen.");
         }
     }
