@@ -2,6 +2,7 @@
 {% load static %}
 {% block head_title %}Mein Konto · Fufi ID{% endblock %}
 {% block main_class %}account-page{% endblock %}
+{% block extra_head %}{% if 'FuffIDAndroid/2' not in request.META.HTTP_USER_AGENT %}<link rel="stylesheet" href="{% static 'account-panels.css' %}">{% endif %}{% endblock %}
 {% block content %}
 <div class="account-layout">
   <aside class="account-sidebar">
@@ -58,6 +59,7 @@
         {% include "account/action_link.html" with href=password_url icon="vendor/shield-check.svg" label="Passwort ändern" description="Ein neues Passwort für dein Konto festlegen" %}
       </div>
       <section class="panel detail-panel"><h2>Letzte Aktivitäten</h2>
+        <a class="action-link" href="{% url 'account_activity' %}">Gesamten Verlauf ansehen</a>
         {% if events %}<ul class="record-list">{% for event in events %}<li>{{ event.action }} <small>{{ event.created|date:"d.m.Y H:i" }}</small></li>{% endfor %}</ul>
         {% else %}<p class="empty-state">Es sind noch keine Aktivitäten vorhanden.</p>{% endif %}
       </section>
@@ -81,16 +83,7 @@
       </section>
     {% elif section == "apps" %}
       <div class="account-heading"><h1>Apps und Daten</h1><p>Prüfe, welche Apps mit deinem Konto verbunden sind und welche Daten gespeichert wurden.</p></div>
-      <section class="panel"><h2>Verbundene Apps</h2>
-        {% for app in apps %}
-        <div class="manage-row">
-          <strong>{{ app.application__name }}</strong>
-          <form action="{% url 'disconnect' app.application_id %}" method="post">
-            {% csrf_token %}<button type="submit" class="outline secondary">Zugriff widerrufen</button>
-          </form>
-        </div>
-        {% empty %}<p class="empty-state">Es sind keine Apps verbunden.</p>{% endfor %}
-      </section>
+      <div class="account-panels">{% include 'mobile/app_cards.html' %}</div>
       <section class="panel detail-panel"><h2>Gespeicherte Daten</h2>
         {% if records %}<ul class="record-list">{% for record in records %}<li>{{ record.application.name }} · {{ record.key }} <small>Version {{ record.version }}</small></li>{% endfor %}</ul>
         {% else %}<p class="empty-state">Es wurden keine App-Daten gespeichert.</p>{% endif %}

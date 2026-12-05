@@ -1,0 +1,14 @@
+<div class="connection-list">
+{% for entry in connections %}
+  <a class="connection-card" href="{% url 'account_app_detail' entry.app.pk %}">
+    {% include 'mobile/connection_icon.html' %}
+    <div><strong>{{ entry.app.name }}</strong>
+      <small>{{ entry.permissions|join:" · " }}</small>
+      <span class="connection-count">{{ entry.records }} gespeicherte Datensätze</span>
+    </div>
+    {% include 'mobile/icon.html' with name='chevron-right' %}
+  </a>
+{% empty %}
+  <p class="activity-empty">Aktuell sind keine Apps verbunden.</p>
+{% endfor %}
+</div>

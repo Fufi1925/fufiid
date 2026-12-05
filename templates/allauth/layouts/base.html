@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="{% static 'fufid-ui.css' %}">
   {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
   <link rel="stylesheet" href="{% static 'fuff-mobile.css' %}">
+  <link rel="stylesheet" href="{% static 'account-panels.css' %}">
   {% elif 'FuffIDAndroid/1' in request.META.HTTP_USER_AGENT %}
   <link rel="stylesheet" href="{% static 'fuff-android.css' %}">
   {% endif %}

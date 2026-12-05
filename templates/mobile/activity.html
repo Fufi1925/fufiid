@@ -1,0 +1,39 @@
+{% extends "allauth/layouts/base.html" %}
+{% load static %}
+{% block head_title %}Kontoaktivität · Fuff ID{% endblock %}
+{% block extra_head %}{% if 'FuffIDAndroid/2' not in request.META.HTTP_USER_AGENT %}<link rel="stylesheet" href="{% static 'account-panels.css' %}">{% endif %}{% endblock %}
+{% block content %}
+<div class="task-screen account-panels">
+  {% url 'account_settings' as back_url %}{% include 'mobile/back.html' %}
+  <h1>Kontoaktivität</h1>
+  <p>Anmeldungen, Abmeldungen und Änderungen an deinem Konto.</p>
+  <nav class="activity-filters" aria-label="Aktivitäten filtern">
+    <a href="?" {% if not category %}aria-current="page"{% endif %}>Alle</a>
+    <a href="?filter=login" {% if category == 'login' %}aria-current="page"{% endif %}>Anmeldungen</a>
+    <a href="?filter=security" {% if category == 'security' %}aria-current="page"{% endif %}>Sicherheit</a>
+  </nav>
+  {% regroup events by created|date:"j. F Y" as days %}
+  {% for day in days %}
+    <h2 class="group-title">{{ day.grouper }}</h2>
+    <ul class="activity-list">
+    {% for event in day.list %}
+      <li><div class="activity-mark">
+        {% if event.action == 'Anmeldung' %}{% include 'mobile/icon.html' with name='user-round' %}
+        {% elif event.action == 'Abmeldung' %}{% include 'mobile/icon.html' with name='log-out' %}
+        {% else %}{% include 'mobile/icon.html' with name='shield-check' %}{% endif %}
+      </div><div><strong>{{ event.action }}</strong>{% if event.detail %}<small>{{ event.detail }}</small>{% endif %}</div>
+      <time datetime="{{ event.created|date:'c' }}">{{ event.created|date:"H:i" }} <small>UTC</small></time></li>
+    {% endfor %}
+    </ul>
+  {% empty %}
+    <p class="activity-empty">Für diesen Filter sind keine Aktivitäten vorhanden.</p>
+  {% endfor %}
+  {% if events.paginator.num_pages > 1 %}
+    <nav class="activity-filters" aria-label="Weitere Aktivitäten">
+      {% if events.has_previous %}<a href="?filter={{ category|urlencode }}&amp;page={{ events.previous_page_number }}">Neuer</a>{% endif %}
+      <span>{{ events.number }} / {{ events.paginator.num_pages }}</span>
+      {% if events.has_next %}<a href="?filter={{ category|urlencode }}&amp;page={{ events.next_page_number }}">Älter</a>{% endif %}
+    </nav>
+  {% endif %}
+</div>
+{% endblock %}

@@ -3,6 +3,7 @@ from allauth.mfa import signals as mfa_signals
 from django.contrib.auth.signals import user_logged_in, user_logged_out
 from django.dispatch import receiver
 
+from .account_overview import session_label
 from .models import DeviceSession, SecurityEvent
 
 
@@ -12,14 +13,14 @@ def log_login(sender, request, user, **kwargs):
         key=request.session.session_key,
         defaults={"user": user, "label": request.headers.get("User-Agent", "Unbekannt")[:150]},
     )
-    SecurityEvent.objects.create(user=user, action="Anmeldung")
+    SecurityEvent.objects.create(user=user, action="Anmeldung", detail=session_label(request))
 
 
 @receiver(user_logged_out)
 def log_logout(sender, request, user, **kwargs):
     if user:
         DeviceSession.objects.filter(user=user, key=request.session.session_key).delete()
-        SecurityEvent.objects.create(user=user, action="Abmeldung")
+        SecurityEvent.objects.create(user=user, action="Abmeldung", detail=session_label(request))
 
 
 @receiver(signals.password_set)

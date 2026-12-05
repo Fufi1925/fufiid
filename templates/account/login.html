@@ -21,8 +21,8 @@
       <label for="{{ form.password.id_for_label }}">Passwort</label>{{ form.password }}{{ form.password.errors }}
       <button type="submit">Anmelden</button>
     </form>
-    {% if PASSKEY_LOGIN_ENABLED or LOGIN_BY_CODE_ENABLED %}<a class="quiet-action" href="?method=options{% if redirect_field_value %}&amp;next={{ redirect_field_value|urlencode:'' }}{% endif %}">Alternative Optionen</a>{% endif %}
-    <div class="signin-links"><a href="{% url 'account_reset_password' %}">Passwort vergessen?</a>{% if signup_url %}<a href="{{ signup_url }}">Konto erstellen</a>{% endif %}</div>
+    {% if PASSKEY_LOGIN_ENABLED or LOGIN_BY_CODE_ENABLED %}<a class="login-alternatives" href="?method=options{% if redirect_field_value %}&amp;next={{ redirect_field_value|urlencode:'' }}{% endif %}">{% include 'mobile/icon.html' with name='key-round' %}Alternative Optionen{% include 'mobile/icon.html' with name='chevron-right' %}</a>{% endif %}
+    <div class="signin-links login-actions"><a href="{% url 'account_reset_password' %}">Passwort vergessen?</a>{% if signup_url %}<a href="{{ signup_url }}">Konto erstellen</a>{% endif %}</div>
   {% endif %}
 </div>
 {% endif %}

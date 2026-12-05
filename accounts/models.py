@@ -20,6 +20,7 @@ class User(AbstractUser):
 class SecurityEvent(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     action = models.CharField(max_length=80)
+    detail = models.CharField(max_length=150, blank=True)
     created = models.DateTimeField(auto_now_add=True)
 
 

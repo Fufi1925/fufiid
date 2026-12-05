@@ -1,10 +1,12 @@
 from io import BytesIO
 
+from allauth.account.models import EmailAddress
 from allauth.account.decorators import reauthentication_required
 from allauth.account.views import password_reset as allauth_password_reset
 from django import forms
 from django.conf import settings
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.sessions.models import Session
@@ -17,6 +19,7 @@ from django.views.decorators.http import require_POST, require_safe
 from oauth2_provider.models import AccessToken, Grant, IDToken, RefreshToken
 from PIL import Image, ImageOps
 
+from .account_overview import connected_apps
 from .models import AppRecord, DeviceSession, SecurityEvent, User
 
 
@@ -91,9 +94,7 @@ def dashboard(request, section="uebersicht"):
             user=user, key__in=active_sessions,
         ).order_by("-created")
     elif section == "apps":
-        context["apps"] = AccessToken.objects.filter(
-            user=user,
-        ).values("application_id", "application__name").distinct()
+        context["connections"] = connected_apps(user).values()
         context["records"] = AppRecord.objects.filter(
             user=user, deleted=False,
         ).select_related("application").order_by("key")
@@ -107,7 +108,45 @@ def dashboard(request, section="uebersicht"):
             methods = list(Authenticator.objects.filter(user=user).values_list("type", flat=True))
             context["passkeys_count"] = methods.count("webauthn")
             context["has_totp"] = "totp" in methods
+            context["has_recovery_codes"] = "recovery_codes" in methods
+            context["email_verified"] = EmailAddress.objects.filter(user=user, email__iexact=user.email, verified=True).exists()
+            context["connection_count"] = len(connected_apps(user))
+            context["last_login"] = user.last_login
     return render(request, "dashboard.html", context)
+
+
+@login_required
+@require_safe
+@never_cache
+def activity(request):
+    category = request.GET.get("filter", "")
+    if category not in ("login", "security"):
+        category = ""
+    events = SecurityEvent.objects.filter(user=request.user).order_by("-created", "-pk")
+    if category == "login":
+        events = events.filter(action__in=("Anmeldung", "Abmeldung"))
+    elif category == "security":
+        events = events.exclude(action__in=("Anmeldung", "Abmeldung"))
+    return render(request, "mobile/activity.html", {
+        "section": "einstellungen",
+        "category": category,
+        "events": Paginator(events, 20).get_page(request.GET.get("page")),
+    })
+
+
+@login_required
+@require_safe
+@never_cache
+def app_detail(request, pk):
+    entry = connected_apps(request.user).get(pk)
+    if entry is None:
+        raise Http404
+    records = AppRecord.objects.filter(
+        user=request.user, application_id=pk, deleted=False,
+    ).order_by("key").only("key", "updated")
+    return render(request, "mobile/app_detail.html", {
+        "section": "apps", "entry": entry, "app_records": records,
+    })
 
 
 @login_required

@@ -1,0 +1,25 @@
+.account-panels .mi {width:20px;height:20px;flex:none;filter:brightness(0) invert(1)}
+.account-panels .task-back {display:flex;align-items:center;gap:8px;min-height:44px}
+.activity-filters {display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:8px;margin:18px 0}
+.activity-filters a {display:inline-flex;align-items:center;min-height:40px;padding:7px 12px;border:1px solid #444;border-radius:20px;color:#f5f5f5;text-decoration:none;font-size:14px}
+.activity-filters [aria-current] {background:#f5f5f5;color:#111;border-color:#f5f5f5}
+.activity-list,.connection-permissions {margin:0;padding:0;border:1px solid #353535;border-radius:14px;background:#171717}
+.activity-list li,.connection-permissions li {display:flex;align-items:center;gap:12px;list-style:none;padding:12px;margin:0;color:#f5f5f5}
+.activity-list li+li,.connection-permissions li+li {border-top:1px solid #353535}
+.activity-mark,.connection-icon {width:42px;height:42px;display:grid;place-items:center;flex:none;background:#2c2c2c;border-radius:12px;object-fit:cover}
+.activity-list li>div:nth-child(2) {flex:1;min-width:0}
+.activity-list small,.connection-permissions small {display:block;color:#bfbfbf;font-size:13px}
+.activity-list time {font-variant-numeric:tabular-nums;font-size:14px;text-align:right}
+.activity-empty {padding:16px;border:1px solid #353535;border-radius:14px;color:#ccc}
+.connection-list {display:grid;gap:10px}
+.connection-card {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px;border:1px solid #353535;border-radius:14px;background:#171717;color:#fff;text-decoration:none;overflow-wrap:anywhere}
+.connection-card small,.connection-count {display:block;color:#c1c1c1;font-size:14px;margin-top:3px}
+.connection-count {color:#b4d7bf;font-size:13px}
+.connection-title {display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.connection-title h1 {margin:0}
+.connection-title span {color:#b4d7bf}
+.connection-revoke {margin-top:24px}
+.connection-revoke summary {padding:10px 0;color:#ffd2d2}
+.login-alternatives {display:flex;align-items:center;gap:10px;justify-content:center;min-height:48px;margin-top:10px;border:1px solid #555;border-radius:10px;color:#fff;text-decoration:none;font-weight:600}
+.login-alternatives .mi {width:18px;height:18px}
+.login-actions a {padding:0 12px;background:#191919;border-radius:9px;text-decoration:none}

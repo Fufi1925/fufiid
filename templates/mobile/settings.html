@@ -9,10 +9,24 @@
 {% if has_totp %}{% url 'mfa_deactivate_totp' as codes %}{% include 'mobile/row.html' with href=codes icon='smartphone' label='Authentifizierungscodes' description='Aktiv · Sechsstelliger Code' %}{% else %}{% url 'mfa_activate_totp' as codes %}{% include 'mobile/row.html' with href=codes icon='smartphone' label='Authentifizierungscodes' description='Noch nicht eingerichtet' %}{% endif %}
 <a class="mrow" href="/android/device-lock/">{% include 'mobile/icon.html' with name='lock-keyhole' %}<span><strong>App-Sperre</strong><small data-lock-state>Gerätesperre verwalten</small></span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>
 </div>
-<h2 class="group-title">Konto &amp; Zugriff</h2>
+<h2 class="group-title">Aktivität &amp; Zugriff</h2>
 <div class="mcard rows prefs">
-{% include 'mobile/row.html' with href=devices_url icon='laptop' label='Angemeldete Geräte' description='Sitzungen ansehen oder beenden' %}
-{% include 'mobile/row.html' with href=security_url icon='shield-check' label='Kontosicherheit' description='Passwort und letzte Aktivitäten' %}
+  {% url 'account_activity' as activity_url %}
+  {% if last_login %}{% with stamp=last_login|date:"d.m.Y, H:i" %}{% include 'mobile/row.html' with href=activity_url icon='bell' label='Kontoaktivität' description='Letzte Anmeldung: '|add:stamp|add:' UTC' %}{% endwith %}
+  {% else %}{% include 'mobile/row.html' with href=activity_url icon='bell' label='Kontoaktivität' description='Anmeldungen und Sicherheitsänderungen' %}{% endif %}
+  {% include 'mobile/row.html' with href=devices_url icon='laptop' label='Angemeldete Geräte' description='Sitzungen ansehen oder beenden' %}
+  {% include 'mobile/row.html' with href=apps_url icon='layout-grid' label='Verbundene Apps' description=connection_count|stringformat:'d'|add:' Apps mit Zugriff' %}
+</div>
+<h2 class="group-title">Konto verwalten</h2>
+<div class="mcard rows prefs">
+{% url 'account_email' as email_url %}
+{% if email_verified %}{% include 'mobile/row.html' with href=email_url icon='mail' label='E-Mail-Adressen' description='Deine aktuelle Adresse ist bestätigt' %}{% else %}{% include 'mobile/row.html' with href=email_url icon='mail' label='E-Mail-Adressen' description='Adressen verwalten und bestätigen' %}{% endif %}
+{% url 'account_change_password' as password_url %}
+{% include 'mobile/row.html' with href=password_url icon='lock-keyhole' label='Passwort ändern' description='Ein neues Passwort festlegen' %}
+{% if has_recovery_codes %}
+  {% url 'mfa_view_recovery_codes' as recovery_url %}
+  {% include 'mobile/row.html' with href=recovery_url icon='key-round' label='Wiederherstellungscodes' description='Zugang ohne dein übliches Gerät' %}
+{% endif %}
 {% url 'account_logout' as signout %}{% include 'mobile/row.html' with href=signout icon='log-out' label='Abmelden' description='Diese Sitzung beenden' %}
 </div>
 <details class="mcard account-details"><summary>Kontodetails</summary><dl><dt>Konto-ID</dt><dd>{{ user.pk }}</dd></dl><a href="{% url 'delete_account' %}">Konto löschen</a></details>

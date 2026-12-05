@@ -1,0 +1,2 @@
+{% if entry.app.apppolicy.icon %}<img class="connection-icon" src="{% url 'app_logo' entry.app.client_id %}" alt="">
+{% else %}<span class="connection-icon">{% include 'mobile/icon.html' with name='layout-grid' %}</span>{% endif %}
