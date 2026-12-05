@@ -76,12 +76,7 @@ public final class AccountActivity extends Activity {
                 }
                 if (trusted(uri) && "/android/biometrics/".equals(uri.getPath())) {
                     if (req.isForMainFrame() && req.hasGesture()) {
-                        Intent enroll = new Intent(Settings.ACTION_BIOMETRIC_ENROLL)
-                            .putExtra(Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED, FACTORS);
-                        try { startActivity(enroll); }
-                        catch (ActivityNotFoundException e) {
-                            startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
-                        }
+                        showBiometricSettings();
                     }
                     return true;
                 }
@@ -198,6 +193,28 @@ public final class AccountActivity extends Activity {
             showAccount();
         });
     }
+    private void showBiometricSettings() {
+        showingLockSettings = true;
+        LinearLayout page = protectionScreen("Gesicht und Fingerabdruck",
+                "Öffne die Android-Sicherheitseinstellungen und wähle dort Gesichtserkennung oder Fingerabdruck. Die verfügbaren Optionen hängen von deinem Handy ab.");
+        addProtectionAction(page, "Android-Sicherheit öffnen", true,
+                view -> openSettings(Settings.ACTION_SECURITY_SETTINGS));
+        addProtectionAction(page, "Alle Android-Einstellungen öffnen", false,
+                view -> openSettings(Settings.ACTION_SETTINGS));
+        addProtectionAction(page, "Zurück zu Fuff ID", false, view -> {
+            showingLockSettings = false;
+            showAccount();
+        });
+    }
+
+    private void openSettings(String action) {
+        try {
+            startActivity(new Intent(action));
+        } catch (ActivityNotFoundException | SecurityException error) {
+            lockMessage.setText("Öffne die Einstellungen deines Handys und suche nach Gesichtserkennung oder Fingerabdruck.");
+        }
+    }
+
     private void addProtectionAction(LinearLayout page, String label, boolean primary,
                                      View.OnClickListener action) {
         Button control = new Button(this);
