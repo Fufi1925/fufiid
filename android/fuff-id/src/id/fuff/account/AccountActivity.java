@@ -3,7 +3,6 @@ package id.fuff.account;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.KeyguardManager;
-import android.app.admin.DevicePolicyManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -28,9 +27,9 @@ import androidx.webkit.WebViewFeature;
 public final class AccountActivity extends Activity {
     private static final String HOST = "fufi.eu.pythonanywhere.com";
     private static final String ROOT = "https://" + HOST;
-    private static final int FACTORS = BiometricManager.Authenticators.BIOMETRIC_WEAK
-            | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
-    private static final int CONFIRM_CREDENTIAL = 401;
+    private static final int BIOMETRY = BiometricManager.Authenticators.BIOMETRIC_WEAK;
+    private static final int DEVICE_CODE = BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+    private static final int FACTORS = BIOMETRY | DEVICE_CODE;
     private WebView web;
     private FrameLayout shell;
     private View startup;
@@ -181,15 +180,17 @@ public final class AccountActivity extends Activity {
     private void cover() {
         LinearLayout page = protectionScreen("Fuff ID ist gesperrt",
                 "Entsperre dein Konto mit Fingerabdruck, Gesicht oder deinem Gerätecode.");
-        if (hasDeviceCredential()) {
-            addProtectionAction(page, "Mit Biometrie entsperren", true, view -> confirmDevice(false));
-            addProtectionAction(page, "Mit Geräte-PIN entsperren", false, view -> confirmCredential());
-        } else {
-            lockMessage.setText("Richte zuerst eine Geräte-PIN ein, um Fuff ID zu entsperren.");
-            addProtectionAction(page, "Geräte-PIN einrichten", true,
-                    view -> openSettings(new Intent(DevicePolicyManager.ACTION_SET_NEW_PASSWORD)));
-        }
+        addProtectionAction(page, "Entsperren", true,
+                view -> authenticate("Fuff ID entsperren", FACTORS, this::unlockAccount));
+        addProtectionAction(page, "Mit Geräte-PIN entsperren", false,
+                view -> authenticate("Fuff ID entsperren", DEVICE_CODE, this::unlockAccount));
     }
+
+    private void unlockAccount() {
+        unlocked = true;
+        showAccount();
+    }
+
     private void showLockSettings() {
         showingLockSettings = true;
         boolean active = lockedSetting();
@@ -197,7 +198,7 @@ public final class AccountActivity extends Activity {
                 ? "Aktiv · Fuff ID wird beim Verlassen gesperrt."
                 : "Aus · Schütze Fuff ID mit deiner Android-Gerätesperre.");
         addProtectionAction(page, active ? "App-Sperre ausschalten" : "App-Sperre einschalten",
-                true, view -> confirmDevice(true));
+                true, view -> confirmDevice());
         addProtectionAction(page, "Zurück zu Einstellungen", false, view -> {
             showingLockSettings = false;
             configuringBiometrics = false;
@@ -215,18 +216,15 @@ public final class AccountActivity extends Activity {
         LinearLayout page = protectionScreen("Entsperrmethoden",
                 secured ? "Deine Android-Bildschirmsperre dient als Rückfall. Fingerabdruck und Gesicht sind optional."
                         : "Richte zuerst eine Geräte-PIN als Rückfall ein. Danach kannst du Biometrie hinzufügen.");
-        addProtectionAction(page, secured ? "Geräte-PIN verwalten" : "Geräte-PIN einrichten", true,
-                view -> openSettings(new Intent(secured ? Settings.ACTION_SECURITY_SETTINGS
-                        : DevicePolicyManager.ACTION_SET_NEW_PASSWORD)));
-        addProtectionAction(page, "Fingerabdruck hinzufügen", false, view -> {
-            if (requireDeviceCredential()) openSettings(new Intent(Settings.ACTION_FINGERPRINT_ENROLL));
-        });
-        addProtectionAction(page, "Gesichtsscan hinzufügen", false, view -> {
-            if (requireDeviceCredential()) {
-                lockMessage.setText("Auf deinem POCO: Fingerabdrücke, Gesichtsdaten und Bildschirmsperre → Gesicht entsperren.");
-                openSettings(new Intent(Settings.ACTION_SECURITY_SETTINGS));
-            }
-        });
+        addProtectionAction(page, "Geräte-PIN testen", true, view ->
+                authenticate("Geräte-PIN testen", DEVICE_CODE,
+                        () -> lockMessage.setText("Deine Android-Bildschirmsperre funktioniert.")));
+        addProtectionAction(page, "Fingerabdruck oder Gesicht testen", false, view ->
+                authenticate("Biometrie testen", BIOMETRY,
+                        () -> lockMessage.setText("Android hat deine Biometrie bestätigt.")));
+        if (!secured || biometricStatus(BIOMETRY) == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
+            addProtectionAction(page, "In Android einrichten", false, view -> openEnrollment());
+        }
         addProtectionAction(page, "Zurück zu Fuff ID", false, view -> {
             showingLockSettings = false;
             configuringBiometrics = false;
@@ -234,49 +232,17 @@ public final class AccountActivity extends Activity {
         });
     }
 
-    private boolean requireDeviceCredential() {
-        if (hasDeviceCredential()) return true;
-        lockMessage.setText("Richte zuerst eine Geräte-PIN in Android ein.");
-        return false;
-    }
-
-    private void openSettings(Intent intent) {
+    private void openEnrollment() {
         try {
-            startActivity(intent);
+            startActivity(new Intent(Settings.ACTION_BIOMETRIC_ENROLL)
+                    .putExtra(Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED, FACTORS));
         } catch (ActivityNotFoundException | SecurityException error) {
-            if (!Settings.ACTION_SECURITY_SETTINGS.equals(intent.getAction())) {
-                openSettings(new Intent(Settings.ACTION_SECURITY_SETTINGS));
-            } else {
-                lockMessage.setText("Suche in den Einstellungen deines Handys nach PIN, Gesichtserkennung oder Fingerabdruck.");
-            }
+            lockMessage.setText("Suche in den Android-Einstellungen nach Gesicht entsperren oder Fingerabdruck.");
         }
     }
 
-    private void confirmCredential() {
-        if (prompting || !requireDeviceCredential()) return;
-        Intent confirmation = getSystemService(KeyguardManager.class)
-                .createConfirmDeviceCredentialIntent("Fuff ID entsperren", "Bestätige deine Android-Bildschirmsperre.");
-        if (confirmation == null) {
-            lockMessage.setText("Android konnte die Geräte-PIN-Abfrage nicht öffnen.");
-            return;
-        }
-        try {
-            prompting = true;
-            startActivityForResult(confirmation, CONFIRM_CREDENTIAL);
-        } catch (ActivityNotFoundException | SecurityException error) {
-            prompting = false;
-            lockMessage.setText("Android konnte die Geräte-PIN-Abfrage nicht öffnen.");
-        }
-    }
-
-    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != CONFIRM_CREDENTIAL) return;
-        prompting = false;
-        if (resultCode == RESULT_OK && hasDeviceCredential()) {
-            unlocked = true;
-            showAccount();
-        }
+    private int biometricStatus(int authenticators) {
+        return getSystemService(BiometricManager.class).canAuthenticate(authenticators);
     }
 
     private void addProtectionAction(LinearLayout page, String label, boolean primary,
@@ -300,34 +266,60 @@ public final class AccountActivity extends Activity {
         background.setCornerRadius(dp(radius));
         return background;
     }
-    private void confirmDevice(boolean change) {
-        if (prompting || !requireDeviceCredential()) return;
-        if (getSystemService(BiometricManager.class).canAuthenticate(FACTORS) != BiometricManager.BIOMETRIC_SUCCESS) {
-            lockMessage.setText("Richte in den Android-Einstellungen eine Gerätesperre ein.");
+    private void confirmDevice() {
+        if (!hasDeviceCredential()) {
+            lockMessage.setText("Richte zuerst eine Geräte-PIN als Rückfall ein.");
             return;
         }
-        prompting = true;
-        signal = new CancellationSignal();
-        new BiometricPrompt.Builder(this).setTitle(change ? "App-Sperre ändern" : "Fuff ID entsperren")
-            .setSubtitle("Mit der Android-Gerätesperre bestätigen")
-            .setAllowedAuthenticators(FACTORS).build().authenticate(signal, getMainExecutor(),
-                new BiometricPrompt.AuthenticationCallback() {
-                    @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
-                        prompting = false;
-                        if (change) getPreferences(MODE_PRIVATE).edit().putBoolean("lock", !lockedSetting()).apply();
-                        unlocked = true;
-                        if (change) {
-                            updateLockLabel();
-                            showLockSettings();
-                        } else {
-                            showAccount();
+        authenticate("App-Sperre ändern", FACTORS, () -> {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("lock", !lockedSetting()).apply();
+            unlocked = true;
+            updateLockLabel();
+            showLockSettings();
+        });
+    }
+
+    private void authenticate(String title, int authenticators, Runnable onSuccess) {
+        if (prompting) return;
+        int status = biometricStatus(authenticators);
+        if (status != BiometricManager.BIOMETRIC_SUCCESS && authenticators == FACTORS
+                && biometricStatus(DEVICE_CODE) == BiometricManager.BIOMETRIC_SUCCESS) {
+            authenticators = DEVICE_CODE;
+            status = BiometricManager.BIOMETRIC_SUCCESS;
+        }
+        if (status != BiometricManager.BIOMETRIC_SUCCESS) {
+            lockMessage.setText(authenticators == BIOMETRY
+                    ? "Android bietet Fuff ID gerade keinen Fingerabdruck oder Gesichtsscan an."
+                    : "Android bietet gerade keine Geräte-PIN oder andere Bildschirmsperre an.");
+            return;
+        }
+        try {
+            BiometricPrompt.Builder prompt = new BiometricPrompt.Builder(this)
+                    .setTitle(title).setAllowedAuthenticators(authenticators);
+            if (authenticators == BIOMETRY) {
+                prompt.setNegativeButton("Abbrechen", getMainExecutor(), (dialog, which) -> {});
+            }
+            prompting = true;
+            signal = new CancellationSignal();
+            prompt.build().authenticate(signal, getMainExecutor(),
+                    new BiometricPrompt.AuthenticationCallback() {
+                        @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                            prompting = false;
+                            signal = null;
+                            if (!isFinishing() && !isDestroyed()) onSuccess.run();
                         }
-                    }
-                    @Override public void onAuthenticationError(int code, CharSequence message) {
-                        prompting = false;
-                        lockMessage.setText("Bestätigung beendet. Tippe auf die Schaltfläche, um es erneut zu versuchen.");
-                    }
-                });
+
+                        @Override public void onAuthenticationError(int code, CharSequence message) {
+                            prompting = false;
+                            signal = null;
+                            lockMessage.setText(message);
+                        }
+                    });
+        } catch (IllegalArgumentException | SecurityException error) {
+            prompting = false;
+            signal = null;
+            lockMessage.setText("Android konnte die Bestätigung gerade nicht öffnen.");
+        }
     }
     @Override protected void onResume() {
         super.onResume();
