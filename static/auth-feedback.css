@@ -1,0 +1,18 @@
+form[data-auth-feedback] input[aria-invalid="true"] {
+    border-color: #e85c61;
+    box-shadow: 0 0 0 1px #e85c61;
+}
+form.auth-error-motion { animation: auth-error 400ms ease-out; }
+.auth-error-motion input[aria-invalid="true"] { animation: auth-flash 400ms ease-out; }
+@keyframes auth-error {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-4px); }
+    40%, 80% { transform: translateX(4px); }
+}
+@keyframes auth-flash {
+    0%, 100% { background-color: var(--pico-form-element-background-color); }
+    25% { background-color: color-mix(in srgb, #e85c61 25%, var(--pico-form-element-background-color)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    form.auth-error-motion, .auth-error-motion input[aria-invalid="true"] { animation: none; }
+}

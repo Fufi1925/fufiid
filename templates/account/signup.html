@@ -1,6 +1,7 @@
 {% extends "account/base_entrance.html" %}
 {% load static %}
 {% block extra_head %}
+{% include 'account/feedback_assets.html' %}
 <link rel="stylesheet" href="{% static 'password-strength.css' %}">
 <script src="{% static 'vendor/zxcvbn-4.4.2.js' %}" defer></script>
 <script src="{% static 'password-strength.js' %}" defer></script>
@@ -11,7 +12,7 @@
 <h1>{% if app_brand %}Konto für {{ app_brand.name }} erstellen{% else %}Konto erstellen{% endif %}</h1>
 {% if form.invite_only %}<p>Für den geschlossenen Test brauchst du eine freigegebene E-Mail-Adresse.</p>{% endif %}
 {% if not SOCIALACCOUNT_ONLY %}
-<form method="post" action="{% url 'account_signup' %}">
+<form data-auth-feedback method="post" action="{% url 'account_signup' %}">
   {% csrf_token %}
   {{ form.non_field_errors }}
   {% for field in form %}
@@ -23,8 +24,7 @@
         <div class="password-strength" id="password-strength" hidden>
           <div class="strength-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
           <strong id="strength-label" role="status"></strong>
-          <p id="strength-time"></p>
-          <small>Grobe Schätzung bei 10.000 Versuchen pro Sekunde und gestohlenen Passwort-Hashes. Das Ergebnis hängt vom Passwort und der Rechenleistung ab.</small>
+          <p id="strength-time" title="Modell: 10.000 Offline-Versuche pro Sekunde"></p>
         </div>
       {% endif %}
     {% endif %}
