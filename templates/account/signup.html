@@ -1,4 +1,10 @@
 {% extends "account/base_entrance.html" %}
+{% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'password-strength.css' %}">
+<script src="{% static 'vendor/zxcvbn-4.4.2.js' %}" defer></script>
+<script src="{% static 'password-strength.js' %}" defer></script>
+{% endblock %}
 {% block head_title %}Konto erstellen · Fufi ID{% endblock %}
 {% block content %}
 {% if app_brand %}{% include "account/app_brand.html" with app=app_brand %}{% endif %}
@@ -7,13 +13,22 @@
 {% if not SOCIALACCOUNT_ONLY %}
 <form method="post" action="{% url 'account_signup' %}">
   {% csrf_token %}
-  {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
-    {{ form.non_field_errors }}
-    {% for field in form %}{% if field.is_hidden %}{{ field }}{% else %}
-      <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}
-      {% if field.name == 'password1' %}<p class="field-note">Mindestens 15 Zeichen.</p>{% endif %}
-    {% endif %}{% endfor %}
-  {% else %}{{ form.as_p }}{% endif %}
+  {{ form.non_field_errors }}
+  {% for field in form %}
+    {% if field.is_hidden %}{{ field }}{% else %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}{{ field.errors }}
+      {% if field.name == 'password1' %}
+        <p class="field-note">Mindestens 15 Zeichen.</p>
+        <div class="password-strength" id="password-strength" hidden>
+          <div class="strength-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+          <strong id="strength-label" role="status"></strong>
+          <p id="strength-time"></p>
+          <small>Grobe Schätzung bei 10.000 Versuchen pro Sekunde und gestohlenen Passwort-Hashes. Das Ergebnis hängt vom Passwort und der Rechenleistung ab.</small>
+        </div>
+      {% endif %}
+    {% endif %}
+  {% endfor %}
   {{ redirect_field }}
   <button type="submit">Konto erstellen</button>
 </form>

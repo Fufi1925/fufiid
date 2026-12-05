@@ -65,7 +65,10 @@ ACCOUNT_LOGIN_METHODS = {"username", "email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
 ACCOUNT_ADAPTER = "accounts.adapter.AccountAdapter"
 ACCOUNTS_INVITE_ONLY = not DEBUG
-ACCOUNT_FORMS = {"signup": "accounts.forms.ParticipantSignupForm"}
+ACCOUNT_FORMS = {
+    "login": "accounts.forms.AccountLoginForm",
+    "signup": "accounts.forms.ParticipantSignupForm",
+}
 ACCOUNT_PREVENT_ENUMERATION = "strict" if os.getenv("ACCOUNTS_SMTP_HOST") else True
 ACCOUNT_EMAIL_VERIFICATION = "mandatory" if os.getenv("ACCOUNTS_SMTP_HOST") else "none"
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend" if os.getenv("ACCOUNTS_SMTP_HOST") else "django.core.mail.backends.dummy.EmailBackend"

@@ -1,5 +1,6 @@
 package id.fuff.account;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -27,7 +28,8 @@ public final class AccountActivity extends Activity {
     private static final int FACTORS = BiometricManager.Authenticators.BIOMETRIC_STRONG
             | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
     private WebView web;
-    private LinearLayout shell;
+    private FrameLayout shell;
+    private View startup;
     private String start;
     private boolean started, unlocked, prompting, showingLockSettings;
     private TextView lockMessage;
@@ -39,7 +41,7 @@ public final class AccountActivity extends Activity {
         Uri link = getIntent().getData();
         start = trusted(link) && "/authorize/".equals(link.getEncodedPath())
                 ? link.toString() : ROOT + "/account/";
-        shell = column();
+        shell = new FrameLayout(this);
         shell.setBackgroundColor(0xff09090b);
         getWindow().setStatusBarColor(0xff050505);
         getWindow().setNavigationBarColor(0xff090909);
@@ -56,6 +58,9 @@ public final class AccountActivity extends Activity {
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageCommitVisible(WebView view, String url) {
+                if (startup != null) startup.postDelayed(AccountActivity.this::finishStartup, 180);
+            }
             @Override public void onPageFinished(WebView view, String url) {
                 CookieManager.getInstance().flush();
                 updateLockLabel();
@@ -78,7 +83,7 @@ public final class AccountActivity extends Activity {
                 return true;
             }
         });
-        shell.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
+        shell.addView(web, new FrameLayout.LayoutParams(-1, -1));
 
     }
     private void updateLockLabel() {
@@ -95,7 +100,41 @@ public final class AccountActivity extends Activity {
     private boolean lockedSetting() { return getPreferences(MODE_PRIVATE).getBoolean("lock", false); }
     private void showAccount() {
         setContentView(shell);
-        if (!started) { started = true; web.loadUrl(start); }
+        if (!started) {
+            started = true;
+            if (!lockedSetting() && ValueAnimator.areAnimatorsEnabled()) showStartup();
+            web.loadUrl(start);
+        }
+    }
+    private void showStartup() {
+        LinearLayout splash = column();
+        splash.setBackgroundColor(0xff050505);
+        splash.setGravity(Gravity.CENTER);
+        splash.setClickable(true);
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(R.drawable.mark);
+        mark.setBackground(rounded(0xff151518, 18));
+        mark.setClipToOutline(true);
+        splash.addView(mark, dp(68), dp(68));
+        TextView title = new TextView(this);
+        title.setText("Fuff ID");
+        title.setTextSize(24);
+        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        title.setTextColor(0xfffafafa);
+        title.setPadding(0, dp(16), 0, 0);
+        splash.addView(title);
+        startup = splash;
+        shell.addView(splash, new FrameLayout.LayoutParams(-1, -1));
+        mark.setScaleX(.88f);
+        mark.setScaleY(.88f);
+        mark.animate().scaleX(1f).scaleY(1f).setDuration(240).start();
+        splash.postDelayed(this::finishStartup, 1100);
+    }
+    private void finishStartup() {
+        View splash = startup;
+        if (splash == null) return;
+        startup = null;
+        splash.animate().alpha(0f).setDuration(180).withEndAction(() -> shell.removeView(splash)).start();
     }
     private LinearLayout protectionScreen(String title, String description) {
         ScrollView scroll = new ScrollView(this);

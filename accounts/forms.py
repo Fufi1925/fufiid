@@ -1,11 +1,29 @@
-from allauth.account.forms import SignupForm
+from allauth.account.forms import LoginForm, SignupForm
 from django import forms
 from django.conf import settings
 
 from .models import TestParticipant
 
 
+class AccountLoginForm(LoginForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["login"].widget.attrs["placeholder"] = "z. B. alex@beispiel.de"
+        self.fields["password"].widget.attrs.pop("placeholder", None)
+
+
 class ParticipantSignupForm(SignupForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name, example in (("email", "z. B. alex@beispiel.de"),
+                              ("username", "z. B. alex_mond")):
+            if name in self.fields:
+                self.fields[name].widget.attrs["placeholder"] = example
+        for name in ("password1", "password2"):
+            if name in self.fields:
+                self.fields[name].widget.attrs.pop("placeholder", None)
+
+
     @property
     def invite_only(self):
         return settings.ACCOUNTS_INVITE_ONLY
