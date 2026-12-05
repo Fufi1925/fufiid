@@ -91,7 +91,7 @@
     {% else %}
       <div class="account-heading"><h1>Einstellungen</h1><p>Verwalte deine Kontodaten und deine Sitzung.</p></div>
       <div class="account-card-list">
-        {% url 'mfa_index' as factors_url %}
+        {% url 'two_factor_settings' as factors_url %}
         {% include "account/action_link.html" with href=factors_url icon="vendor/key-round.svg" label="Passkeys und Authentifizierungscodes" description="Anmeldemethoden einrichten und verwalten" %}
       </div>
       <section class="panel"><h2>Kontodaten</h2>

@@ -13,6 +13,7 @@ import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.os.CancellationSignal;
 import android.view.Gravity;
 import android.view.View;
@@ -25,7 +26,7 @@ import androidx.webkit.WebViewFeature;
 public final class AccountActivity extends Activity {
     private static final String HOST = "fufi.eu.pythonanywhere.com";
     private static final String ROOT = "https://" + HOST;
-    private static final int FACTORS = BiometricManager.Authenticators.BIOMETRIC_STRONG
+    private static final int FACTORS = BiometricManager.Authenticators.BIOMETRIC_WEAK
             | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
     private WebView web;
     private FrameLayout shell;
@@ -70,6 +71,17 @@ public final class AccountActivity extends Activity {
                 if (trusted(uri) && "/android/device-lock/".equals(uri.getPath())) {
                     if (req.isForMainFrame() && req.hasGesture()) {
                         showLockSettings();
+                    }
+                    return true;
+                }
+                if (trusted(uri) && "/android/biometrics/".equals(uri.getPath())) {
+                    if (req.isForMainFrame() && req.hasGesture()) {
+                        Intent enroll = new Intent(Settings.ACTION_BIOMETRIC_ENROLL)
+                            .putExtra(Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED, FACTORS);
+                        try { startActivity(enroll); }
+                        catch (ActivityNotFoundException e) {
+                            startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+                        }
                     }
                     return true;
                 }

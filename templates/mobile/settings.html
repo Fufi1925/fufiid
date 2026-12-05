@@ -3,6 +3,8 @@
 <a class="mcard identity settings-id" href="{{ profile_url }}">{% if user.avatar %}<img class="portrait" src="{% url 'avatar' %}" alt="">{% else %}<span class="portrait">{{ user.username|first|upper }}</span>{% endif %}<span class="identity-text"><strong>{{ user.get_full_name|default:user.username }}</strong><small>{{ user.email }}</small></span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>
 <h2 class="group-title">Anmeldung &amp; Schutz</h2>
 <div class="mcard rows prefs">
+{% url 'two_factor_settings' as factor_url %}
+{% include 'mobile/row.html' with href=factor_url icon='shield-check' label='Zwei-Faktor-Anmeldung' description='Authenticator, E-Mail und Wiederherstellung' %}
 {% url 'mfa_list_webauthn' as passkeys %}
 {% if passkeys_count %}{% blocktranslate count count=passkeys_count asvar key_status %}1 Passkey eingerichtet{% plural %}{{ count }} Passkeys eingerichtet{% endblocktranslate %}{% else %}{% translate "Noch kein Passkey eingerichtet" as key_status %}{% endif %}
 {% include 'mobile/row.html' with href=passkeys icon='key-round' label='Passkeys' description=key_status %}

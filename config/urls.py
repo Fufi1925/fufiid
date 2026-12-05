@@ -7,7 +7,7 @@ from oauth2_provider.urls import oidc_urlpatterns
 
 from accounts import views
 from accounts import branding
-from accounts import mobile
+from accounts import login_factors, mobile
 from accounts import android, consent
 from accounts.api import Records
 
@@ -31,6 +31,9 @@ urlpatterns = [
     path("account/profil/", views.dashboard, {"section": "profil"}, name="account_profile"),
     path("account/sicherheit/", views.dashboard, {"section": "sicherheit"}, name="account_security"),
     path("account/geraete/", views.dashboard, {"section": "geraete"}, name="account_devices"),
+    path("accounts/zwei-faktor/", login_factors.verify, name="second_factor"),
+    path("account/einstellungen/zwei-faktor/", login_factors.settings_page, name="two_factor_settings"),
+    path("account/einstellungen/zwei-faktor/email/", login_factors.update_email, name="two_factor_email"),
     path("account/aktivitaeten/", views.activity, name="account_activity"),
     path("account/apps/<int:pk>/", views.app_detail, name="account_app_detail"),
     path("account/apps/", views.dashboard, {"section": "apps"}, name="account_apps"),

@@ -326,3 +326,79 @@ class AccountTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.post(reverse("account_reauthenticate"), {"password": self.password})
         self.assertEqual(urlsplit(response.url).path, reverse("mfa_reauthenticate"))
+
+    def test_password_and_passkey_both_stop_for_totp(self):
+        import time
+
+        from allauth.account.models import Login
+        from allauth.mfa.models import Authenticator
+        from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret, hotp_value
+        from allauth.mfa.webauthn.internal.flows import perform_passwordless_login
+        from django.urls import path
+
+        secret = generate_totp_secret()
+        TOTP.activate(self.user, secret)
+        key = Authenticator.objects.create(user=self.user, type="webauthn", data={})
+        response = self.client.post(reverse("account_login"), {"login": self.user.username, "password": self.password})
+        self.assertEqual(response.url, reverse("second_factor"))
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.client.post(response.url, {"method": "webauthn", "code": "000000"})
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+        # Enter the real post-verification branch used by a validated WebAuthn assertion.
+        from config import urls
+
+        def verified_passkey(request):
+            return perform_passwordless_login(request, key, Login(user=self.user))
+
+        with patch.object(urls, "urlpatterns", [path("test-verified-passkey/", verified_passkey), *urls.urlpatterns]):
+            from django.urls import clear_url_caches
+            clear_url_caches()
+            try:
+                response = self.client.get("/test-verified-passkey/")
+            finally:
+                clear_url_caches()
+        self.assertEqual(response.url, reverse("second_factor"))
+        self.assertNotIn("_auth_user_id", self.client.session)
+        code = f"{hotp_value(secret, int(time.time()) // 30):06d}"
+        self.client.post(response.url, {"method": "totp", "code": code})
+        self.assertIn("_auth_user_id", self.client.session)
+
+    @override_settings(EMAIL_HOST="smtp.example.test", EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_email_second_factor_code_is_bound_and_single_use(self):
+        from allauth.account.models import EmailAddress
+
+        from .models import EmailLoginChallenge, EmailSecondFactor
+
+        EmailAddress.objects.create(user=self.user, email=self.user.email, primary=True, verified=True)
+        EmailSecondFactor.objects.create(user=self.user, address=self.user.email)
+        login = {"login": self.user.username, "password": self.password}
+        response = self.client.post(reverse("account_login"), login)
+        self.assertEqual(response.url, reverse("second_factor"))
+        self.client.post(response.url, {"method": "email", "action": "send"})
+        code = re.search(r"Code: (\d{6})", mail.outbox[-1].body).group(1)
+        self.assertNotEqual(EmailLoginChallenge.objects.get().digest, code)
+        other = Client()
+        other.post(reverse("account_login"), login)
+        other.post(response.url, {"method": "email", "code": code})
+        self.assertNotIn("_auth_user_id", other.session)
+        self.client.post(response.url, {"method": "email", "code": code})
+        self.assertIn("_auth_user_id", self.client.session)
+        self.assertFalse(EmailLoginChallenge.objects.exists())
+
+    def test_recovery_code_completes_second_step_only_once(self):
+        from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
+        from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
+
+        TOTP.activate(self.user, generate_totp_secret())
+        recovery = RecoveryCodes.activate(self.user)
+        code = recovery.get_unused_codes()[0]
+        login = {"login": self.user.username, "password": self.password}
+        response = self.client.post(reverse("account_login"), login)
+        self.assertContains(self.client.get(response.url + "?options"), "Wiederherstellungscode")
+        self.client.post(response.url, {"method": "recovery_codes", "code": code})
+        self.assertIn("_auth_user_id", self.client.session)
+        other = Client()
+        other.post(reverse("account_login"), login)
+        other.post(response.url, {"method": "recovery_codes", "code": code})
+        self.assertNotIn("_auth_user_id", other.session)

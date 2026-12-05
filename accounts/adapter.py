@@ -13,6 +13,12 @@ class AccountAdapter(DefaultAccountAdapter):
     def is_open_for_signup(self, request):
         return os.getenv("ACCOUNTS_OPEN_SIGNUP") == "1"
 
+    def get_login_stages(self):
+        stages = super().get_login_stages()
+        index = stages.index("allauth.mfa.stages.AuthenticateStage")
+        stages.insert(index, "accounts.login_factors.SecondFactorStage")
+        return stages
+
     def get_reauthentication_methods(self, user):
         methods = super().get_reauthentication_methods(user)
         mfa = [method for method in methods if method["id"].startswith("mfa_reauthenticate")]

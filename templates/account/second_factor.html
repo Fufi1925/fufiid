@@ -1,0 +1,35 @@
+{% extends "allauth/layouts/base.html" %}
+{% block head_title %}Anmeldung bestätigen · Fuff ID{% endblock %}
+{% block content %}
+<div class="task-screen confirmation">
+  <h1>Anmeldung bestätigen</h1>
+  {% if error %}<p role="alert" class="errorlist">{{ error }}</p>{% endif %}
+  {% if show_choices %}
+    <p>Wähle deine Bestätigungsmethode.</p>
+    <div class="mcard rows prefs">
+    {% for key, label in methods %}
+      <a class="mrow" href="?method={{ key }}">{{ label }}</a>
+    {% endfor %}
+    </div>
+  {% elif method_label %}
+    <h2>{{ method_label }}</h2>
+    {% if method == 'email' %}
+    <form method="post">
+      {% csrf_token %}<input type="hidden" name="method" value="email">
+      <button type="submit" class="outline" name="action" value="send">E-Mail-Code anfordern</button>
+    </form>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}<input type="hidden" name="method" value="{{ method }}">
+      <label for="id_second_code">{{ method_label }} eingeben</label>
+      <input id="id_second_code" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="64" required>
+      <button type="submit">Bestätigen</button>
+    </form>
+    {% if methods|length > 1 %}<a class="quiet-action" href="?options">Alternative Optionen</a>{% endif %}
+  {% else %}
+    <p>Gerade ist keine Bestätigungsmethode verfügbar.</p>
+    {% if methods %}<a href="?options">Verfügbare Methoden ansehen</a>{% endif %}
+  {% endif %}
+  <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'account_login' %}"><button type="submit" class="outline">Anmeldung abbrechen</button></form>
+</div>
+{% endblock %}

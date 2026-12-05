@@ -1,0 +1,53 @@
+{% extends "allauth/layouts/base.html" %}
+{% block head_title %}Zwei-Faktor-Anmeldung · Fuff ID{% endblock %}
+{% block content %}
+<div class="task-screen">
+  {% include 'mobile/back.html' %}
+  <h1>Zwei-Faktor-Anmeldung</h1>
+  <p>{% if email_active or has_totp %}Aktiv. Nach Passwort oder Passkey fragt Fuff ID einen weiteren Code ab.{% else %}Richte einen Code als zweiten Schritt nach Passwort oder Passkey ein.{% endif %}</p>
+  <section class="mcard authenticator-setup">
+    <h2>Authenticator-App</h2>
+    {% if has_totp %}
+      <p>Aktiv · Code funktioniert auch ohne Internet in deiner Authenticator-App.</p>
+      <a href="{% url 'mfa_deactivate_totp' %}">Authenticator verwalten</a>
+    {% else %}
+      <a href="{% url 'mfa_activate_totp' %}">Authenticator einrichten</a>
+    {% endif %}
+  </section>
+  <section class="mcard authenticator-setup">
+    <h2>E-Mail-Code</h2>
+    <p>{% if email_active %}Aktiv. Codes gehen an die bestätigte Adresse, die du dafür eingerichtet hast.{% elif available_email %}Erhalte für den zweiten Schritt einen sechsstelligen Code per E-Mail.{% else %}Dafür brauchst du eine bestätigte Hauptadresse und einen erreichbaren Mailversand.{% endif %}</p>
+    {% if email_active or available_email %}
+      <form method="post" action="{% url 'two_factor_email' %}">
+        {% csrf_token %}<button type="submit" name="action" value="{% if email_active %}disable{% else %}enable{% endif %}">{% if email_active %}E-Mail-Code ausschalten{% else %}E-Mail-Code einschalten{% endif %}</button>
+      </form>
+      {% if can_update_email %}
+      <form method="post" action="{% url 'two_factor_email' %}">
+        {% csrf_token %}<button type="submit" class="outline" name="action" value="enable">Neue Hauptadresse für Codes verwenden</button>
+      </form>
+      {% endif %}
+    {% else %}
+      <a href="{% url 'account_email' %}">E-Mail-Adressen verwalten</a>
+    {% endif %}
+  </section>
+  {% if has_recovery %}
+  <section class="mcard authenticator-setup"><h2>Wiederherstellung</h2><p>Einmalcodes für den Fall, dass du deine übliche Methode nicht nutzen kannst.</p>
+    <a href="{% url 'mfa_view_recovery_codes' %}">Wiederherstellungscodes ansehen</a>
+  </section>
+  {% endif %}
+  <section class="mcard authenticator-setup"><h2>Dieses Gerät</h2>
+    {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
+    <p>Android verwaltet Gesicht, Fingerabdruck und Gerätecode.</p>
+    <a href="/android/biometrics/">Biometrie in Android einrichten</a>
+    {% endif %}
+    <a class="quiet-action" href="{% url 'mfa_list_webauthn' %}">Passkeys verwalten</a>
+  </section>
+  <section class="mcard authenticator-setup"><h2>Zugriff prüfen</h2>
+    <div class="rows prefs">
+      {% url 'account_activity' as activity %}{% include 'mobile/row.html' with href=activity icon='bell' label='Anmeldungen prüfen' %}
+      {% url 'account_devices' as devices %}{% include 'mobile/row.html' with href=devices icon='laptop' label='Gerätesitzungen verwalten' %}
+      {% url 'account_apps' as apps %}{% include 'mobile/row.html' with href=apps icon='layout-grid' label='App-Freigaben prüfen' %}
+    </div>
+  </section>
+</div>
+{% endblock %}

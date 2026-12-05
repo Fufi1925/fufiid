@@ -38,6 +38,21 @@ def unprotect(value):
 
 
 class ProtectedMFAAdapter(DefaultMFAAdapter):
+    def can_delete_authenticator(self, authenticator):
+        from allauth.mfa.models import Authenticator
+        from .models import EmailSecondFactor
+
+        if authenticator.type in {"totp", "webauthn"} and EmailSecondFactor.objects.filter(
+            user_id=authenticator.user_id,
+        ).exists():
+            # allauth also deletes recovery codes when the last supported
+            # primary authenticator disappears. Preserve the email fallback.
+            return Authenticator.objects.filter(
+                user_id=authenticator.user_id, type__in=("totp", "webauthn"),
+            ).exclude(pk=authenticator.pk).exists()
+        return super().can_delete_authenticator(authenticator)
+
+
     def encrypt(self, text):
         return protect(text)
 
