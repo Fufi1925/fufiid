@@ -2,6 +2,8 @@ package id.fuff.account;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.KeyguardManager;
+import android.app.admin.DevicePolicyManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -28,11 +30,12 @@ public final class AccountActivity extends Activity {
     private static final String ROOT = "https://" + HOST;
     private static final int FACTORS = BiometricManager.Authenticators.BIOMETRIC_WEAK
             | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+    private static final int CONFIRM_CREDENTIAL = 401;
     private WebView web;
     private FrameLayout shell;
     private View startup;
     private String start;
-    private boolean started, unlocked, prompting, showingLockSettings;
+    private boolean started, unlocked, prompting, showingLockSettings, configuringBiometrics;
     private TextView lockMessage;
     private CancellationSignal signal;
 
@@ -178,7 +181,14 @@ public final class AccountActivity extends Activity {
     private void cover() {
         LinearLayout page = protectionScreen("Fuff ID ist gesperrt",
                 "Entsperre dein Konto mit Fingerabdruck, Gesicht oder deinem Gerätecode.");
-        addProtectionAction(page, "Entsperren", true, view -> confirmDevice(false));
+        if (hasDeviceCredential()) {
+            addProtectionAction(page, "Mit Biometrie entsperren", true, view -> confirmDevice(false));
+            addProtectionAction(page, "Mit Geräte-PIN entsperren", false, view -> confirmCredential());
+        } else {
+            lockMessage.setText("Richte zuerst eine Geräte-PIN ein, um Fuff ID zu entsperren.");
+            addProtectionAction(page, "Geräte-PIN einrichten", true,
+                    view -> openSettings(new Intent(DevicePolicyManager.ACTION_SET_NEW_PASSWORD)));
+        }
     }
     private void showLockSettings() {
         showingLockSettings = true;
@@ -190,28 +200,82 @@ public final class AccountActivity extends Activity {
                 true, view -> confirmDevice(true));
         addProtectionAction(page, "Zurück zu Einstellungen", false, view -> {
             showingLockSettings = false;
+            configuringBiometrics = false;
             showAccount();
         });
     }
+    private boolean hasDeviceCredential() {
+        return getSystemService(KeyguardManager.class).isDeviceSecure();
+    }
+
     private void showBiometricSettings() {
         showingLockSettings = true;
-        LinearLayout page = protectionScreen("Gesicht und Fingerabdruck",
-                "Öffne die Android-Sicherheitseinstellungen und wähle dort Gesichtserkennung oder Fingerabdruck. Die verfügbaren Optionen hängen von deinem Handy ab.");
-        addProtectionAction(page, "Android-Sicherheit öffnen", true,
-                view -> openSettings(Settings.ACTION_SECURITY_SETTINGS));
-        addProtectionAction(page, "Alle Android-Einstellungen öffnen", false,
-                view -> openSettings(Settings.ACTION_SETTINGS));
+        configuringBiometrics = true;
+        boolean secured = hasDeviceCredential();
+        LinearLayout page = protectionScreen("Entsperrmethoden",
+                secured ? "Deine Android-Bildschirmsperre dient als Rückfall. Fingerabdruck und Gesicht sind optional."
+                        : "Richte zuerst eine Geräte-PIN als Rückfall ein. Danach kannst du Biometrie hinzufügen.");
+        addProtectionAction(page, secured ? "Geräte-PIN verwalten" : "Geräte-PIN einrichten", true,
+                view -> openSettings(new Intent(secured ? Settings.ACTION_SECURITY_SETTINGS
+                        : DevicePolicyManager.ACTION_SET_NEW_PASSWORD)));
+        addProtectionAction(page, "Fingerabdruck hinzufügen", false, view -> {
+            if (requireDeviceCredential()) openSettings(new Intent(Settings.ACTION_FINGERPRINT_ENROLL));
+        });
+        addProtectionAction(page, "Gesichtsscan hinzufügen", false, view -> {
+            if (requireDeviceCredential()) {
+                lockMessage.setText("Auf deinem POCO: Fingerabdrücke, Gesichtsdaten und Bildschirmsperre → Gesicht entsperren.");
+                openSettings(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+            }
+        });
         addProtectionAction(page, "Zurück zu Fuff ID", false, view -> {
             showingLockSettings = false;
+            configuringBiometrics = false;
             showAccount();
         });
     }
 
-    private void openSettings(String action) {
+    private boolean requireDeviceCredential() {
+        if (hasDeviceCredential()) return true;
+        lockMessage.setText("Richte zuerst eine Geräte-PIN in Android ein.");
+        return false;
+    }
+
+    private void openSettings(Intent intent) {
         try {
-            startActivity(new Intent(action));
+            startActivity(intent);
         } catch (ActivityNotFoundException | SecurityException error) {
-            lockMessage.setText("Öffne die Einstellungen deines Handys und suche nach Gesichtserkennung oder Fingerabdruck.");
+            if (!Settings.ACTION_SECURITY_SETTINGS.equals(intent.getAction())) {
+                openSettings(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+            } else {
+                lockMessage.setText("Suche in den Einstellungen deines Handys nach PIN, Gesichtserkennung oder Fingerabdruck.");
+            }
+        }
+    }
+
+    private void confirmCredential() {
+        if (prompting || !requireDeviceCredential()) return;
+        Intent confirmation = getSystemService(KeyguardManager.class)
+                .createConfirmDeviceCredentialIntent("Fuff ID entsperren", "Bestätige deine Android-Bildschirmsperre.");
+        if (confirmation == null) {
+            lockMessage.setText("Android konnte die Geräte-PIN-Abfrage nicht öffnen.");
+            return;
+        }
+        try {
+            prompting = true;
+            startActivityForResult(confirmation, CONFIRM_CREDENTIAL);
+        } catch (ActivityNotFoundException | SecurityException error) {
+            prompting = false;
+            lockMessage.setText("Android konnte die Geräte-PIN-Abfrage nicht öffnen.");
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != CONFIRM_CREDENTIAL) return;
+        prompting = false;
+        if (resultCode == RESULT_OK && hasDeviceCredential()) {
+            unlocked = true;
+            showAccount();
         }
     }
 
@@ -237,7 +301,7 @@ public final class AccountActivity extends Activity {
         return background;
     }
     private void confirmDevice(boolean change) {
-        if (prompting) return;
+        if (prompting || !requireDeviceCredential()) return;
         if (getSystemService(BiometricManager.class).canAuthenticate(FACTORS) != BiometricManager.BIOMETRIC_SUCCESS) {
             lockMessage.setText("Richte in den Android-Einstellungen eine Gerätesperre ein.");
             return;
@@ -269,7 +333,10 @@ public final class AccountActivity extends Activity {
         super.onResume();
         if (lockedSetting() && !unlocked) {
             showingLockSettings = false;
+            configuringBiometrics = false;
             cover();
+        } else if (configuringBiometrics) {
+            showBiometricSettings();
         } else if (!showingLockSettings) {
             showAccount();
         }
@@ -280,6 +347,7 @@ public final class AccountActivity extends Activity {
         if (lockedSetting()) {
             unlocked = false;
             showingLockSettings = false;
+            configuringBiometrics = false;
             // Android may open its own device-code screen while the prompt is active.
             // Keep the content covered until the authentication callback succeeds.
             cover();
@@ -292,6 +360,7 @@ public final class AccountActivity extends Activity {
     @Override public void onBackPressed() {
         if (showingLockSettings) {
             showingLockSettings = false;
+            configuringBiometrics = false;
             showAccount();
         } else if ((!lockedSetting() || unlocked) && web.canGoBack()) {
             web.goBack();
