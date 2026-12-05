@@ -1,0 +1,6 @@
+<div class="login-brand">
+  {% if app.apppolicy.icon %}
+  <img src="{% url 'app_logo' app.client_id %}" alt="" width="44" height="44">
+  {% endif %}
+  <strong>{{ app.name }}</strong>
+</div>

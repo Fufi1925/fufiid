@@ -208,3 +208,26 @@ class AccountTests(TestCase):
         TestParticipant.objects.create(email="Approved@example.test")
         self.assertEqual(self.client.post(reverse("account_signup"), fields).status_code, 302)
         self.assertTrue(get_user_model().objects.filter(username="participant").exists())
+
+    def test_branded_signup_and_optional_verified_email(self):
+        from types import SimpleNamespace
+        from allauth.account.models import EmailAddress
+        from .oauth import AccountValidator
+
+        policy = self.app.apppolicy
+        policy.scopes = "openid email"
+        policy.save()
+        EmailAddress.objects.create(user=self.user, email=self.user.email, primary=True, verified=True)
+        validator = AccountValidator()
+        self.assertNotIn("email", validator.get_additional_claims(SimpleNamespace(user=self.user, scopes=["openid"])))
+        self.assertEqual(validator.get_additional_claims(SimpleNamespace(user=self.user, scopes=["openid", "email"]))["email"], self.user.email)
+        result = self.client.get("/authorize/?" + urlencode({
+            "client_id": self.app.client_id, "redirect_uri": self.app.redirect_uris,
+            "response_type": "code", "scope": "openid email", "prompt": "create",
+            "nonce": "test-nonce", "code_challenge": "a" * 43, "code_challenge_method": "S256",
+        }))
+        self.assertTrue(result.url.startswith("/accounts/signup/?"))
+        with patch.dict(os.environ, {"ACCOUNTS_OPEN_SIGNUP": "1"}):
+            self.assertContains(self.client.get(result.url), "Konto für Test erstellen")
+        self.assertEqual(self.client.get(reverse("app_metadata", args=[self.app.client_id])).json(),
+                         {"name": "Test", "logo_url": None})

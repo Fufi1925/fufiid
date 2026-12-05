@@ -351,3 +351,6 @@ html[data-theme="light"] {
 [data-theme="light"] :is(.danger,.status-down,.errorlist) { color: #922b27; }
 [data-theme="light"] .danger:hover { color: white; }
 [data-theme="light"] :focus-visible { outline-color: #235fa2; }
+
+.login-brand { display: flex; align-items: center; gap: .75rem; margin-bottom: 1.15rem; overflow-wrap: anywhere; }
+.login-brand img { flex: 0 0 44px; object-fit: cover; border-radius: .65rem; }

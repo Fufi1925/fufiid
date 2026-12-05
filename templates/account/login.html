@@ -1,7 +1,8 @@
 {% extends "account/login.html" %}
 {% block head_title %}Anmelden · Fufi ID{% endblock %}
 {% block content %}
-<h1>Anmelden</h1>
+{% if app_brand %}{% include "account/app_brand.html" with app=app_brand %}{% endif %}
+<h1>{% if app_brand %}Bei {{ app_brand.name }} anmelden{% else %}Anmelden{% endif %}</h1>
 {% if not SOCIALACCOUNT_ONLY %}
 <form method="post" action="{% url 'account_login' %}">
   {% csrf_token %}

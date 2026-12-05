@@ -1,7 +1,8 @@
 {% extends "account/base_entrance.html" %}
 {% block head_title %}Konto erstellen · Fufi ID{% endblock %}
 {% block content %}
-<h1>Konto erstellen</h1>
+{% if app_brand %}{% include "account/app_brand.html" with app=app_brand %}{% endif %}
+<h1>{% if app_brand %}Konto für {{ app_brand.name }} erstellen{% else %}Konto erstellen{% endif %}</h1>
 {% if form.invite_only %}<p>Für den geschlossenen Test brauchst du eine freigegebene E-Mail-Adresse.</p>{% endif %}
 {% if not SOCIALACCOUNT_ONLY %}
 <form method="post" action="{% url 'account_signup' %}">

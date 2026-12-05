@@ -15,4 +15,15 @@
 <li><code>DELETE /api/v1/records/&lt;key&gt;/</code> markiert Einträge als gelöscht und erhöht ihre Version. Gleiche Versionsregel wie beim Speichern.</li>
 </ul>
 </section>
+<section class="panel detail-panel">
+  <h2>Fufi ID in deine App einbauen</h2>
+  <ol>
+    <li>Registriere deine App im Entwicklerbereich. Hinterlege ihren Anzeigenamen, ein Logo, die genauen HTTPS-Rücksprungadressen und die erlaubten Berechtigungen.</li>
+    <li>Nutze eine OpenID-Connect-Bibliothek wie <a href="https://appauth.io/">AppAuth für Android und iOS</a>. Gib ihr den Issuer <code>https://fufi.eu.pythonanywhere.com</code> und deine Client-ID. Öffne den Login im Systembrowser.</li>
+    <li>Sende <code>client_id</code>, <code>redirect_uri</code>, <code>response_type=code</code>, <code>scope</code>, <code>state</code>, <code>nonce</code> und die PKCE-Challenge mit <code>code_challenge_method=S256</code> an <code>/authorize/</code>. Verwende <code>prompt=create</code>, wenn der Button direkt zur Registrierung führen soll.</li>
+    <li>Tausche den Code am Token-Endpunkt mit demselben Redirect und dem PKCE-Verifier aus. Prüfe Signatur und Claims des ID-Tokens gemäß OIDC. Öffne den geschützten App-Bereich erst nach erfolgreicher Prüfung.</li>
+  </ol>
+  <p>Der Browser zeigt den hinterlegten App-Namen und das Logo automatisch. Für deinen eigenen Startbildschirm liefert <code>GET /api/v1/clients/&lt;client_id&gt;/</code> die Felder <code>name</code> und <code>logo_url</code>. Ohne Logo ist <code>logo_url</code> leer (<code>null</code>).</p>
+  <p>Kombiniere Berechtigungen im Parameter <code>scope</code>, zum Beispiel <code>openid profile email</code>. Nach Zustimmung liefert <code>email</code> die bestätigte primäre Adresse samt <code>email_verified</code>. Ohne diese Berechtigung erhält die App keine Adresse. Fufi ID verschickt seine Konto- und Sicherheits-E-Mails direkt.</p>
+</section>
 {% endblock %}

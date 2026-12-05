@@ -5,6 +5,7 @@
 {% if error %}
 <h1>App-Verbindung fehlgeschlagen</h1><p>{{ error.description }}</p>
 {% else %}
+{% include "account/app_brand.html" with app=application %}
 <h1>{{ application.name }} verbinden</h1>
 <p>Diese App bittet um folgende Berechtigungen.</p>
 <ul>{% for description in scopes_descriptions %}<li>{{ description }}</li>{% endfor %}</ul>

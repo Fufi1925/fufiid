@@ -38,6 +38,7 @@ TEMPLATES = [{
     "APP_DIRS": True,
     "OPTIONS": {"context_processors": [
         "django.template.context_processors.request",
+        "accounts.branding.branding",
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
     ]},
@@ -92,6 +93,8 @@ if not key_path or not Path(key_path).is_file():
 OAUTH2_PROVIDER_APPLICATION_MODEL = "oauth2_provider.Application"
 OAUTH2_PROVIDER = {
     "OIDC_ENABLED": True,
+    "OIDC_RP_INITIATED_REGISTRATION_ENABLED": True,
+    "OIDC_RP_INITIATED_REGISTRATION_URL": "account_signup",
     "OIDC_RSA_PRIVATE_KEY": Path(key_path).read_text(),
     "OIDC_ISS_ENDPOINT": ISSUER,
     "PKCE_REQUIRED": True,
@@ -111,7 +114,7 @@ OAUTH2_PROVIDER = {
     "REFRESH_TOKEN_REUSE_PROTECTION": True,
     "REFRESH_TOKEN_EXPIRE_SECONDS": 86400 * 7,
     "OAUTH2_VALIDATOR_CLASS": "accounts.oauth.AccountValidator",
-    "SCOPES": {"openid": "Anmelden", "profile": "Benutzername", "data": "App-Daten verwalten"},
+    "SCOPES": {"openid": "Anmelden", "profile": "Benutzername", "data": "App-Daten verwalten", "email": "Bestätigte E-Mail-Adresse lesen"},
     "DEFAULT_SCOPES": ["openid"],
 }
 REST_FRAMEWORK = {

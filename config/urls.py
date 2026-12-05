@@ -6,6 +6,7 @@ from oauth2_provider import views as oauth
 from oauth2_provider.urls import oidc_urlpatterns
 
 from accounts import views
+from accounts import branding
 from accounts.api import Records
 
 admin.site.login = staff_member_required(
@@ -36,6 +37,8 @@ urlpatterns = [
     path("devices/end-all/", views.end_all, name="end_all"),
     path("apps/<int:pk>/disconnect/", views.disconnect, name="disconnect"),
     path("delete/", views.delete_account, name="delete_account"),
+    path("api/v1/clients/<str:client_id>/", branding.metadata, name="app_metadata"),
+    path("api/v1/clients/<str:client_id>/logo/", branding.logo, name="app_logo"),
     path("fusch/callback/", views.fusch_callback, name="fusch_callback"),
     path("health/", views.health, name="health"),
     path("developer/integration/", admin.site.admin_view(TemplateView.as_view(template_name="integration.html"))),

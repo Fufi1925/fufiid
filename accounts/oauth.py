@@ -1,3 +1,4 @@
+from allauth.account.models import EmailAddress
 from oauth2_provider.oauth2_validators import OAuth2Validator
 
 from .models import AppPolicy
@@ -10,7 +11,17 @@ class AccountValidator(OAuth2Validator):
             client_id, scopes, client, request, *args, **kwargs
         )
 
+    def get_discovery_claims(self, request):
+        return ["sub", "preferred_username", "email", "email_verified"]
+
     def get_additional_claims(self, request):
-        if request is not None and "profile" in request.scopes:
-            return {"preferred_username": request.user.get_username()}
-        return {}
+        claims = {}
+        if request is None:
+            return claims
+        if "profile" in request.scopes:
+            claims["preferred_username"] = request.user.get_username()
+        if "email" in request.scopes:
+            verified = EmailAddress.objects.filter(user=request.user, primary=True, verified=True).first()
+            if verified:
+                claims.update(email=verified.email, email_verified=True)
+        return claims
