@@ -82,7 +82,8 @@ class ConfirmedAuthorization(AuthorizationView):
         now = time.time()
         PendingConsent.objects.filter(started__lt=now - 300).delete()
         pending = PendingConsent.objects.create(user=user, session=self.request.session.session_key,
-            fields=form.data.dict(), method=method, started=now)
+            fields={name: form.data[name] for name in form.fields if name in form.data},
+            method=method, started=now)
         # One outstanding ceremony per session, including across browser tabs.
         self.request.session["confirm_consent"] = str(pending.pk)
         return redirect(confirmation_url(pending))

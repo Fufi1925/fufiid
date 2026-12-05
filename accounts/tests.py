@@ -290,3 +290,39 @@ class AccountTests(TestCase):
         self.assertEqual(result.url, target)
         self.assertIn("code=", self.client.get(target).url)
         self.assertEqual(self.client.get(choices).status_code, 403)
+
+    def test_existing_mfa_is_encrypted_without_resetting_codes(self):
+        from io import StringIO
+
+        from allauth.mfa.models import Authenticator
+        from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
+        from allauth.mfa.totp.internal.auth import generate_totp_secret
+
+        secret = generate_totp_secret()
+        seed = RecoveryCodes.generate_seed()
+        totp = Authenticator.objects.create(user=self.user, type="totp", data={"secret": secret})
+        recovery = Authenticator.objects.create(
+            user=self.user, type="recovery_codes", data={"seed": seed, "used_mask": 1},
+        )
+        expected_codes = recovery.wrap().get_unused_codes()
+
+        call_command("protect_mfa", stdout=StringIO())
+        totp.refresh_from_db()
+        recovery.refresh_from_db()
+        self.assertTrue(totp.data["secret"].startswith("fernet:v1:"))
+        self.assertTrue(recovery.data["seed"].startswith("fernet:v1:"))
+        self.assertNotEqual(totp.data["secret"], secret)
+        self.assertEqual(recovery.wrap().get_unused_codes(), expected_codes)
+        self.assertEqual(recovery.data["used_mask"], 1)
+        encrypted = totp.data.copy()
+        call_command("protect_mfa", stdout=StringIO())
+        totp.refresh_from_db()
+        self.assertEqual(totp.data, encrypted)
+
+    def test_mfa_reauthentication_disallows_password_only(self):
+        from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
+
+        TOTP.activate(self.user, generate_totp_secret())
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("account_reauthenticate"), {"password": self.password})
+        self.assertEqual(urlsplit(response.url).path, reverse("mfa_reauthenticate"))

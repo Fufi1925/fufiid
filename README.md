@@ -85,6 +85,22 @@ Quellen [PythonAnywhere REST API](https://help.pythonanywhere.com/pages/API/) ·
 
 ### Backup, Wiederherstellung und Betrieb
 
+Authenticator- und Wiederherstellungsgeheimnisse werden mit Fernet verschlüsselt.
+`ACCOUNTS_MFA_KEY_FILE` verweist auf eine private Datei außerhalb der Datenbank.
+Das Bootstrap-Skript erzeugt sie beim ersten Deployment. Für lokale Datenbanken
+mit dauerhaft eingerichteter MFA sollte dieselbe Schlüsseldatei bei jedem Start
+verwendet werden. Ohne Datei nutzt der lokale Modus einen temporären Schlüssel.
+
+Aktiviere zuerst die neue Serverversion und führe danach `python manage.py protect_mfa`
+aus, damit ältere Serverprozesse keine verschlüsselten Werte lesen müssen. Der
+Befehl kann wiederholt werden und prüft beim Durchlauf vorhandene Chiffrate.
+Bewahre den MFA-Schlüssel getrennt von Datenbank und Backup-Schlüssel auf. Eine
+Wiederherstellung verschlüsselter MFA-Einträge benötigt zusätzlich diesen Schlüssel.
+Bei Schlüsselwechsel steht der neue Fernet-Schlüssel in der ersten Zeile der
+Schlüsseldatei, gefolgt von allen Schlüsseln, die für bestehende Daten gebraucht
+werden. Ältere Schlüssel erst entfernen, wenn ihre Daten und Sicherungen nicht
+mehr benötigt werden.
+
 Setze `ACCOUNTS_BACKUP_KEY` auf eine geschützte Datei mit einem Fernet-Schlüssel und lagere eine Kopie des Schlüssels getrennt. Das Bootstrap-Skript erzeugt diesen Schlüssel für das Hosting.
 
 ```bash

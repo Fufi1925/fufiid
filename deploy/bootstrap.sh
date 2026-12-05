@@ -32,6 +32,17 @@ py="$venv/bin/python"
 if [[ ! -s "$ACCOUNTS_BACKUP_KEY" ]]; then
     "$py" -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())' > "$ACCOUNTS_BACKUP_KEY"
 fi
+if [[ -z "${ACCOUNTS_MFA_KEY_FILE:-}" ]]; then
+    ACCOUNTS_MFA_KEY_FILE="$state/mfa.key"
+    if [[ ! -s "$ACCOUNTS_MFA_KEY_FILE" ]]; then
+        "$py" -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode("ascii"))' > "$ACCOUNTS_MFA_KEY_FILE.tmp"
+        mv "$ACCOUNTS_MFA_KEY_FILE.tmp" "$ACCOUNTS_MFA_KEY_FILE"
+    fi
+    cp "$state/settings.env" "$state/settings.env.mfa"
+    printf '\nexport ACCOUNTS_MFA_KEY_FILE=%q\n' "$ACCOUNTS_MFA_KEY_FILE" >> "$state/settings.env.mfa"
+    mv "$state/settings.env.mfa" "$state/settings.env"
+fi
+export ACCOUNTS_MFA_KEY_FILE
 if [[ -f "$ACCOUNTS_DATABASE" ]]; then
     "$py" deploy/backup.py backup "$ACCOUNTS_DATABASE" "$state/pre-$1-$(date +%s).enc"
 fi

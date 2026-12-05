@@ -81,6 +81,19 @@ DEFAULT_FROM_EMAIL = os.getenv("ACCOUNTS_FROM_EMAIL", "accounts@localhost")
 EMAIL_TIMEOUT = 10
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = origin.scheme
 ACCOUNT_EMAIL_NOTIFICATIONS = bool(EMAIL_HOST)
+mfa_key_path = os.getenv("ACCOUNTS_MFA_KEY_FILE")
+if mfa_key_path:
+    ACCOUNTS_MFA_KEYS = tuple(Path(mfa_key_path).read_text().split())
+elif DEBUG:
+    from cryptography.fernet import Fernet
+
+    ACCOUNTS_MFA_KEYS = (Fernet.generate_key().decode("ascii"),)
+else:
+    raise ImproperlyConfigured("ACCOUNTS_MFA_KEY_FILE is required in production")
+
+MFA_ADAPTER = "accounts.mfa_protection.ProtectedMFAAdapter"
+MFA_FORMS = {"activate_totp": "accounts.mfa_protection.ProtectedActivateTOTPForm"}
+MFA_REAUTHENTICATION_REQUIRED = True
 MFA_SUPPORTED_TYPES = ["webauthn", "totp", "recovery_codes"]
 MFA_PASSKEY_LOGIN_ENABLED = True
 MFA_ALLOW_UNVERIFIED_EMAIL = not bool(EMAIL_HOST)

@@ -13,6 +13,13 @@ class AccountAdapter(DefaultAccountAdapter):
     def is_open_for_signup(self, request):
         return os.getenv("ACCOUNTS_OPEN_SIGNUP") == "1"
 
+    def get_reauthentication_methods(self, user):
+        methods = super().get_reauthentication_methods(user)
+        mfa = [method for method in methods if method["id"].startswith("mfa_reauthenticate")]
+        # When a second factor is enrolled, require a registered factor for
+        # sensitive actions. A password alone cannot remove that protection.
+        return list(reversed(mfa)) or methods
+
     def render_mail(self, template_prefix, email, context, headers=None):
         notice = template_prefix in NOTICES
         content = NOTICES.get(template_prefix) or ACTIONS.get(template_prefix)
