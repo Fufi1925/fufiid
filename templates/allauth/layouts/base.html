@@ -8,6 +8,9 @@
   <link rel="icon" href="{% static 'vendor/fingerprint.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'vendor/pico.min.css' %}">
   <link rel="stylesheet" href="{% static 'fufid-ui.css' %}">
+  {% if 'FuffIDAndroid/1' in request.META.HTTP_USER_AGENT %}
+  <link rel="stylesheet" href="{% static 'fuff-android.css' %}">
+  {% endif %}
   {% block extra_head %}{% endblock %}
 </head>
 <body>

@@ -26,4 +26,7 @@
   <p>Der Browser zeigt den hinterlegten App-Namen und das Logo automatisch. Für deinen eigenen Startbildschirm liefert <code>GET /api/v1/clients/&lt;client_id&gt;/</code> die Felder <code>name</code> und <code>logo_url</code>. Ohne Logo ist <code>logo_url</code> leer (<code>null</code>).</p>
   <p>Kombiniere Berechtigungen im Parameter <code>scope</code>, zum Beispiel <code>openid profile email</code>. Nach Zustimmung liefert <code>email</code> die bestätigte primäre Adresse samt <code>email_verified</code>. Ohne diese Berechtigung erhält die App keine Adresse. Fufi ID verschickt seine Konto- und Sicherheits-E-Mails direkt.</p>
 </section>
+<section><h2>Android mit Fuff ID</h2>
+<p>Öffne die HTTPS-Autorisierungsadresse mit einem normalen ACTION_VIEW-Intent. Android kann den verifizierten Link in Fuff ID öffnen. Ohne installierte App übernimmt der Standardbrowser. Verwende weiterhin PKCE mit S256 und prüfe beim Rücksprung State, Nonce und Aussteller.</p>
+<p>Nach „Zulassen“ bestätigt die Person genau diese Anfrage mit ihrem eingerichteten Passkey oder Authentifizierungscode. Konten ohne diese Methoden bestätigen ihr Passwort.</p></section>
 {% endblock %}

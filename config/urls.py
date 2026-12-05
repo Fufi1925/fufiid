@@ -7,6 +7,7 @@ from oauth2_provider.urls import oidc_urlpatterns
 
 from accounts import views
 from accounts import branding
+from accounts import android, consent
 from accounts.api import Records
 
 admin.site.login = staff_member_required(
@@ -14,7 +15,7 @@ admin.site.login = staff_member_required(
 )
 
 oauth_patterns = [
-    path("authorize/", oauth.AuthorizationView.as_view(), name="authorize"),
+    path("authorize/", consent.ConfirmedAuthorization.as_view(), name="authorize"),
     path("token/", oauth.TokenView.as_view(), name="token"),
     path("revoke_token/", oauth.RevokeTokenView.as_view(), name="revoke-token"),
     *oidc_urlpatterns,
@@ -22,6 +23,8 @@ oauth_patterns = [
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path(".well-known/assetlinks.json", android.asset_links),
+    path("freigabe/<uuid:pk>/", consent.finish, name="finish_consent"),
     path("account/", views.dashboard, name="dashboard"),
     path("account/profil/", views.dashboard, {"section": "profil"}, name="account_profile"),
     path("account/sicherheit/", views.dashboard, {"section": "sicherheit"}, name="account_security"),

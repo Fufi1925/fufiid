@@ -1,20 +1,23 @@
 {% extends "allauth/layouts/base.html" %}
-{% block head_title %}App verbinden{% endblock %}
+{% block head_title %}Anmeldung freigeben · Fuff ID{% endblock %}
 {% block content %}
-<section>
-{% if error %}
-<h1>App-Verbindung fehlgeschlagen</h1><p>{{ error.description }}</p>
+<section class="consent-panel">
+{% if error %}<h1>App-Verbindung fehlgeschlagen</h1><p>{{ error.description }}</p>
 {% else %}
 {% include "account/app_brand.html" with app=application %}
-<h1>{{ application.name }} verbinden</h1>
-<p>Diese App bittet um folgende Berechtigungen.</p>
-<ul>{% for description in scopes_descriptions %}<li>{{ description }}</li>{% endfor %}</ul>
+<h1>Bei {{ application.name }} anmelden</h1>
+<p>Diese App bittet um Zugriff auf folgende Daten.</p>
+<ul class="scope-list">{% for description in scopes_descriptions %}<li>{{ description }}</li>{% endfor %}</ul>
 <form method="post">
 {% csrf_token %}{% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {{ form.errors }}
-<button type="submit" name="allow" value="1">Zugriff erlauben</button>
-<button type="submit">Ablehnen</button>
+{% if 'webauthn' in factors and 'totp' in factors %}
+<label>Freigabe bestätigen mit<select name="confirm_with"><option value="webauthn">Passkey</option><option value="totp">6-stelligem Authentifizierungscode</option></select></label>
+{% elif 'webauthn' in factors %}<p>Bestätige die Freigabe mit deinem Passkey.</p>
+{% elif 'totp' in factors %}<p>Bestätige die Freigabe mit deinem 6-stelligen Authentifizierungscode.</p>
+{% else %}<p>Bestätige die Freigabe mit deinem Kontopasswort.</p>{% endif %}
+<button type="submit" name="allow" value="1">Zulassen</button>
+<button type="submit" class="outline secondary">Abbrechen</button>
 </form>
-{% endif %}
-</section>
+{% endif %}</section>
 {% endblock %}

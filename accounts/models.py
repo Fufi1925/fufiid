@@ -58,3 +58,13 @@ class TestParticipant(models.Model):
 
     def __str__(self):
         return self.email
+
+
+class PendingConsent(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    session = models.CharField(max_length=40)
+    fields = models.JSONField()
+    started = models.FloatField(db_index=True)
+    method = models.CharField(max_length=16)
+    confirmed = models.BooleanField(default=False)

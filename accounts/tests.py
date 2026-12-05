@@ -176,6 +176,13 @@ class AccountTests(TestCase):
         fields = {key: value for key, value in consent.context["form"].initial.items() if value is not None}
         response = self.client.post("/authorize/", {**fields, "allow": "Authorize"})
         self.assertEqual(response.status_code, 302, response.content)
+        verify = response.url
+        finish = parse_qs(urlsplit(verify).query)["next"][0]
+        self.assertEqual(self.client.get(finish).status_code, 403)
+        proof = self.client.post(verify, {"password": self.password, "next": finish})
+        self.assertEqual(proof.url, finish)
+        response = self.client.get(finish)
+        self.assertEqual(self.client.get(finish).status_code, 403)
         result = parse_qs(urlsplit(response.url).query)
         self.assertIn("code", result, response.url)
         self.assertEqual(result["state"], ["teststate"])
@@ -231,3 +238,26 @@ class AccountTests(TestCase):
             self.assertContains(self.client.get(result.url), "Konto für Test erstellen")
         self.assertEqual(self.client.get(reverse("app_metadata", args=[self.app.client_id])).json(),
                          {"name": "Test", "logo_url": None})
+
+    def test_totp_consent_requires_new_code_for_chosen_request(self):
+        import time
+        from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret, hotp_value
+        from oauth2_provider.models import Grant
+
+        secret = generate_totp_secret()
+        TOTP.activate(self.user, secret)
+        self.client.force_login(self.user)
+        fields = {"client_id": self.app.client_id, "redirect_uri": self.app.redirect_uris,
+                  "response_type": "code", "scope": "openid profile", "state": "consent",
+                  "code_challenge": "A" * 43, "code_challenge_method": "S256", "allow": "1"}
+        self.assertEqual(self.client.post("/authorize/", {**fields, "confirm_with": "password"}).status_code, 403)
+        proof = self.client.post("/authorize/", fields).url
+        target = parse_qs(urlsplit(proof).query)["next"][0]
+        self.assertEqual(self.client.get(target).status_code, 403)
+        self.client.post(proof, {"code": "invalid", "next": target})
+        self.assertFalse(Grant.objects.exists())
+        code = f"{hotp_value(secret, int(time.time()) // 30):06d}"
+        result = self.client.post(proof, {"code": code, "next": target})
+        self.assertEqual(result.url, target)
+        self.assertIn("code=", self.client.get(target).url)
+        self.assertEqual(self.client.get(target).status_code, 403)

@@ -1,0 +1,38 @@
+import base64
+
+from allauth.mfa.adapter import get_adapter
+from django.conf import settings
+from fido2.rpid import verify_rp_id
+from fido2.server import Fido2Server
+
+from django.http import JsonResponse
+from django.views.decorators.http import require_safe
+
+
+CERTIFICATE = "DA:E9:48:F4:12:4C:74:AE:E3:0D:3E:90:4E:11:21:AC:73:29:97:EB:91:E3:A6:6B:D2:BC:3B:28:18:1F:57:84"
+NATIVE_ORIGIN = "android:apk-key-hash:" + base64.urlsafe_b64encode(
+    bytes.fromhex(CERTIFICATE.replace(":", ""))
+).decode().rstrip("=")
+
+
+def passkey_server():
+    rp = get_adapter().get_public_key_credential_rp_entity()
+
+    def trusted(origin):
+        return verify_rp_id(rp["id"], origin) or (
+            settings.ISSUER == "https://fufi.eu.pythonanywhere.com" and origin == NATIVE_ORIGIN
+        )
+
+    return Fido2Server(rp, verify_origin=trusted)
+
+
+@require_safe
+def asset_links(request):
+    return JsonResponse([{
+        "relation": ["delegate_permission/common.handle_all_urls",
+                     "delegate_permission/common.get_login_creds"],
+        "target": {
+            "namespace": "android_app", "package_name": "id.fuff.account",
+            "sha256_cert_fingerprints": [CERTIFICATE],
+        },
+    }], safe=False)
