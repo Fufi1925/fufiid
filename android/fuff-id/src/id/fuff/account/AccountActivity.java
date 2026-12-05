@@ -50,6 +50,10 @@ public final class AccountActivity extends Activity {
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                CookieManager.getInstance().flush();
+                updateLockLabel();
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest req) {
                 Uri uri = req.getUrl();
                 if (trusted(uri) && "/android/device-lock/".equals(uri.getPath())) {
@@ -74,6 +78,14 @@ public final class AccountActivity extends Activity {
         });
         shell.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
 
+    }
+    private void updateLockLabel() {
+        Uri uri = Uri.parse(web.getUrl() == null ? "" : web.getUrl());
+        if (trusted(uri) && "/account/einstellungen/".equals(uri.getPath())) {
+            String label = lockedSetting() ? "Aktiv · Gerätesperre beim Öffnen" : "Aus · App ohne Gerätesperre öffnen";
+            web.evaluateJavascript("document.querySelector('[data-lock-state]')?.replaceChildren("
+                    + org.json.JSONObject.quote(label) + ")", null);
+        }
     }
     private boolean trusted(Uri uri) {
         return uri != null && "https".equals(uri.getScheme()) && HOST.equals(uri.getEncodedAuthority());
@@ -110,6 +122,7 @@ public final class AccountActivity extends Activity {
                         if (change) getPreferences(MODE_PRIVATE).edit().putBoolean("lock", !lockedSetting()).apply();
                         unlocked = true;
                         showAccount();
+                        updateLockLabel();
                     }
                     @Override public void onAuthenticationError(int code, CharSequence message) {
                         prompting = false; toast(message.toString());
@@ -123,6 +136,7 @@ public final class AccountActivity extends Activity {
     }
     @Override protected void onStop() {
         super.onStop();
+        CookieManager.getInstance().flush();
         if (lockedSetting()) { unlocked = false; cover(); }
     }
     @Override protected void onDestroy() {

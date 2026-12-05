@@ -101,6 +101,12 @@ def dashboard(request, section="uebersicht"):
         context["events"] = SecurityEvent.objects.filter(user=user).order_by("-created")[:30]
     elif section == "einstellungen":
         context["mail_configured"] = bool(settings.EMAIL_HOST)
+        if "FuffIDAndroid/2" in request.headers.get("User-Agent", ""):
+            from allauth.mfa.models import Authenticator
+
+            methods = list(Authenticator.objects.filter(user=user).values_list("type", flat=True))
+            context["passkeys_count"] = methods.count("webauthn")
+            context["has_totp"] = "totp" in methods
     return render(request, "dashboard.html", context)
 
 

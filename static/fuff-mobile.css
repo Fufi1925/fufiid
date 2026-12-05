@@ -57,3 +57,22 @@ main .outline {min-height:48px;color:white;border:1px solid #979797;background:t
 .password-choice summary {display:flex;align-items:center;justify-content:center;border:1px solid #676767;border-radius:10px;padding:12px}
 .password-choice summary:after {display:none}
 .auth-switch {display:flex;justify-content:center;margin-top:30px}
+.signin {max-width:380px;margin:clamp(12px,6vh,60px) auto 0}
+.signin-symbol {display:grid;place-items:center;width:58px;height:58px;margin-bottom:24px;border-radius:17px;background:#1d1d20;border:1px solid #343438}
+.signin-symbol img {width:30px;height:30px}
+.signin .primary-action {width:100%;margin:26px 0 12px}
+.signin .password-choice {padding:0;border:1px solid #38383c;border-radius:12px;background:#141416;overflow:hidden}
+.signin .password-choice summary {border:0;margin:0;color:white;font-weight:600;min-height:48px}
+main.narrow .signin form:has(button) {padding:16px;border:0;border-top:1px solid #333;background:transparent;box-shadow:none;margin:0;border-radius:0}
+.signin label {font-weight:550;margin-bottom:6px}
+.signin input {width:100%;min-height:46px;color:white;background:#090909;border:1px solid #48484c;border-radius:9px}
+.signin .reset-link,.signup-action a,.account-details a {color:#eee;text-decoration:underline;text-underline-offset:4px}
+.signin .reset-link {display:inline-flex;align-items:center;min-height:44px;margin-bottom:10px;font-size:14px}
+.signup-action {text-align:center;margin:24px auto}.signup-action a {display:inline-flex;align-items:center;min-height:44px}
+.settings-id {margin-top:20px}
+main .account-body .group-title {font-size:15px;color:#c5c5c9;margin:24px 2px 9px;font-weight:600}
+.prefs .mrow {min-height:70px;padding:12px 14px;gap:12px}
+.prefs .mrow>.mi:first-child {box-sizing:content-box;padding:8px;width:19px;height:19px;border-radius:10px;background:#ddd;filter:invert(1)}
+main .prefs .mrow strong {font-size:16px}main .prefs .mrow small {font-size:14px}
+.account-details {margin-top:20px;padding:0 16px}.account-details summary {display:flex;align-items:center;justify-content:space-between;margin:0;font-weight:600}
+.account-details[open] {padding-bottom:18px}.account-details dt {font-size:14px;color:#bbb}.account-details dd {margin:4px 0 14px}

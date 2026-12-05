@@ -1,9 +1,18 @@
-<h1>Einstellungen</h1><p>Dein Konto und seine Sicherheit.</p>
-<div class="mcard rows">
-{% url 'mfa_list_webauthn' as passkeys %}{% include 'mobile/row.html' with href=passkeys icon='key-round' label='Passkeys' %}
-{% url 'mfa_index' as factors %}{% include 'mobile/row.html' with href=factors icon='smartphone' label='Authentifizierungscodes' %}
-{% include 'mobile/row.html' with href=security_url icon='shield-check' label='Sicherheit und Aktivitäten' %}
-{% include 'mobile/row.html' with href='/android/device-lock/' icon='lock-keyhole' label='App-Sperre' description='Mit der Gerätesperre schützen' %}
+{% load i18n %}
+<h1>Einstellungen</h1>
+<a class="mcard identity settings-id" href="{{ profile_url }}"><span class="portrait">{{ user.username|first|upper }}</span><span class="identity-text"><strong>{{ user.get_full_name|default:user.username }}</strong><small>{{ user.email }}</small></span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>
+<h2 class="group-title">Anmeldung &amp; Schutz</h2>
+<div class="mcard rows prefs">
+{% url 'mfa_list_webauthn' as passkeys %}
+{% if passkeys_count %}{% blocktranslate count count=passkeys_count asvar key_status %}1 Passkey eingerichtet{% plural %}{{ count }} Passkeys eingerichtet{% endblocktranslate %}{% else %}{% translate "Noch kein Passkey eingerichtet" as key_status %}{% endif %}
+{% include 'mobile/row.html' with href=passkeys icon='key-round' label='Passkeys' description=key_status %}
+{% if has_totp %}{% url 'mfa_deactivate_totp' as codes %}{% include 'mobile/row.html' with href=codes icon='smartphone' label='Authentifizierungscodes' description='Aktiv · Sechsstelliger Code' %}{% else %}{% url 'mfa_activate_totp' as codes %}{% include 'mobile/row.html' with href=codes icon='smartphone' label='Authentifizierungscodes' description='Noch nicht eingerichtet' %}{% endif %}
+<a class="mrow" href="/android/device-lock/">{% include 'mobile/icon.html' with name='lock-keyhole' %}<span><strong>App-Sperre</strong><small data-lock-state>Gerätesperre verwalten</small></span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>
 </div>
-<div class="mcard rows spaced">{% url 'account_logout' as signout %}{% include 'mobile/row.html' with href=signout icon='log-out' label='Abmelden' %}</div>
-<details class="extra"><summary>Weitere Kontodaten</summary><p>Konto-ID<br>{{ user.pk }}</p><a href="{% url 'delete_account' %}">Konto löschen</a></details>
+<h2 class="group-title">Konto &amp; Zugriff</h2>
+<div class="mcard rows prefs">
+{% include 'mobile/row.html' with href=devices_url icon='laptop' label='Angemeldete Geräte' description='Sitzungen ansehen oder beenden' %}
+{% include 'mobile/row.html' with href=security_url icon='shield-check' label='Kontosicherheit' description='Passwort und letzte Aktivitäten' %}
+{% url 'account_logout' as signout %}{% include 'mobile/row.html' with href=signout icon='log-out' label='Abmelden' description='Diese Sitzung beenden' %}
+</div>
+<details class="mcard account-details"><summary>Kontodetails</summary><dl><dt>Konto-ID</dt><dd>{{ user.pk }}</dd></dl><a href="{% url 'delete_account' %}">Konto löschen</a></details>
