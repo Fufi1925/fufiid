@@ -413,3 +413,11 @@ class AccountTests(TestCase):
         two_factor = self.client.get(reverse("two_factor_settings"), **headers)
         self.assertContains(two_factor, "Authenticator-App")
         self.assertContains(two_factor, "E-Mail-Code")
+
+    def test_android_download_is_an_apk_attachment(self):
+        response = self.client.get(reverse("android_download"))
+        self.addCleanup(response.close)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/vnd.android.package-archive")
+        self.assertEqual(response["Content-Disposition"], 'attachment; filename="Fuff-ID.apk"')
+        self.assertTrue(next(iter(response.streaming_content)).startswith(b"PK\x03\x04"))

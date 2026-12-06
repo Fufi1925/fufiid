@@ -5,7 +5,7 @@ from django.conf import settings
 from fido2.rpid import verify_rp_id
 from fido2.server import Fido2Server
 
-from django.http import JsonResponse
+from django.http import FileResponse, JsonResponse
 from django.views.decorators.http import require_safe
 
 
@@ -36,3 +36,10 @@ def asset_links(request):
             "sha256_cert_fingerprints": [CERTIFICATE],
         },
     }], safe=False)
+
+
+@require_safe
+def download(request):
+    apk = settings.BASE_DIR / "android" / "fuff-id" / "dist" / "Fuff-ID.apk"
+    return FileResponse(apk.open("rb"), as_attachment=True, filename="Fuff-ID.apk",
+                        content_type="application/vnd.android.package-archive")

@@ -46,7 +46,7 @@ class PythonAnywhere:
         tree = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", "-z", "HEAD"], cwd=ROOT)
         sources = []
         for name in tree.decode().split("\0"):
-            if name in {"requirements.txt", "manage.py"} or (
+            if name in {"requirements.txt", "manage.py", "android/fuff-id/dist/Fuff-ID.apk"} or (
                 name.startswith(("accounts/", "config/", "static/", "templates/", "deploy/"))
                 and Path(name).suffix in {".py", ".sh", ".html", ".js", ".css", ".svg", ".md", ".txt"}
                 and not any(part.startswith(".") for part in Path(name).parts)
