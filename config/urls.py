@@ -8,7 +8,7 @@ from oauth2_provider.urls import oidc_urlpatterns
 from accounts import views
 from accounts import branding
 from accounts import login_factors, mobile
-from accounts import android, consent
+from accounts import android, consent, recovery_codes
 from accounts.api import Records
 
 admin.site.login = staff_member_required(
@@ -61,6 +61,10 @@ urlpatterns = [
     path("developer/integration/", admin.site.admin_view(TemplateView.as_view(template_name="integration.html"))),
     path("developer/", admin.site.urls),
     path("accounts/email/", mobile.ProtectedEmailView.as_view(), name="account_email"),
+    path("accounts/2fa/recovery-codes/", recovery_codes.overview, name="mfa_view_recovery_codes"),
+    path("accounts/2fa/recovery-codes/generate/", recovery_codes.reset, name="mfa_generate_recovery_codes"),
+    path("accounts/2fa/recovery-codes/download/", recovery_codes.legacy_download, name="mfa_download_recovery_codes"),
+    path("accounts/2fa/recovery-codes/reveal/", recovery_codes.reveal, name="reveal_recovery_codes"),
     path("accounts/", include("allauth.urls")),
     path("", include((oauth_patterns, "oauth2_provider"))),
     path("api/v1/records/", Records.as_view(), name="records"),

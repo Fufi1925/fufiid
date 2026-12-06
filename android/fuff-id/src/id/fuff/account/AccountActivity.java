@@ -25,11 +25,18 @@ import android.widget.*;
 import androidx.webkit.WebSettingsCompat;
 import androidx.webkit.WebViewFeature;
 
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+
 public final class AccountActivity extends Activity {
     private static final String HOST = "fufi.eu.pythonanywhere.com";
     private static final String ROOT = "https://" + HOST;
     private static final int DEVICE_CODE = BiometricManager.Authenticators.DEVICE_CREDENTIAL;
     private static final int PICK_PROFILE_IMAGE = 1;
+    private static final int SAVE_RECOVERY_FILE = 2;
+    private static final String RECOVERY_PATH = "/accounts/2fa/recovery-codes/reveal/";
     private static final String FINGERPRINT_ENABLED = "fingerprint_enabled";
     private WebView web;
     private AppUpdates updates;
@@ -44,6 +51,7 @@ public final class AccountActivity extends Activity {
     private CancellationSignal fingerprintSignal;
     private boolean settingUpFingerprint;
     private ValueCallback<Uri[]> profileImagePicker;
+    private byte[] recoveryFile;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -66,6 +74,17 @@ public final class AccountActivity extends Activity {
         settings.setUserAgentString(settings.getUserAgentString() + " FuffIDAndroid/2 FuffIDUpdater/1");
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
             WebSettingsCompat.setWebAuthenticationSupport(settings, WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP);
+        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            androidx.webkit.WebViewCompat.addWebMessageListener(web, "FuffRecoveryFile",
+                    Collections.singleton(ROOT), (view, message, origin, mainFrame, reply) -> {
+                        Uri page = Uri.parse(view.getUrl() == null ? "" : view.getUrl());
+                        if (mainFrame && trusted(origin) && trusted(page) && RECOVERY_PATH.equals(page.getPath())
+                                && inForeground && (!lockedSetting() || unlocked)) {
+                            saveRecoveryFile(message.getData());
+                        }
+                    });
+            settings.setUserAgentString(settings.getUserAgentString() + " FuffIDRecoveryFile/1");
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebViewClient(new WebViewClient() {
@@ -131,12 +150,46 @@ public final class AccountActivity extends Activity {
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == SAVE_RECOVERY_FILE) {
+            byte[] contents = recoveryFile;
+            recoveryFile = null;
+            Uri file = resultCode == RESULT_OK && data != null ? data.getData() : null;
+            if (contents != null && file != null && "content".equals(file.getScheme())) {
+                try (OutputStream output = getContentResolver().openOutputStream(file, "wt")) {
+                    if (output == null) throw new IOException("Missing recovery file stream");
+                    output.write(contents);
+                    showNotice("Wiederherstellungscodes gespeichert.");
+                } catch (IOException | SecurityException error) {
+                    showNotice("Die Textdatei konnte nicht gespeichert werden.");
+                }
+            }
+            return;
+        }
         if (requestCode == PICK_PROFILE_IMAGE && profileImagePicker != null) {
             ValueCallback<Uri[]> picker = profileImagePicker;
             profileImagePicker = null;
             Uri image = resultCode == RESULT_OK && data != null ? data.getData() : null;
             picker.onReceiveValue(image != null && "content".equals(image.getScheme())
                     ? new Uri[] {image} : null);
+        }
+    }
+
+    private void saveRecoveryFile(String codes) {
+        if (recoveryFile != null || codes == null || codes.length() > 4096
+                || !codes.matches("[0-9A-Za-z-]{4,64}(\\n[0-9A-Za-z-]{4,64}){0,31}")) return;
+        recoveryFile = ("Fuff ID · Wiederherstellungscodes\n"
+                + "PRIVATE — NICHT TEILEN / DO NOT SHARE\n"
+                + "Jeder Code gilt einmal. Neue Codes ersetzen alle bisherigen.\n\n"
+                + codes + "\n").getBytes(StandardCharsets.UTF_8);
+        Intent picker = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TITLE, "Fuff-ID-Wiederherstellungscodes.txt");
+        try {
+            startActivityForResult(picker, SAVE_RECOVERY_FILE);
+        } catch (ActivityNotFoundException error) {
+            recoveryFile = null;
+            showNotice("Android konnte die Dateiauswahl nicht öffnen.");
         }
     }
 
@@ -620,7 +673,7 @@ public final class AccountActivity extends Activity {
     }
     private int dp(int value) { return Math.round(getResources().getDisplayMetrics().density * value); }
     private void showNotice(String message) {
-        if (inForeground && !isFinishing()) {
+        if (inForeground && !isFinishing() && (!lockedSetting() || unlocked)) {
             new CardDialog(this, "Fuff ID", message, "Schließen", null, null).show();
         }
     }

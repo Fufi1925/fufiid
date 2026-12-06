@@ -1,0 +1,20 @@
+{% extends "allauth/layouts/base.html" %}
+{% load static %}
+{% block head_title %}Wiederherstellungscodes · Fuff ID{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'security-settings.css' %}">{% endblock %}
+{% block content %}
+<div class="task-screen security-flow">
+  {% url 'mfa_view_recovery_codes' as back_url %}{% include 'mobile/back.html' %}
+  <section class="mcard security-card">
+    <h1>{% if configured %}Codes zurücksetzen{% else %}Codes erstellen{% endif %}</h1>
+    {% if can_generate %}
+      <p>{% if configured %}Wenn du neue Codes erstellst, werden alle bisherigen Codes ungültig.{% else %}Speichere die neuen Codes nach dem Erstellen an einem sicheren Ort.{% endif %}</p>
+      <form method="post">{% csrf_token %}<button type="submit">Neue Codes erstellen</button></form>
+      <a class="app-button app-button-secondary" href="{{ back_url }}">Abbrechen</a>
+    {% else %}
+      <p>Richte zuerst eine zusätzliche Anmeldemethode ein.</p>
+      <a class="primary-action" href="{% url 'two_factor_settings' %}">Anmeldemethoden öffnen</a>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

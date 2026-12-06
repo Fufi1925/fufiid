@@ -1,0 +1,22 @@
+{% extends "allauth/layouts/base.html" %}
+{% load static %}
+{% block head_title %}Codes sichern · Fuff ID{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'security-settings.css' %}">{% endblock %}
+{% block content %}
+<div class="task-screen security-flow" data-recovery-reveal>
+  <header class="check-heading">
+    <div class="signin-symbol">{% include 'mobile/icon.html' with name='key-round' %}</div>
+    <h1>Codes sichern</h1>
+    <p>Speichere die Datei jetzt. Teile deine Codes mit niemandem.</p>
+  </header>
+  <section class="mcard security-card">
+    <ol class="recovery-code-list" aria-label="Wiederherstellungscodes">
+      {% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}
+    </ol>
+    <button type="button" class="recovery-download" data-recovery-download>Textdatei herunterladen</button>
+    <p class="recovery-download-status" role="status" data-recovery-status></p>
+  </section>
+  <a class="app-button app-button-secondary" href="{% url 'mfa_view_recovery_codes' %}">Fertig</a>
+</div>
+<script defer src="{% static 'recovery-download.js' %}"></script>
+{% endblock %}

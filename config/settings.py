@@ -94,6 +94,7 @@ else:
 MFA_ADAPTER = "accounts.mfa_protection.ProtectedMFAAdapter"
 MFA_FORMS = {"activate_totp": "accounts.mfa_protection.ProtectedActivateTOTPForm"}
 MFA_REAUTHENTICATION_REQUIRED = True
+MFA_RECOVERY_CODES_SHOW_ONCE = True
 MFA_SUPPORTED_TYPES = ["webauthn", "totp", "recovery_codes"]
 MFA_PASSKEY_LOGIN_ENABLED = True
 MFA_ALLOW_UNVERIFIED_EMAIL = not bool(EMAIL_HOST)

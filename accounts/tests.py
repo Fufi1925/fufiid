@@ -568,3 +568,30 @@ class AccountTests(TestCase):
         self.client.post(email_page, {"email": new_email, "action_primary": "1"}, **headers)
         candidate.refresh_from_db()
         self.assertTrue(candidate.primary)
+
+    def test_backup_pack_is_revealed_once_and_can_be_reset_with_email_factor(self):
+        from allauth.mfa.models import Authenticator
+        from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
+
+        from .models import EmailSecondFactor
+
+        EmailSecondFactor.objects.create(user=self.user, address=self.user.email)
+        previous_codes = RecoveryCodes.activate(self.user).get_unused_codes()
+        self.client.force_login(self.user)
+        overview = reverse("mfa_view_recovery_codes")
+        reveal = reverse("reveal_recovery_codes")
+        reset = reverse("mfa_generate_recovery_codes")
+        self.assertNotContains(self.client.get(overview), previous_codes[0])
+        self.assertEqual(urlsplit(self.client.post(reveal).url).path, reverse("account_reauthenticate"))
+        self.client.post(reverse("account_reauthenticate"), {"password": self.password, "next": reveal})
+        response = self.client.get(reveal)
+        self.assertContains(response, previous_codes[0])
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertRedirects(self.client.get(reveal), overview)
+        self.assertRedirects(self.client.post(reveal), overview)
+        self.assertRedirects(self.client.get(reverse("mfa_download_recovery_codes")), overview)
+        self.assertRedirects(self.client.post(reset), overview)
+        fresh = Authenticator.objects.get(user=self.user, type="recovery_codes").wrap()
+        self.assertFalse(fresh.did_view)
+        self.assertNotEqual(fresh.get_unused_codes(), previous_codes)
+        self.assertFalse(fresh.validate_code(previous_codes[0]))

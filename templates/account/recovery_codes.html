@@ -1,0 +1,39 @@
+{% extends "allauth/layouts/base.html" %}
+{% load static %}
+{% block head_title %}Wiederherstellungscodes · Fuff ID{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'security-settings.css' %}">{% endblock %}
+{% block content %}
+<div class="task-screen check-screen security-flow">
+  {% url 'two_factor_settings' as back_url %}{% include 'mobile/back.html' %}
+  <header class="check-heading">
+    <div class="signin-symbol">{% include 'mobile/icon.html' with name='key-round' %}</div>
+    <h1>Wiederherstellungscodes</h1>
+    <p>Mit einem Notfallcode kannst du die Anmeldung bestätigen, wenn dein zweiter Faktor fehlt.</p>
+  </header>
+  <section class="mcard security-card">
+    {% if unseen %}
+      <h2>Deine Codes sind bereit</h2>
+      <p>Du siehst die Codes einmal. Speichere die Textdatei, bevor du die Seite verlässt.</p>
+      {% if 'FuffIDAndroid/2' not in request.META.HTTP_USER_AGENT or 'FuffIDRecoveryFile/1' in request.META.HTTP_USER_AGENT %}
+        <form method="post" action="{% url 'reveal_recovery_codes' %}">
+          {% csrf_token %}<button type="submit">Codes einmal anzeigen</button>
+        </form>
+      {% else %}
+        <p>Aktualisiere die App für den Textdownload oder öffne diese Seite im Browser.</p>
+        <a class="app-button app-button-secondary" href="/android/check-update/">App-Update prüfen</a>
+      {% endif %}
+    {% elif configured %}
+      <h2>{{ remaining }} Codes verfügbar</h2>
+      <p>Verwende deine gespeicherte Datei. Falls sie fehlt, setze die Codes zurück.</p>
+      {% if can_generate %}<a class="app-button app-button-secondary" href="{% url 'mfa_generate_recovery_codes' %}">Codes zurücksetzen</a>{% endif %}
+    {% elif can_generate %}
+      <h2>Keine Codes eingerichtet</h2>
+      <a class="primary-action" href="{% url 'mfa_generate_recovery_codes' %}">Codes erstellen</a>
+    {% else %}
+      <h2>Zwei-Faktor-Anmeldung einrichten</h2>
+      <p>Aktiviere einen zweiten Faktor, um Wiederherstellungscodes zu erhalten.</p>
+      <a class="primary-action" href="{% url 'two_factor_settings' %}">Anmeldemethoden öffnen</a>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

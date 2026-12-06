@@ -144,7 +144,6 @@ def dashboard(request, section="uebersicht"):
             methods = authentication_methods(user)
             context["passkeys_count"] = methods.count("webauthn")
             context["has_totp"] = "totp" in methods
-            context["has_recovery_codes"] = "recovery_codes" in methods
             context["connection_count"] = len(connected_apps(user))
             context["last_login"] = user.last_login
     return render(request, "dashboard.html", context)

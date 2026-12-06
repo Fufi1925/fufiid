@@ -35,7 +35,7 @@
     <h2>Konto und Geräte</h2>
     <div class="mcard rows prefs">
       {% if recovery %}{% url 'mfa_view_recovery_codes' as recovery_url %}{% include 'mobile/row.html' with href=recovery_url icon='lock-keyhole' label='Wiederherstellung' description='Codes eingerichtet' %}
-      {% else %}{% include 'mobile/row.html' with href=factor_url icon='lock-keyhole' label='Wiederherstellung' description='Keine Codes eingerichtet' %}{% endif %}
+      {% else %}{% url 'mfa_view_recovery_codes' as recovery_url %}{% include 'mobile/row.html' with href=recovery_url icon='lock-keyhole' label='Wiederherstellung' description='Keine Codes eingerichtet' %}{% endif %}
       {% url 'account_devices' as devices_url %}
       {% if devices == 1 %}{% include 'mobile/row.html' with href=devices_url icon='laptop' label='Geräte' description='1 aktive Sitzung' %}
       {% else %}{% include 'mobile/row.html' with href=devices_url icon='laptop' label='Geräte' description=devices|stringformat:'d'|add:' aktive Sitzungen' %}{% endif %}

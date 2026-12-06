@@ -21,10 +21,21 @@ class AccountAdapter(DefaultAccountAdapter):
 
     def get_reauthentication_methods(self, user):
         methods = super().get_reauthentication_methods(user)
-        mfa = [method for method in methods if method["id"].startswith("mfa_reauthenticate")]
-        # When a second factor is enrolled, require a registered factor for
-        # sensitive actions. A password alone cannot remove that protection.
-        return list(reversed(mfa)) or methods
+        from allauth.mfa.models import Authenticator
+
+        # Backup codes are not the only way back into recovery management
+        # when the account uses email as its second login factor.
+        has_totp = any(method["id"] == "mfa_reauthenticate" for method in methods) and (
+            Authenticator.objects.filter(user=user, type=Authenticator.Type.TOTP).exists()
+        )
+        mfa = [
+            method for method in methods
+            if method["id"] == "mfa_reauthenticate:webauthn"
+            or (method["id"] == "mfa_reauthenticate" and has_totp)
+        ]
+        # Prefer enrolled authenticators for sensitive actions.
+        alternatives = [method for method in methods if method["id"] != "mfa_reauthenticate"]
+        return list(reversed(mfa)) or alternatives or methods
 
     def render_mail(self, template_prefix, email, context, headers=None):
         notice = template_prefix in NOTICES

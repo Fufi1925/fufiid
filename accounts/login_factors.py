@@ -129,8 +129,12 @@ def verify(request):
             error = "Zu viele Versuche. Versuche es später erneut."
         else:
             credential = Authenticator.objects.filter(user=user, type=method).first()
-            valid = (verify_email(request, user, code) if method == "email"
-                     else credential is not None and credential.wrap().validate_code(code))
+            try:
+                valid = (verify_email(request, user, code) if method == "email"
+                         else credential is not None and credential.wrap().validate_code(code))
+            except Authenticator.DoesNotExist:
+                # The code set may have been reset between lookup and verification.
+                valid = False
             if valid:
                 if credential:
                     credential.record_usage()

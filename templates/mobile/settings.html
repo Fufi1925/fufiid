@@ -32,10 +32,8 @@
 {% if email_verified %}{% include 'mobile/row.html' with href=email_url icon='mail' label='E-Mail-Adressen' description='Deine aktuelle Adresse ist bestätigt' %}{% else %}{% include 'mobile/row.html' with href=email_url icon='mail' label='E-Mail-Adressen' description='Adressen verwalten und bestätigen' %}{% endif %}
 {% url 'account_change_password' as password_url %}
 {% include 'mobile/row.html' with href=password_url icon='lock-keyhole' label='Passwort ändern' description='Ein neues Passwort festlegen' %}
-{% if has_recovery_codes %}
-  {% url 'mfa_view_recovery_codes' as recovery_url %}
-  {% include 'mobile/row.html' with href=recovery_url icon='key-round' label='Wiederherstellungscodes' description='Zugang ohne dein übliches Gerät' %}
-{% endif %}
+{% url 'mfa_view_recovery_codes' as recovery_url %}
+{% include 'mobile/row.html' with href=recovery_url icon='key-round' label='Wiederherstellungscodes' description='Notfallcodes verwalten' %}
 {% url 'delete_account' as deletion_url %}
 {% include 'mobile/row.html' with href=deletion_url icon='user-round' label='Konto löschen' description='Kontolöschung prüfen' %}
 {% url 'account_logout' as signout %}{% include 'mobile/row.html' with href=signout icon='log-out' label='Abmelden' description='Diese Sitzung beenden' %}
