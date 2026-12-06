@@ -158,9 +158,10 @@ Sende den Token-Austausch als `application/x-www-form-urlencoded`. Für einen ö
 | `openid` | Pflicht für OIDC. Stabile Konto-ID im Claim `sub` |
 | `profile` | `preferred_username` |
 | `email` | `email` und `email_verified`, falls eine bestätigte Hauptadresse vorliegt |
+| `picture` | Optionaler Zugriff auf das Profilbild über `GET /api/v1/profile-picture/` mit Bearer-Access-Token |
 | `data` | Optionaler Zugriff auf die Daten-API der registrierten App, siehe [README](../README.md#eigene-apps-integrieren) |
 
-Das Profilbild des Fuff-ID-Nutzers wird aktuell nicht als OIDC-Claim freigegeben. Das abrufbare App-Logo gehört zur Partner-App. Die Freigabe kann unter **Verbundene Apps** widerrufen werden. Beim Abmelden beendet dein Backend zusätzlich die eigene Sitzung und die App löscht ihr gespeichertes Sitzungsmerkmal.
+Das Profilbild wird nach ausdrücklicher Freigabe des Scopes `picture` über `GET /api/v1/profile-picture/` als JPEG bereitgestellt. Sende den gültigen Access-Token im Authorization-Header. HTTP 404 bedeutet, dass kein Bild hinterlegt ist. Ohne Berechtigung oder nach Widerruf schlägt die Anfrage fehl. Das abrufbare App-Logo gehört zur Partner-App. Die Freigabe kann unter **Verbundene Apps** widerrufen werden. Beim Abmelden beendet dein Backend zusätzlich die eigene Sitzung und die App löscht ihr gespeichertes Sitzungsmerkmal.
 
 ## 6. Welche Schlüssel wohin gehören
 

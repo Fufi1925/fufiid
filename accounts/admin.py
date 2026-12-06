@@ -34,7 +34,7 @@ class PolicyForm(forms.ModelForm):
     def clean_scopes(self):
         scopes = self.cleaned_data["scopes"].split()
         if "openid" not in scopes or not set(scopes) <= settings.OAUTH2_PROVIDER["SCOPES"].keys():
-            raise ValidationError("Erlaubt sind openid (Pflicht), profile, email und data.")
+            raise ValidationError("Erlaubt sind openid (Pflicht), profile, picture, email und data.")
         return " ".join(dict.fromkeys(scopes))
 
 

@@ -9,7 +9,7 @@ from accounts import views
 from accounts import branding
 from accounts import login_factors, mobile
 from accounts import android, consent, recovery_codes
-from accounts.api import Records
+from accounts.api import ProfilePicture, Records
 
 admin.site.login = staff_member_required(
     RedirectView.as_view(url="/developer/"), login_url="account_login",
@@ -67,6 +67,7 @@ urlpatterns = [
     path("accounts/2fa/recovery-codes/reveal/", recovery_codes.reveal, name="reveal_recovery_codes"),
     path("accounts/", include("allauth.urls")),
     path("", include((oauth_patterns, "oauth2_provider"))),
+    path("api/v1/profile-picture/", ProfilePicture.as_view(), name="api_profile_picture"),
     path("api/v1/records/", Records.as_view(), name="records"),
     path("api/v1/records/<slug:key>/", Records.as_view(), name="record"),
 ]

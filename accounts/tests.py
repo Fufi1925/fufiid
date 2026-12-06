@@ -595,3 +595,21 @@ class AccountTests(TestCase):
         self.assertFalse(fresh.did_view)
         self.assertNotEqual(fresh.get_unused_codes(), previous_codes)
         self.assertFalse(fresh.validate_code(previous_codes[0]))
+
+    def test_profile_picture_requires_explicit_scope_and_client_policy(self):
+        self.user.avatar = b"example-image"
+        self.user.save(update_fields=["avatar"])
+        endpoint = reverse("api_profile_picture")
+        self.assertIn(self.client.get(endpoint).status_code, (401, 403))
+        self.assertEqual(self.client.get(endpoint, **self.issue(self.user, self.app, "profile")).status_code, 403)
+        AppPolicy.objects.filter(application=self.app).update(scopes="openid profile picture")
+        token = self.issue(self.user, self.app, "picture")
+        response = self.client.get(endpoint, **token)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b"example-image")
+        AppPolicy.objects.filter(application=self.app).update(scopes="openid profile")
+        self.assertEqual(self.client.get(endpoint, **token).status_code, 403)
+        self.user.avatar = b""
+        self.user.save(update_fields=["avatar"])
+        AppPolicy.objects.filter(application=self.app).update(scopes="openid picture")
+        self.assertEqual(self.client.get(endpoint, **token).status_code, 404)

@@ -131,7 +131,7 @@ OAUTH2_PROVIDER = {
     "REFRESH_TOKEN_REUSE_PROTECTION": True,
     "REFRESH_TOKEN_EXPIRE_SECONDS": 86400 * 7,
     "OAUTH2_VALIDATOR_CLASS": "accounts.oauth.AccountValidator",
-    "SCOPES": {"openid": "Anmelden", "profile": "Benutzername", "data": "App-Daten verwalten", "email": "Bestätigte E-Mail-Adresse lesen"},
+    "SCOPES": {"openid": "Anmelden", "profile": "Benutzername", "picture": "Profilbild lesen", "data": "App-Daten verwalten", "email": "Bestätigte E-Mail-Adresse lesen"},
     "DEFAULT_SCOPES": ["openid"],
 }
 REST_FRAMEWORK = {

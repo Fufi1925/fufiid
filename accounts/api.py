@@ -1,6 +1,7 @@
 import json
 
 from django.db import transaction
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from oauth2_provider.contrib.rest_framework import TokenHasScope
 from rest_framework import status
@@ -66,3 +67,22 @@ class Records(APIView):
         record.version += 1
         record.save()
         return Response(self.serialize(record))
+
+
+class ProfilePicture(APIView):
+    permission_classes = [TokenHasScope]
+    required_scopes = ["picture"]
+
+    def get(self, request):
+        if not request.auth.application_id or not AppPolicy.objects.filter(
+                application_id=request.auth.application_id, scopes__isnull=False).exists():
+            self.permission_denied(request)
+        policy = AppPolicy.objects.get(application_id=request.auth.application_id)
+        if "picture" not in policy.scopes.split():
+            self.permission_denied(request)
+        if not request.user.avatar:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        response = HttpResponse(bytes(request.user.avatar), content_type="image/jpeg")
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response

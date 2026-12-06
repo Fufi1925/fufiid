@@ -8,6 +8,7 @@ from .models import AppRecord
 SCOPE_LABELS = {
     "openid": "Mit Fuff ID anmelden",
     "profile": "Benutzernamen lesen",
+    "picture": "Profilbild lesen",
     "email": "Bestätigte E-Mail-Adresse lesen",
     "data": "Daten dieser App verwalten",
 }
