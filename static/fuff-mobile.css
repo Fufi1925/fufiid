@@ -188,3 +188,17 @@ main .email-management :is(button[name^="action_"],.primary-action),.delete-card
 .check-heading .signin-symbol {margin:0 auto 12px}
 .check-screen .mrow {text-decoration:none;min-height:64px}
 .check-screen .check-empty {padding:16px;margin:0}
+
+main .account-body .profile-details {padding:0;margin:24px 0 0;background:none;border:0;box-shadow:none}
+main .account-body .profile-details .group-title {margin:0 0 8px}
+.profile-detail-list>div {padding:12px 16px}
+.profile-detail-list dd {min-height:24px;align-items:center}
+main .profile-details button {width:auto;min-height:48px;padding:8px 12px}
+.profile-id-card {margin-top:12px;padding:16px}
+.profile-id-heading {display:flex;align-items:flex-start;gap:12px}
+.profile-id-heading>.mi {width:20px;height:20px;margin-top:2px}
+.profile-id-heading h3 {margin:0 0 4px;font-size:16px;color:#fafafa}
+.profile-id-heading p {margin:0;font-size:14px}
+.profile-id-value {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-top:12px}
+.profile-id-value code {min-width:0;padding:8px;border-radius:8px;background:#252525;color:#eee;overflow-wrap:anywhere}
+.profile-details [data-copy-status]:not(:empty) {margin:8px 0 0}

@@ -1,29 +1,39 @@
 {% extends "allauth/layouts/base.html" %}
 {% load static %}
 {% block head_title %}Kontoaktivität · Fuff ID{% endblock %}
-{% block extra_head %}{% if 'FuffIDAndroid/2' not in request.META.HTTP_USER_AGENT %}<link rel="stylesheet" href="{% static 'account-panels.css' %}">{% endif %}{% endblock %}
+{% block extra_head %}{% if 'FuffIDAndroid/2' not in request.META.HTTP_USER_AGENT %}<link rel="stylesheet" href="{% static 'account-panels.css' %}?v=activity-chips">{% endif %}{% endblock %}
 {% block content %}
-<div class="task-screen account-panels">
+<div class="task-screen account-panels activity-screen">
   {% url 'account_settings' as back_url %}{% include 'mobile/back.html' %}
   <h1>Kontoaktivität</h1>
   <p>Anmeldungen, Abmeldungen und Änderungen an deinem Konto.</p>
-  <nav class="activity-filters" aria-label="Aktivitäten filtern">
-    {% for value, label in activity_categories %}
-    <a href="?filter={{ value }}&amp;q={{ query|urlencode }}&amp;period={{ period }}" {% if category == value %}aria-current="page"{% endif %}>{{ label }}</a>
-    {% endfor %}
-  </nav>
-  <form class="mcard filter-form" method="get" data-pending="Aktivitäten werden gefiltert …">
-    <input type="hidden" name="filter" value="{{ category }}">
-    <label for="activity-query">Aktivitäten durchsuchen</label>
-    <input type="search" name="q" id="activity-query" maxlength="100" value="{{ query }}" placeholder="Ereignis oder Gerät" enterkeyhint="search">
-    <label for="activity-period">Zeitraum</label>
-    <select name="period" id="activity-period">
-      <option value="">Gesamter Zeitraum</option>
-      {% for days in activity_periods %}<option value="{{ days }}"{% if period == days %} selected{% endif %}>Letzte {{ days }} Tage</option>{% endfor %}
-    </select>
-    <button type="submit">Aktivitäten filtern</button>
-    {% if category or query or period %}<a class="quiet-action" href="{% url 'account_activity' %}">Filter zurücksetzen</a>{% endif %}
-  </form>
+  <section class="activity-controls" aria-labelledby="activity-filter-title">
+    <h2 id="activity-filter-title">Ereignistyp</h2>
+    <nav class="activity-chips" aria-labelledby="activity-filter-title">
+      {% for value, label in activity_categories %}
+      <a class="activity-chip" href="?filter={{ value }}&amp;q={{ query|urlencode }}&amp;period={{ period }}"{% if category == value %} aria-current="true"{% endif %}>
+        {% if category == value %}{% include 'mobile/icon.html' with name='check' %}{% endif %}{{ label }}
+      </a>
+      {% endfor %}
+    </nav>
+    <details class="mcard activity-search"{% if query or period %} open{% endif %}>
+      <summary>Suche und Zeitraum</summary>
+      <form method="get" data-pending="Aktivitäten werden gefiltert …">
+        <input type="hidden" name="filter" value="{{ category }}">
+        <label for="activity-query">Aktivitäten durchsuchen</label>
+        <input type="search" name="q" id="activity-query" maxlength="100" value="{{ query }}" placeholder="Ereignis oder Gerät" enterkeyhint="search">
+        <label for="activity-period">Zeitraum</label>
+        <select name="period" id="activity-period">
+          <option value="">Gesamter Zeitraum</option>
+          {% for days in activity_periods %}<option value="{{ days }}"{% if period == days %} selected{% endif %}>Letzte {{ days }} Tage</option>{% endfor %}
+        </select>
+        <div class="activity-search-actions">
+          <button type="submit">Anwenden</button>
+          {% if category or query or period %}<a class="app-button app-button-secondary" href="{% url 'account_activity' %}">Zurücksetzen</a>{% endif %}
+        </div>
+      </form>
+    </details>
+  </section>
   {% regroup events by created|date:"j. F Y" as days %}
   {% for day in days %}
     <h2 class="group-title">{{ day.grouper }}</h2>
@@ -38,7 +48,13 @@
     {% endfor %}
     </ul>
   {% empty %}
-    <p class="activity-empty">Für diesen Filter sind keine Aktivitäten vorhanden.</p>
+    <div class="activity-empty">
+      {% include 'mobile/icon.html' with name='bell' %}
+      <strong>Keine Aktivitäten gefunden</strong>
+      {% if category or query or period %}<p>Wähle einen anderen Ereignistyp oder setze die Filter zurück.</p>
+      <a class="activity-chip" href="{% url 'account_activity' %}">Alle Aktivitäten</a>
+      {% else %}<p>Neue Anmeldungen und Kontoänderungen erscheinen hier.</p>{% endif %}
+    </div>
   {% endfor %}
   {% if events.paginator.num_pages > 1 %}
     <nav class="activity-filters" aria-label="Weitere Aktivitäten">

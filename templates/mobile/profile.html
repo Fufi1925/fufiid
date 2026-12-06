@@ -21,11 +21,22 @@
     </details>
   {% endif %}
 {% endif %}
-<h2 class="group-title">Kontodaten</h2>
-<dl class="mcard profile-facts">
-  <div><dt>Mitglied seit</dt><dd>{{ user.date_joined|date:"j. F Y" }}</dd></div>
-  <div><dt>Benutzername</dt><dd><span>{{ display_username }}</span>{% if display_username == user.username %}<button type="button" class="outline" data-copy="{{ display_username }}" aria-label="Benutzernamen kopieren">Kopieren</button>{% endif %}</dd></div>
-  <div><dt>Konto-ID</dt><dd><span>{{ user.pk }}</span><button type="button" class="outline" data-copy="{{ user.pk }}" aria-label="Konto-ID kopieren">Kopieren</button></dd></div>
-</dl>
-<p data-copy-status role="status"></p>
+<section class="profile-details" aria-labelledby="profile-details-title">
+  <h2 id="profile-details-title" class="group-title">Kontodaten</h2>
+  <dl class="mcard profile-facts profile-detail-list">
+    <div><dt>Benutzername</dt><dd><span>{{ display_username }}</span>{% if display_username == user.username %}<button type="button" class="outline" data-copy="{{ display_username }}" aria-label="Kopieren: Benutzername">Kopieren</button>{% endif %}</dd></div>
+    <div><dt>Mitglied seit</dt><dd><time datetime="{{ user.date_joined|date:'Y-m-d' }}">{{ user.date_joined|date:"j. F Y" }}</time></dd></div>
+  </dl>
+  <div class="mcard profile-id-card">
+    <div class="profile-id-heading">
+      {% include 'mobile/icon.html' with name='key-round' %}
+      <div><h3>Konto-ID</h3><p>Eindeutige Kennung deines Kontos.</p></div>
+    </div>
+    <div class="profile-id-value">
+      <code>{{ user.pk }}</code>
+      <button type="button" class="outline" data-copy="{{ user.pk }}" aria-label="Kopieren: Konto-ID">ID kopieren</button>
+    </div>
+  </div>
+  <p data-copy-status role="status"></p>
+</section>
 <script defer src="{% static 'fuff-mobile.js' %}"></script>

@@ -29,3 +29,28 @@
 .filter-form .filter-check {display:flex;gap:8px;align-items:center;margin-bottom:12px}
 .filter-form .filter-check input {flex:none;margin:0}
 main.narrow .task-screen .filter-form:has(button) {padding:14px;border:1px solid #363636;border-radius:14px;margin:16px 0}
+
+.activity-controls {margin-block:24px}
+.activity-controls h2 {margin:0 0 8px;font-size:15px}
+.activity-chips {display:flex;flex-wrap:wrap;gap:4px 8px}
+.activity-screen .activity-chip {
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    min-width:48px;min-height:48px;padding:8px 12px;border:1px solid #515151;
+    border-radius:12px;background:#171717;color:#eee;font-size:14px;
+    font-weight:600;line-height:1.35;text-decoration:none;
+}
+.activity-screen .activity-chip:is(:hover,:active) {background:#292929}
+.activity-screen .activity-chip[aria-current] {background:#eee;color:#171717;border-color:#eee}
+.activity-chip[aria-current] .mi {width:16px;height:16px;filter:brightness(0)}
+.activity-search {margin-top:16px;border:1px solid #353535;border-radius:12px;background:#171717;padding:0 16px}
+.activity-search summary {display:flex;align-items:center;justify-content:space-between;min-height:48px;margin:0;color:#eee}
+main.narrow .activity-search form:has(button) {padding:12px 0 16px;margin:0;border:0;border-top:1px solid #343434;background:none}
+.activity-search :is(input[type=search],select) {min-height:48px}
+.activity-search-actions {display:flex;flex-wrap:wrap;gap:8px}
+main .activity-search-actions :is(button,a) {width:auto;min-height:48px;margin:0}
+.activity-screen .activity-empty {padding:16px;background:#171717}
+.activity-empty .mi {margin-bottom:8px}
+.activity-empty strong {display:block}
+.activity-empty p {margin:4px 0}
+.activity-empty .activity-chip {margin-top:12px}
+.activity-screen .activity-list li {min-height:64px;overflow-wrap:anywhere}
