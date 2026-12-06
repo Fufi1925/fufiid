@@ -1,9 +1,40 @@
 {% extends "account/email.html" %}
-{% block content %}
+{% block body %}
 {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
-<div class="email-management">
-  {{ block.super }}
-</div>
+<section class="task-screen email-management" aria-labelledby="email-title">
+  {% url 'account_profile' as back_url %}{% include 'mobile/back.html' %}
+  <h1 id="email-title">E-Mail-Adressen</h1>
+  {% if emailaddresses %}
+  <form method="post" action="{% url 'account_email' %}">
+    {% csrf_token %}
+    <fieldset class="mcard email-addresses" aria-label="Adresse auswählen">
+      {% for radio in emailaddress_radios %}
+      <label for="{{ radio.id }}">
+        <input id="{{ radio.id }}" type="radio" name="email" value="{{ radio.emailaddress.email }}" {% if radio.checked %}checked{% endif %} required>
+        <span>{{ radio.emailaddress.email }}
+          <small>{% if radio.emailaddress.primary %}Hauptadresse{% if not radio.emailaddress.verified %} · Offen{% endif %}{% elif radio.emailaddress.verified %}Bestätigt{% else %}Bestätigung offen{% endif %}</small>
+        </span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    <div class="email-actions">
+      {% if emailaddresses|length > 1 %}<button type="submit" name="action_primary" class="outline">Als Hauptadresse</button>{% endif %}
+      <button type="submit" name="action_send" class="outline">Link senden</button>
+      <button type="submit" name="action_remove" class="outline">Entfernen</button>
+    </div>
+  </form>
+  {% else %}<p>Keine E-Mail-Adresse hinterlegt.</p>{% endif %}
+  {% if can_add_email %}
+    <h2>Adresse hinzufügen</h2>
+    <form method="post" action="{% url 'account_email' %}" data-pending="Adresse wird gespeichert …">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <label for="{{ form.email.id_for_label }}">E-Mail-Adresse</label>
+      {{ form.email }}{{ form.email.errors }}
+      <button type="submit" name="action_add">Hinzufügen</button>
+    </form>
+  {% endif %}
+</section>
 {% else %}
   {{ block.super }}
 {% endif %}

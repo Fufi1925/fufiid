@@ -25,7 +25,7 @@
       <input id="id_second_code" name="code" autocomplete="one-time-code" inputmode="{% if method == 'recovery_codes' %}text{% else %}numeric{% endif %}" enterkeyhint="done" autocapitalize="off" spellcheck="false" maxlength="64" required>
       <button type="submit" data-pending="Code wird geprüft …">Bestätigen</button>
     </form>
-    {% if methods|length > 1 %}<a class="quiet-action" href="?options">Alternative Optionen</a>{% endif %}
+    {% if methods|length > 1 %}<a class="app-button app-button-secondary" href="?options">Andere Methode</a>{% endif %}
   {% else %}
     <p>Gerade ist keine Bestätigungsmethode verfügbar.</p>
     {% if methods %}<a href="?options">Verfügbare Methoden ansehen</a>{% endif %}

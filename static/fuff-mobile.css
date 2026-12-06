@@ -136,3 +136,47 @@ main .email-management form button[name^="action_"] {
 }
 main .email-management form button[name="action_add"] {background:#323232}
 main .email-management form button[name^="action_"]:is(:hover,:active) {background:#404040}
+
+/* Quiet secondary actions and compact controls across account views. */
+main :is(button,input[type=submit],.app-button,.primary-action,.login-alternatives) {
+    font-size:14px;font-weight:600;line-height:1.35;
+    border-radius:10px;padding:10px 14px;min-height:44px;
+}
+main .app-button {
+    display:flex;align-items:center;justify-content:center;text-align:center;
+}
+main :is(.app-button-secondary,.login-alternatives) {
+    color:#eee;background:#262626;border:1px solid #474747;text-decoration:none;
+}
+main :is(.app-button-secondary,.login-alternatives):is(:hover,:active) {
+    color:#fff;background:#363636;text-decoration:none;
+}
+main .outline {border-color:#5b5b5b}
+main .outline:is(:hover,:active) {background:#292929}
+main.reauth-page.container {
+    min-height:calc(100svh - 64px);
+    display:grid;place-items:center;
+    padding-block:16px 80px;
+}
+@media (max-height:520px) {
+    main.reauth-page.container {padding-block:16px}
+}
+.reauth-card {
+    width:min(100%,360px);margin:0;padding:clamp(16px,5vw,24px);
+    background:#171717;border:1px solid #333;border-radius:16px;
+}
+.reauth-card .signin-symbol {margin:0 auto 12px;width:44px;height:44px}
+main.reauth-page .reauth-card h1 {text-align:center;font-size:clamp(22px,6vw,27px);margin-bottom:16px}
+.reauth-card .app-button {margin-top:10px}
+.reauth-card form :is(button,[type=submit]) {margin-bottom:0}
+.email-addresses {padding:0;margin:0 0 12px}
+.email-addresses label {
+    display:flex;align-items:center;gap:12px;min-height:54px;margin:0;
+    padding:10px 12px;cursor:pointer;overflow-wrap:anywhere;
+}
+.email-addresses label+label {border-top:1px solid #303030}
+.email-addresses input {flex:none;margin:0}
+.email-addresses label:has(input:checked) {background:#222;border-radius:12px}
+.email-addresses small {display:block;font-weight:400;font-size:12px}
+.email-actions {display:flex;flex-wrap:wrap;gap:6px}
+main .email-management .email-actions button {margin:0}

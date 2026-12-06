@@ -11,7 +11,7 @@
   {% url 'mfa_authenticate' as action_url %}
   {% if request.GET.method == 'options' %}
     {% include 'mobile/back.html' with back_url=action_url %}
-    <h1>Alternative Optionen</h1><p>Wähle, wie du die Anmeldung bestätigst.</p>
+    <h1>Andere Methode</h1>
     <div class="mcard rows prefs">
     {% if webauthn_form %}{% include 'mobile/row.html' with href='?method=passkey' icon='key-round' label='Passkey' description='Mit deinem Gerät bestätigen' %}{% endif %}
     {% include 'mobile/row.html' with href=action_url icon='smartphone' label='Authentifizierungscode' description='Code aus deiner Authenticator-App oder Wiederherstellungscode eingeben' %}
@@ -34,7 +34,7 @@
       {% csrf_token %}{{ form.as_p }}
       <button type="submit" data-pending="Code wird geprüft …">Bestätigen</button>
     </form>
-    {% if webauthn_form %}<a class="quiet-action" href="?method=options">Alternative Optionen</a>{% endif %}
+    {% if webauthn_form %}<a class="app-button app-button-secondary" href="?method=options">Andere Methode</a>{% endif %}
   {% endif %}
   <form method="post" class="stage-cancel" action="{% url 'account_logout' %}">{% csrf_token %}<button class="outline" type="submit">Abbrechen</button></form>
 </div>

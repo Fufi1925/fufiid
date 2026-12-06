@@ -1,11 +1,11 @@
 {% extends "account/base_entrance.html" %}
 {% load i18n %}
+{% block main_class %}{% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}reauth-page{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
 {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
-<div class="task-screen confirmation">
+<section class="task-screen confirmation reauth-card" aria-labelledby="reauth-title">
   <div class="signin-symbol">{% include 'mobile/icon.html' with name='shield-check' %}</div>
-  <h1>Zugriff bestätigen</h1>
-  <p>Bestätige deine Identität, um fortzufahren.</p>
+  <h1 id="reauth-title">Zugriff bestätigen</h1>
 {% else %}
 <h1>{% trans "Confirm Access" %}</h1>
 <p>{% trans "Please reauthenticate to safeguard your account." %}</p>
@@ -13,9 +13,9 @@
 {% block reauthenticate_content %}{% endblock %}
 {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
   {% if reauthentication_alternatives %}
-  <a class="quiet-action" href="{% url 'mobile_confirmation_methods' %}{% if redirect_field_value %}?next={{ redirect_field_value|urlencode:'' }}{% endif %}">Alternative Optionen</a>
+  <a class="app-button app-button-secondary" href="{% url 'mobile_confirmation_methods' %}{% if redirect_field_value %}?next={{ redirect_field_value|urlencode:'' }}{% endif %}">Andere Methode</a>
   {% endif %}
-</div>
+</section>
 {% else %}
 {% if reauthentication_alternatives %}
 <h2>{% trans "Alternative options" %}</h2>

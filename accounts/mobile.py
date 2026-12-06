@@ -40,5 +40,4 @@ def confirmation_methods(request):
         "methods": methods,
         "back_url": reverse("account_settings"),
         "heading": "Bestätigungsmethode wählen",
-        "description": "Wähle, wie du deine Identität bestätigen möchtest.",
     })

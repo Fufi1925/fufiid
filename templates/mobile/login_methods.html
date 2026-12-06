@@ -1,11 +1,11 @@
 <div class="task-screen">
   {% url 'account_login' as back_url %}
   <a class="task-back" href="{{ back_url }}{% if redirect_field_value %}?next={{ redirect_field_value|urlencode:'' }}{% endif %}">{% include 'mobile/icon.html' with name='arrow-left' %}Zurück</a>
-  <h1>Alternative Optionen</h1><p>Wähle, wie du dich anmelden möchtest.</p>
+  <h1>Andere Methode</h1>
   <div class="mcard rows prefs">
     {% if PASSKEY_LOGIN_ENABLED %}
-    <a class="mrow" href="{{ back_url }}?method=passkey{% if redirect_field_value %}&amp;next={{ redirect_field_value|urlencode:'' }}{% endif %}">{% include 'mobile/icon.html' with name='key-round' %}<span><strong>Passkey</strong><small>Mit deinem Gerät anmelden</small></span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>
+    <a class="mrow" href="{{ back_url }}?method=passkey{% if redirect_field_value %}&amp;next={{ redirect_field_value|urlencode:'' }}{% endif %}">{% include 'mobile/icon.html' with name='key-round' %}<span><strong>Passkey</strong></span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>
     {% endif %}
-    {% if LOGIN_BY_CODE_ENABLED %}{% include 'mobile/row.html' with href=request_login_code_url icon='mail' label='Anmeldecode' description='Einen Code anfordern' %}{% endif %}
+    {% if LOGIN_BY_CODE_ENABLED %}{% include 'mobile/row.html' with href=request_login_code_url icon='mail' label='Anmeldecode' %}{% endif %}
   </div>
 </div>

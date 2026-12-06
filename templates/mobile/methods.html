@@ -4,7 +4,6 @@
 <div class="task-screen">
   {% include 'mobile/back.html' %}
   <h1>{{ heading }}</h1>
-  <p>{{ description }}</p>
   <div class="mcard rows prefs">
     {% for method in methods %}
       {% include 'mobile/row.html' with href=method.href icon=method.icon label=method.label description=method.description %}
