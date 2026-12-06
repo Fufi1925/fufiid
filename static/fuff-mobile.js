@@ -18,24 +18,6 @@ copyButton?.addEventListener("click", async () => {
     }
 });
 
-const copyStatus = document.querySelector("[data-copy-status]");
-document.querySelectorAll("[data-copy]").forEach((button) => {
-    button.hidden = false;
-    button.addEventListener("click", async () => {
-        try {
-            await navigator.clipboard.writeText(button.dataset.copy);
-            copyStatus.textContent = "Kopiert.";
-        } catch {
-            const range = document.createRange();
-            range.selectNodeContents(button.previousElementSibling);
-            const selection = window.getSelection();
-            selection.removeAllRanges();
-            selection.addRange(range);
-            copyStatus.textContent = "Markiert. Wähle im Textmenü „Kopieren“.";
-        }
-    });
-});
-
 const avatarFile = document.getElementById("id_picture");
 const avatarPreview = document.querySelector("[data-avatar-preview]");
 if (avatarFile && avatarPreview) {

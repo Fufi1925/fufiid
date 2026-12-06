@@ -151,136 +151,170 @@ if (typeof confirmDialog.showModal === "function") {
     });
 }
 
-const tabBar = document.querySelector(".appnav");
-const activeTab = tabBar?.querySelector('[aria-current="page"]');
-if (activeTab) {
-    const indicator = tabBar.querySelector(".appnav-indicator");
-    const tabs = Array.from(tabBar.querySelectorAll("a"));
-    const current = tabs.indexOf(activeTab);
-    const offset = index => index * 100 + "%";
-    let previous = current;
+document.addEventListener("click", async event => {
+    const button = event.target.closest("button[data-copy]");
+    if (!button) return;
+    const status = button.closest("[data-tab-page]")?.querySelector("[data-copy-status]");
+    if (!status) return;
     try {
-        const stored = sessionStorage.getItem("fuff-id-active-tab");
-        if (stored !== null && /^[0-2]$/.test(stored)) previous = Number(stored);
-        sessionStorage.setItem("fuff-id-active-tab", String(current));
-    } catch { /* Tab navigation still works if storage is unavailable. */ }
-    const tabPage = document.querySelector("[data-tab-page]");
-    const profileTemplate = document.querySelector("[data-tab-profile]");
-    const canAnimate = tabPage && typeof tabPage.animate === "function" && !reducedMotion.matches;
-    const curve = "cubic-bezier(.22,1,.36,1)";
-    let trip;
-    const tripKey = "fuff-id-tab-transition";
-    try {
-        trip = JSON.parse(sessionStorage.getItem(tripKey));
-        sessionStorage.removeItem(tripKey);
-    } catch { /* Navigation works without storage or animation. */ }
-    if (trip && (trip.target !== location.href || trip.from !== previous
-            || Date.now() - trip.time > 10000)) trip = null;
+        await navigator.clipboard.writeText(button.dataset.copy);
+        status.textContent = "Kopiert.";
+    } catch {
+        const range = document.createRange();
+        range.selectNodeContents(button.previousElementSibling);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent = "Markiert. Wähle im Textmenü „Kopieren“.";
+    }
+});
 
-    function slide(element, from, to, duration, easing = curve) {
+const tabBar = document.querySelector(".appnav");
+let tabPage = document.querySelector("[data-tab-page]");
+if (tabBar && tabPage) {
+    const tabs = Array.from(tabBar.querySelectorAll("a"));
+    const indicator = tabBar.querySelector(".appnav-indicator");
+    const main = tabPage.closest("main");
+    const curve = "cubic-bezier(.22,1,.36,1)";
+    let current = tabs.findIndex(tab => tab.hasAttribute("aria-current"));
+    let pending;
+    let finishMotion;
+    let lockLabel;
+
+    function slide(element, from, to, duration) {
         return element.animate(
             [{transform:"translateX(" + from + ")"}, {transform:"translateX(" + to + ")"}],
-            {duration,easing,fill:"both"}
+            {duration,easing:curve,fill:"both"}
         );
     }
 
-    function animatePage(direction, arriving, skipped) {
-        const distance = document.documentElement.clientWidth;
-        const main = tabPage.closest("main");
-        const preview = skipped && profileTemplate ? document.createElement("div") : null;
-        main.classList.add("tab-page-moving");
-        if (preview) {
-            preview.className = "tab-page-preview account-body";
-            preview.inert = true;
-            preview.setAttribute("aria-hidden", "true");
-            if (!arriving) {
-                preview.style.top = Math.max(0, -tabPage.parentElement.getBoundingClientRect().top + 12) + "px";
+    async function switchTab(url, target, push) {
+        pending?.abort();
+        const request = new AbortController();
+        pending = request;
+        showProgress("Wird geladen …");
+        const timeout = setTimeout(() => request.abort("timeout"), 5000);
+        try {
+            const response = await fetch(url, {signal:request.signal, credentials:"same-origin", cache:"no-store"});
+            if (response.redirected || !response.ok) throw new Error("Tab unavailable");
+            const next = new DOMParser().parseFromString(await response.text(), "text/html");
+            const body = next.querySelector("[data-tab-page]");
+            const header = next.querySelector(".appbar");
+            if (!body || !header) throw new Error("Tab content missing");
+            if (pending !== request) return;
+            if (busy) return;
+
+            const previous = current;
+            finishMotion?.();
+            clearProgress();
+            lockLabel = tabPage.querySelector("[data-lock-state]")?.textContent || lockLabel;
+            const nextLockLabel = body.querySelector("[data-lock-state]");
+            if (nextLockLabel && lockLabel) nextLockLabel.textContent = lockLabel;
+            const profile = document.querySelector("[data-tab-profile]") || next.querySelector("[data-tab-profile]");
+            // Use the server-rendered page and form actions at their actual URL.
+            if (push) history.pushState({fuffTab:true}, "", url);
+            else history.replaceState({fuffTab:true}, "", url);
+
+            const old = tabPage;
+            const currentScroll = scrollY;
+            const oldHeight = old.getBoundingClientRect().height;
+            tabPage = document.importNode(body, true);
+            old.after(tabPage);
+            document.querySelector(".appbar").replaceWith(document.importNode(header, true));
+            document.title = next.title;
+            tabs[previous]?.removeAttribute("aria-current");
+            tabs[target].setAttribute("aria-current", "page");
+            current = target;
+
+            if (reducedMotion.matches || typeof tabPage.animate !== "function" || previous === target) {
+                old.remove();
+                window.scrollTo(0, 0);
+                return;
             }
-            preview.append(profileTemplate.content.cloneNode(true));
-            tabPage.after(preview);
+
+            const direction = Math.sign(target - previous);
+            const skipped = Math.abs(target - previous) > 1 && profile;
+            const width = document.documentElement.clientWidth;
+            const distance = direction * width;
+            const steps = skipped ? 2 : 1;
+            const duration = skipped ? 470 : 290;
+            const panel = old.parentElement;
+            const originalMinHeight = panel.style.minHeight;
+            panel.style.minHeight = Math.max(oldHeight, tabPage.offsetHeight) + "px";
+            main.classList.add("tab-page-moving");
+
+            old.classList.add("tab-page-preview");
+            old.inert = true;
+            old.setAttribute("aria-hidden", "true");
+            if (currentScroll) old.style.top = -currentScroll + "px";
+            window.scrollTo(0, 0);
+
+            const animations = [
+                slide(old, "0px", -steps * distance + "px", duration),
+                slide(tabPage, steps * distance + "px", "0px", duration),
+                slide(indicator, previous * 100 + "%", target * 100 + "%", duration)
+            ];
+            let preview;
+            if (skipped) {
+                preview = document.createElement("div");
+                preview.className = "tab-page-preview account-body";
+                preview.inert = true;
+                preview.setAttribute("aria-hidden", "true");
+                preview.append(profile.content.cloneNode(true));
+                tabPage.before(preview);
+                animations.push(slide(preview, distance + "px", -distance + "px", duration));
+            }
+            const cleanup = () => {
+                if (finishMotion !== cleanup) return;
+                finishMotion = null;
+                animations.forEach(animation => animation.cancel());
+                old.remove();
+                preview?.remove();
+                panel.style.minHeight = originalMinHeight;
+                main.classList.remove("tab-page-moving");
+            };
+            finishMotion = cleanup;
+            animations[1].finished.then(cleanup, cleanup);
+        } catch {
+            if (pending !== request) return;
+            clearProgress();
+            if (push) location.assign(url);
+            else location.reload();
+        } finally {
+            clearTimeout(timeout);
+            if (pending === request) pending = null;
         }
-        const duration = arriving ? (preview ? 390 : 300) : (preview ? 190 : 115);
-        const timing = arriving ? curve : "cubic-bezier(.45,0,.7,1)";
-        const edge = direction * distance;
-        const pageAnimation = arriving
-            ? slide(tabPage, edge + "px", "0px", duration, timing)
-            : slide(tabPage, "0px", -edge * (preview ? 1 : .24) + "px", duration, timing);
-        if (preview) {
-            if (arriving) slide(preview, "0px", -edge + "px", duration, timing);
-            else slide(preview, edge + "px", "0px", duration, timing);
-        }
-        const finished = pageAnimation.finished.catch(() => {});
-        const cleanup = () => {
-            pageAnimation.cancel();
-            preview?.remove();
-            main.classList.remove("tab-page-moving");
-        };
-        return {finished,cleanup};
     }
 
-    let arrival;
-    if (previous !== current && !reducedMotion.matches && typeof indicator.animate === "function") {
-        indicator.animate(
-            [{transform:"translateX(" + offset(trip?.marker ?? previous) + ")"}, {transform:"translateX(" + offset(current) + ")"}],
-            {duration:trip ? 320 : 370,easing:curve}
-        );
-        if (canAnimate && trip) {
-            arrival = animatePage(Math.sign(current - previous), true, trip.middle === 1);
-            arrival.finished.then(() => {
-                arrival?.cleanup();
-                arrival = null;
-            });
-        }
-    }
-
-    let leaving = false;
-    let outgoing;
-    let outgoingIndicator;
-    if (canAnimate) tabBar.addEventListener("click", event => {
-        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey
-                || event.altKey || event.shiftKey || busy) return;
-        const link = event.target.closest("a");
-        const target = tabs.indexOf(link);
-        if (target < 0 || link.href === location.href || target === current) return;
-        if (leaving) {
+    // Only the three read-only landing routes use animated navigation.
+    if (!location.search && !location.hash && tabs[current]?.href === location.href) {
+        history.replaceState({fuffTab:true}, "", location.href);
+        tabBar.addEventListener("click", event => {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey
+                    || event.altKey || event.shiftKey || busy) return;
+            const link = event.target.closest("a");
+            const target = tabs.indexOf(link);
+            if (target < 0) return;
             event.preventDefault();
-            return;
-        }
-        const skipped = Math.abs(target - current) > 1 && Boolean(profileTemplate);
-        const markerTarget = skipped ? 1 : current + .24 * (target - current);
-        const pendingTab = {target:link.href,from:current,time:Date.now(),middle:skipped ? 1 : null,marker:markerTarget};
-        try {
-            sessionStorage.setItem(tripKey, JSON.stringify(pendingTab));
-        } catch { return; }
-        event.preventDefault();
-        arrival?.cleanup();
-        arrival = null;
-        leaving = true;
-        tabBar.classList.add("appnav-moving");
-        outgoingIndicator = slide(indicator, offset(current), offset(markerTarget), skipped ? 190 : 115);
-        outgoing = animatePage(Math.sign(target - current), false, skipped);
-        outgoing.finished.then(() => {
-            location.assign(link.href);
-            // Recover if the navigation stalls or is cancelled.
-            setTimeout(() => {
-                if (!leaving) return;
-                leaving = false;
-                outgoing.cleanup();
-                outgoingIndicator.cancel();
-                tabBar.classList.remove("appnav-moving");
-                try { sessionStorage.removeItem(tripKey); } catch { /* Storage is optional. */ }
-            }, 1200);
+            if (target === current) {
+                const request = pending;
+                pending = null;
+                request?.abort();
+                clearProgress();
+                return;
+            }
+            switchTab(link.href, target, true);
         });
-    });
-    window.addEventListener("pageshow", event => {
-        if (!event.persisted) return;
-        leaving = false;
-        outgoing?.cleanup();
-        outgoingIndicator?.cancel();
-        tabBar.classList.remove("appnav-moving");
-        try {
-            sessionStorage.setItem("fuff-id-active-tab", String(current));
-        } catch { /* Storage is optional. */ }
+        window.addEventListener("popstate", event => {
+            const target = tabs.findIndex(tab => tab.href === location.href);
+            if (event.state?.fuffTab && target >= 0) switchTab(location.href, target, false);
+        });
+    }
+    window.addEventListener("pagehide", () => {
+        const request = pending;
+        pending = null;
+        request?.abort();
+        finishMotion?.();
     });
 }
 

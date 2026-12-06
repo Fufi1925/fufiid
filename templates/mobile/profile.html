@@ -24,8 +24,8 @@
 <h2 class="group-title">Kontodaten</h2>
 <dl class="mcard profile-facts">
   <div><dt>Mitglied seit</dt><dd>{{ user.date_joined|date:"j. F Y" }}</dd></div>
-  <div><dt>Benutzername</dt><dd><span>{{ display_username }}</span>{% if display_username == user.username %}<button hidden type="button" class="outline" data-copy="{{ display_username }}" aria-label="Benutzernamen kopieren">Kopieren</button>{% endif %}</dd></div>
-  <div><dt>Konto-ID</dt><dd><span>{{ user.pk }}</span><button hidden type="button" class="outline" data-copy="{{ user.pk }}" aria-label="Konto-ID kopieren">Kopieren</button></dd></div>
+  <div><dt>Benutzername</dt><dd><span>{{ display_username }}</span>{% if display_username == user.username %}<button type="button" class="outline" data-copy="{{ display_username }}" aria-label="Benutzernamen kopieren">Kopieren</button>{% endif %}</dd></div>
+  <div><dt>Konto-ID</dt><dd><span>{{ user.pk }}</span><button type="button" class="outline" data-copy="{{ user.pk }}" aria-label="Konto-ID kopieren">Kopieren</button></dd></div>
 </dl>
 <p data-copy-status role="status"></p>
 <script defer src="{% static 'fuff-mobile.js' %}"></script>
