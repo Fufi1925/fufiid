@@ -34,6 +34,9 @@ public final class AccountActivity extends Activity {
     private static final int PICK_PROFILE_IMAGE = 1;
     private static final String FINGERPRINT_ENABLED = "fingerprint_enabled";
     private WebView web;
+    private AppUpdates updates;
+    private boolean inForeground;
+    private boolean refreshWeb;
     private FrameLayout shell;
     private View startup;
     private String start;
@@ -47,6 +50,7 @@ public final class AccountActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        updates = new AppUpdates(this, ROOT, this::offerUpdate);
         Uri link = getIntent().getData();
         start = trusted(link) && "/authorize/".equals(link.getEncodedPath())
                 ? link.toString() : ROOT + "/account/";
@@ -61,7 +65,7 @@ public final class AccountActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " FuffIDAndroid/2");
+        settings.setUserAgentString(settings.getUserAgentString() + " FuffIDAndroid/2 FuffIDUpdater/1");
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
             WebSettingsCompat.setWebAuthenticationSupport(settings, WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP);
         }
@@ -73,6 +77,8 @@ public final class AccountActivity extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 CookieManager.getInstance().flush();
                 updateLockLabel();
+                refreshWebPage();
+                offerUpdate();
             }
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest req) {
                 Uri uri = req.getUrl();
@@ -80,6 +86,13 @@ public final class AccountActivity extends Activity {
                         || "/android/biometrics/".equals(uri.getPath()))) {
                     if (req.isForMainFrame() && req.hasGesture() && (!lockedSetting() || unlocked)) {
                         showLockSettings();
+                    }
+                    return true;
+                }
+                if (trusted(uri) && "/android/check-update/".equals(uri.getPath())) {
+                    if (req.isForMainFrame() && req.hasGesture() && (!lockedSetting() || unlocked)) {
+                        updates.offerInstallation(true);
+                        updates.check(AccountActivity.this::onWebRelease);
                     }
                     return true;
                 }
@@ -182,7 +195,40 @@ public final class AccountActivity extends Activity {
             started = true;
             if (!lockedSetting() && ValueAnimator.areAnimatorsEnabled()) showStartup();
             web.loadUrl(start);
+        } else {
+            refreshWebPage();
         }
+        offerUpdate();
+    }
+
+    private void onWebRelease(String release) {
+        String previous = getPreferences(MODE_PRIVATE).getString("web_release", "");
+        if (release.isEmpty() || release.equals(previous)) return;
+        getPreferences(MODE_PRIVATE).edit().putString("web_release", release).apply();
+        web.clearCache(false);
+        refreshWeb = true;
+        refreshWebPage();
+    }
+
+    private void refreshWebPage() {
+        if (!refreshWeb || !inForeground || (lockedSetting() && !unlocked)
+                || showingLockSettings || web.getUrl() == null) return;
+        Uri page = Uri.parse(web.getUrl());
+        String path = page.getPath();
+        if (!trusted(page) || page.getEncodedQuery() != null || path == null) return;
+        if (path.matches("/account/(profil/|einstellungen/|apps/|geraete/)?")) {
+            refreshWeb = false;
+            web.loadUrl(page.toString());
+        }
+    }
+
+    private void offerUpdate() {
+        if (!inForeground || showingLockSettings || (lockedSetting() && !unlocked)
+                || profileImagePicker != null || pinSignal != null) return;
+        Uri page = web.getUrl() == null ? Uri.parse(start) : Uri.parse(web.getUrl());
+        if (!trusted(page) || page.getQuery() != null || page.getPath() == null
+                || !page.getPath().matches("/account/(profil/|einstellungen/|apps/|geraete/)?")) return;
+        updates.offerInstallation(false);
     }
     private void showStartup() {
         LinearLayout splash = column();
@@ -547,6 +593,12 @@ public final class AccountActivity extends Activity {
         if (request != null) request.cancel();
     }
 
+    @Override protected void onStart() {
+        super.onStart();
+        inForeground = true;
+        updates.check(this::onWebRelease);
+    }
+
     @Override protected void onResume() {
         super.onResume();
         if (lockedSetting() && !unlocked) {
@@ -559,6 +611,8 @@ public final class AccountActivity extends Activity {
 
     @Override protected void onStop() {
         super.onStop();
+        inForeground = false;
+        updates.hideOffer();
         CookieManager.getInstance().flush();
         stopFingerprint();
         if (lockedSetting()) {
@@ -571,6 +625,7 @@ public final class AccountActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        updates.close();
         if (profileImagePicker != null) {
             profileImagePicker.onReceiveValue(null);
             profileImagePicker = null;

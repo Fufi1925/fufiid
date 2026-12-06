@@ -1,11 +1,12 @@
 import base64
+import json
 
 from allauth.mfa.adapter import get_adapter
 from django.conf import settings
 from fido2.rpid import verify_rp_id
 from fido2.server import Fido2Server
 
-from django.http import FileResponse, JsonResponse
+from django.http import FileResponse, Http404, JsonResponse
 from django.views.decorators.http import require_safe
 
 
@@ -38,8 +39,21 @@ def asset_links(request):
     }], safe=False)
 
 
+def update_directory():
+    return settings.BASE_DIR / "android" / "fuff-id" / "dist"
+
+
+@require_safe
+def update_info(request):
+    try:
+        info = json.loads((update_directory() / "update.json").read_text(encoding="utf-8"))
+    except FileNotFoundError as error:
+        raise Http404 from error
+    return JsonResponse({**info, "webRelease": settings.BASE_DIR.name})
+
+
 @require_safe
 def download(request):
-    apk = settings.BASE_DIR / "android" / "fuff-id" / "dist" / "Fuff-ID.apk"
+    apk = update_directory() / "Fuff-ID.apk"
     return FileResponse(apk.open("rb"), as_attachment=True, filename="Fuff-ID.apk",
                         content_type="application/vnd.android.package-archive")

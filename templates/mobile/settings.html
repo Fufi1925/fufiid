@@ -41,3 +41,10 @@
 {% url 'account_logout' as signout %}{% include 'mobile/row.html' with href=signout icon='log-out' label='Abmelden' description='Diese Sitzung beenden' %}
 </div>
 <details class="mcard account-details"><summary>Kontodetails</summary><dl><dt>Konto-ID</dt><dd>{{ user.pk }}</dd></dl><a href="{% url 'delete_account' %}">Konto löschen</a></details>
+
+{% if 'FuffIDUpdater/1' in request.META.HTTP_USER_AGENT %}
+<h2 class="group-title">App</h2>
+<div class="mcard rows prefs">
+  {% include 'mobile/row.html' with href='/android/check-update/' icon='smartphone' label='App-Updates' description='Auf eine neue Android-Version prüfen' %}
+</div>
+{% endif %}

@@ -422,6 +422,25 @@ class AccountTests(TestCase):
         self.assertEqual(response["Content-Disposition"], 'attachment; filename="Fuff-ID.apk"')
         self.assertTrue(next(iter(response.streaming_content)).startswith(b"PK\x03\x04"))
 
+    def test_android_update_describes_the_public_apk(self):
+        response = self.client.get(reverse("android_update"))
+        self.assertEqual(response.status_code, 200)
+        metadata = response.json()
+        self.assertGreaterEqual(metadata["versionCode"], 14)
+        self.assertTrue(metadata["webRelease"])
+        self.assertIn("no-store", response["Cache-Control"])
+
+        apk = self.client.get(reverse("android_download"))
+        self.addCleanup(apk.close)
+        digest = hashlib.sha256()
+        size = 0
+        for chunk in apk.streaming_content:
+            digest.update(chunk)
+            size += len(chunk)
+        self.assertEqual(metadata["size"], size)
+        self.assertEqual(metadata["sha256"], digest.hexdigest())
+        self.assertEqual(self.client.post(reverse("android_update")).status_code, 405)
+
     def test_mobile_profile_masks_email_and_isolates_picture_update(self):
         from io import BytesIO
 

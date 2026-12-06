@@ -25,6 +25,7 @@ oauth_patterns = [
 urlpatterns = [
     path("", views.home, name="home"),
     path(".well-known/assetlinks.json", android.asset_links),
+    path("android/update.json", android.update_info, name="android_update"),
     path("download/fuff-id.apk", android.download, name="android_download"),
     path("freigabe/<uuid:pk>/methoden/", consent.methods, name="consent_methods"),
     path("freigabe/<uuid:pk>/", consent.finish, name="finish_consent"),

@@ -35,3 +35,22 @@ fi
 "$bt/zipalign" -f 4 "$build/base.apk" "$build/aligned.apk"
 java -jar "$bt/lib/apksigner.jar" sign --key "$keys/key.pkcs8" --cert "$keys/cert.pem" --out dist/Fuff-ID.apk "$build/aligned.apk"
 java -jar "$bt/lib/apksigner.jar" verify --verbose --print-certs dist/Fuff-ID.apk
+python3 - <<'PY'
+import hashlib
+import json
+from pathlib import Path
+from xml.etree import ElementTree
+
+manifest = ElementTree.parse("AndroidManifest.xml").getroot()
+android = "{http://schemas.android.com/apk/res/android}"
+apk = Path("dist/Fuff-ID.apk")
+metadata = {
+    "versionCode": int(manifest.attrib[android + "versionCode"]),
+    "versionName": manifest.attrib[android + "versionName"],
+    "size": apk.stat().st_size,
+    "sha256": hashlib.sha256(apk.read_bytes()).hexdigest(),
+}
+temporary = Path("dist/update.json.tmp")
+temporary.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+temporary.replace("dist/update.json")
+PY
