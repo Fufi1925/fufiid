@@ -18,11 +18,11 @@
     <h2>E-Mail-Code</h2>
     <p>{% if email_active %}Aktiv. Codes gehen an die bestätigte Adresse, die du dafür eingerichtet hast.{% elif available_email %}Erhalte für den zweiten Schritt einen sechsstelligen Code per E-Mail.{% else %}Dafür brauchst du eine bestätigte Hauptadresse und einen erreichbaren Mailversand.{% endif %}</p>
     {% if email_active or available_email %}
-      <form method="post" action="{% url 'two_factor_email' %}">
+      <form method="post" action="{% url 'two_factor_email' %}" data-pending="Einstellung wird gespeichert …">
         {% csrf_token %}<button type="submit" name="action" value="{% if email_active %}disable{% else %}enable{% endif %}">{% if email_active %}E-Mail-Code ausschalten{% else %}E-Mail-Code einschalten{% endif %}</button>
       </form>
       {% if can_update_email %}
-      <form method="post" action="{% url 'two_factor_email' %}">
+      <form method="post" action="{% url 'two_factor_email' %}" data-pending="Einstellung wird gespeichert …">
         {% csrf_token %}<button type="submit" class="outline" name="action" value="enable">Neue Hauptadresse für Codes verwenden</button>
       </form>
       {% endif %}
@@ -37,7 +37,7 @@
   {% endif %}
   <section class="mcard authenticator-setup"><h2>Dieses Gerät</h2>
     {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
-    <p>Schütze die App mit deiner Geräte-PIN. Du kannst zusätzlich einen Fingerabdruck verlangen.</p>
+    <p>Schütze die App mit deiner Geräte-PIN. Du kannst den Fingerabdruck als erste Methode wählen und die PIN als Alternative nutzen.</p>
     <a href="/android/device-lock/">Fingerabdruck und PIN</a>
     {% endif %}
     <a class="quiet-action" href="{% url 'mfa_list_webauthn' %}">Passkeys verwalten</a>

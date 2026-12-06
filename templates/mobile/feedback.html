@@ -1,0 +1,15 @@
+<div class="app-progress" data-app-progress hidden>
+  <span class="app-spinner" aria-hidden="true"></span>
+  <span data-progress-copy role="status"></span>
+</div>
+{% if messages %}
+<div class="app-messages" aria-label="Meldungen">
+  {% for message in messages %}
+  <div class="app-message{% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %} app-message-error{% endif %}">
+    {% if message.level == DEFAULT_MESSAGE_LEVELS.SUCCESS %}{% include 'mobile/icon.html' with name='check' %}{% else %}{% include 'mobile/icon.html' with name='bell' %}{% endif %}
+    <span {% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}role="alert"{% else %}role="status"{% endif %}>{{ message }}</span>
+    <button hidden type="button" class="app-dismiss" data-dismiss-message aria-label="Meldung schließen">×</button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

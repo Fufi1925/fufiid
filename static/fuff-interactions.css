@@ -1,0 +1,107 @@
+.app-progress,.app-message {
+    display:flex;align-items:center;gap:12px;padding:12px 14px;
+    background:#202020;border:1px solid #494949;border-radius:14px;
+    color:#fafafa;box-shadow:0 10px 24px #0008;
+}
+.app-progress,.app-messages {
+    position:fixed;z-index:10;inset:auto 16px max(16px,env(safe-area-inset-bottom));
+    max-width:32rem;margin-inline:auto;pointer-events:none;
+}
+body:has(.appnav) :is(.app-progress,.app-messages) {
+    bottom:calc(68px + max(8px,env(safe-area-inset-bottom)));
+}
+.app-progress {z-index:11;min-height:54px}
+.app-progress[hidden],.app-dismiss[hidden] {display:none}
+.app-spinner {
+    width:20px;height:20px;flex:none;border:2px solid #6f6f6f;
+    border-top-color:#fff;border-radius:50%;animation:app-spin .75s linear infinite;
+}
+@keyframes app-spin {to {transform:rotate(360deg)}}
+.app-messages {display:grid;gap:8px;max-height:45dvh;overflow:auto}
+.app-message {pointer-events:auto;animation:app-message-in .18s ease-out}
+.app-message>span {flex:1;min-width:0;overflow-wrap:anywhere}
+.app-message .mi {width:19px;height:19px}
+.app-message-error {border-color:#ad6969}
+.app-dismiss {
+    display:grid;place-items:center;flex:none;width:44px;min-height:44px;
+    padding:0;margin:0;background:#303030;border:0;color:#fff;border-radius:9px;font-size:23px;
+}
+.app-action-pending {cursor:wait;opacity:.72}
+@keyframes app-message-in {from {opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce) {
+    .app-spinner,.app-message {animation:none}
+}
+
+/* Shared touch and keyboard details for account screens. */
+.appnav a {min-height:48px}
+.appnav a:active span {background:#353535}
+.appbar>a,.task-back,.keycard summary {border-radius:10px}
+.appbar>a:active,.task-back:active,.keycard summary:active {background:#252525}
+.mcard :is(.mrow,summary):focus-visible,.connection-card:focus-visible {outline-offset:-3px}
+.mrow:active,.connection-card:active,.identity:active {background:#232323}
+.mrow>.mi:last-child {opacity:.72}
+.mrow small {text-wrap:pretty}
+.identity.mcard {min-height:74px}
+.settings-id .identity-text {min-width:0}
+.device-list .device-card {margin:0}
+.device-card p {margin-bottom:10px}
+.device-browser {margin:8px 0 12px}
+.device-browser summary {min-height:44px;display:flex;align-items:center}
+.device-browser p {font-size:14px}
+.account-details>summary {min-height:48px}
+.account-details form button,.connection-revoke form button {width:100%;margin-bottom:0}
+.connection-revoke {padding:0 16px}
+.connection-revoke summary {margin:0}
+.connection-title {align-items:flex-start}
+.connection-title>div {min-width:0;overflow-wrap:anywhere}
+.connection-card>div {min-width:0}
+.connection-count {color:#bcbcbc}
+.connection-permissions li>span {min-width:0;overflow-wrap:anywhere}
+.filter-form :is(input[type=search],select) {min-height:48px}
+.filter-form label {margin-bottom:5px}
+.filter-form .filter-check {min-height:44px}
+.filter-form .quiet-action {margin-top:8px}
+.activity-filters a {min-height:44px}
+.activity-filters a:active {border-color:#eee}
+.activity-list li strong {overflow-wrap:anywhere}
+.activity-list time {white-space:nowrap;align-self:start}
+.activity-mark {width:36px;height:36px}
+.activity-empty {text-wrap:pretty}
+.profile-facts button:active,.app-dismiss:active {background:#444}
+.avatar-feedback:empty,[data-copy-status]:empty {display:none}
+.avatar-feedback {margin:8px 0 0;font-size:14px}
+.profile-hero .profile-portrait {flex:none}
+.editform .quiet-action {margin-bottom:0}
+.keycard details div {border:1px solid #525252}
+.keycard details div a {display:flex;align-items:center;min-height:44px}
+.keycard>span small {overflow-wrap:anywhere}
+.setup-qr {max-width:100%;height:auto}
+.authenticator-setup input[readonly] {font-family:monospace}
+#copy-setup-status:not(:empty) {margin-top:10px}
+.confirmation .errorlist {padding:10px 12px;border:1px solid #ad6969;border-radius:10px}
+.stage-cancel {margin-top:16px}
+.signin-links a:active,.quiet-action:active {color:#fff;background:#232323}
+.signin input::placeholder,.filter-form input::placeholder {color:#a7a7a7}
+main form :is(input,select,button):focus-visible {outline-offset:2px}
+@media (max-width:360px) {
+    .appnav a span {padding-inline:7px}
+    .app-progress,.app-messages {inset-inline:10px}
+    .activity-list li {gap:8px}
+    .profile-hero {gap:12px}
+    .connection-card {gap:9px}
+}
+.app-message:has(.app-dismiss:focus-visible) {outline:1px solid #999}
+button[data-copy]:focus-visible,.app-dismiss:focus-visible {outline-offset:2px}
+.device-card small,.activity-list small {line-height:1.35}
+.profile-facts dd>span {min-width:0}
+.profile-facts dd>button {flex:none}
+.task-back {padding-inline:8px;width:fit-content}
+@media (min-width:480px) {
+    .device-list {grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+}
+.successchip {background:#292929;color:#e5e5e5}
+main input[autocomplete="one-time-code"] {font-variant-numeric:tabular-nums;letter-spacing:.08em}
+.confirmation .mrow {min-height:48px}
+.signin .login-alternatives {text-align:center}
+.app-progress [role="status"] {line-height:1.35}
+.profile-hero small {overflow-wrap:anywhere}

@@ -4,7 +4,7 @@
     {% include 'mobile/connection_icon.html' %}
     <div><strong>{{ entry.app.name }}</strong>
       <small>{{ entry.permissions|join:" · " }}</small>
-      <span class="connection-count">{{ entry.records }} gespeicherte Datensätze</span>
+      <span class="connection-count">{{ entry.records }} {% if entry.records == 1 %}gespeicherter Datensatz{% else %}gespeicherte Datensätze{% endif %}</span>
     </div>
     {% include 'mobile/icon.html' with name='chevron-right' %}
   </a>

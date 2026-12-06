@@ -9,7 +9,9 @@ class AccountLoginForm(LoginForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["login"].widget.attrs["placeholder"] = "z. B. alex@beispiel.de"
+        self.fields["login"].widget.attrs.update(autocapitalize="off", spellcheck="false", enterkeyhint="next")
         self.fields["password"].widget.attrs.pop("placeholder", None)
+        self.fields["password"].widget.attrs["enterkeyhint"] = "go"
 
 
 class ParticipantSignupForm(SignupForm):
@@ -19,6 +21,10 @@ class ParticipantSignupForm(SignupForm):
                               ("username", "z. B. alex_mond")):
             if name in self.fields:
                 self.fields[name].widget.attrs["placeholder"] = example
+        if "email" in self.fields:
+            self.fields["email"].widget.attrs.update(autocapitalize="off", spellcheck="false")
+        if "username" in self.fields:
+            self.fields["username"].widget.attrs.update(autocapitalize="off", spellcheck="false")
         for name in ("password1", "password2"):
             if name in self.fields:
                 self.fields[name].widget.attrs.pop("placeholder", None)

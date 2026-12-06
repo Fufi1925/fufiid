@@ -14,7 +14,7 @@
   {% elif method_label %}
     <h2>{{ method_label }}</h2>
     {% if method == 'email' %}
-    <form method="post">
+    <form method="post" data-pending="Code wird gesendet …">
       {% csrf_token %}<input type="hidden" name="method" value="email">
       <button type="submit" class="outline" name="action" value="send">E-Mail-Code anfordern</button>
     </form>
@@ -22,14 +22,14 @@
     <form method="post">
       {% csrf_token %}<input type="hidden" name="method" value="{{ method }}">
       <label for="id_second_code">{{ method_label }} eingeben</label>
-      <input id="id_second_code" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="64" required>
-      <button type="submit">Bestätigen</button>
+      <input id="id_second_code" name="code" autocomplete="one-time-code" inputmode="{% if method == 'recovery_codes' %}text{% else %}numeric{% endif %}" enterkeyhint="done" autocapitalize="off" spellcheck="false" maxlength="64" required>
+      <button type="submit" data-pending="Code wird geprüft …">Bestätigen</button>
     </form>
     {% if methods|length > 1 %}<a class="quiet-action" href="?options">Alternative Optionen</a>{% endif %}
   {% else %}
     <p>Gerade ist keine Bestätigungsmethode verfügbar.</p>
     {% if methods %}<a href="?options">Verfügbare Methoden ansehen</a>{% endif %}
   {% endif %}
-  <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'account_login' %}"><button type="submit" class="outline">Anmeldung abbrechen</button></form>
+  <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'account_login' %}"><button type="submit" class="outline" data-pending="Anmeldung wird abgebrochen …">Anmeldung abbrechen</button></form>
 </div>
 {% endblock %}

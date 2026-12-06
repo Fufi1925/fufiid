@@ -9,7 +9,7 @@
     {% csrf_token %}
     <div class="form-actions">
       <a role="button" class="outline secondary" href="{% url 'account_settings' %}">Abbrechen</a>
-      <button type="submit" class="outline danger">Konto dauerhaft löschen</button>
+      <button type="submit" class="outline danger" data-pending="Konto wird gelöscht …">Konto dauerhaft löschen</button>
     </div>
   </form>
 </section>

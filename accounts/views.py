@@ -112,6 +112,8 @@ def dashboard(request, section="uebersicht"):
     elif section == "geraete":
         devices = active_devices(user)
         device_filter = request.GET.get("filter", "")
+        if device_filter not in ("current", "other"):
+            device_filter = ""
         if device_filter == "current":
             devices = devices.filter(key=request.session.session_key)
         elif device_filter == "other":
@@ -121,7 +123,7 @@ def dashboard(request, section="uebersicht"):
         connections = list(connected_apps(user).values())
         if mobile_app:
             query = request.GET.get("q", "").strip()[:100]
-            order = request.GET.get("sort", "recent")
+            order = "name" if request.GET.get("sort") == "name" else "recent"
             has_data = request.GET.get("data") == "1"
             connections = [
                 entry for entry in connections
@@ -190,24 +192,6 @@ def activity(request):
     })
 
 
-def json_download(filename, data):
-    return JsonResponse(data, json_dumps_params={"ensure_ascii": False}, headers={
-        "Content-Disposition": f'attachment; filename="{filename}"',
-    })
-
-
-@login_required
-@require_safe
-@never_cache
-def activity_export(request):
-    events, filters = activity_filters(request)
-    limit = 1000
-    rows = list(events.values("action", "detail", "created")[:limit + 1])
-    return json_download("fuff-id-aktivitaet.json", {
-        "filter": filters, "events": rows[:limit], "truncated": len(rows) > limit,
-    })
-
-
 def active_devices(user):
     active_sessions = Session.objects.filter(expire_date__gt=timezone.now()).values("session_key")
     return DeviceSession.objects.filter(user=user, key__in=active_sessions).order_by("-created")
@@ -238,20 +222,6 @@ def account_check(request):
         "email_factor": EmailSecondFactor.objects.filter(user=user, address__iexact=user.email).exists(),
         "devices": active_devices(user).count(),
         "connections": [entry for entry in connections if entry["shares_email"]],
-    })
-
-
-@login_required
-@require_safe
-@never_cache
-def account_export(request):
-    user = request.user
-    return json_download("fuff-id-konto.json", {
-        "id": user.pk, "username": mask_email(user.username) if "@" in user.username else user.username,
-        "name": user.get_full_name(), "email": mask_email(user.email),
-        "joined": user.date_joined, "email_verified": verified_email(user),
-        "methods": authentication_methods(user), "active_devices": active_devices(user).count(),
-        "apps": [entry["app"].name for entry in connected_apps(user).values()],
     })
 
 
@@ -287,11 +257,6 @@ def app_detail(request, pk):
     records = AppRecord.objects.filter(
         user=request.user, application_id=pk, deleted=False,
     ).order_by("key").only("key", "updated")
-    if request.GET.get("format") == "json":
-        return json_download("fuff-id-app-zugriff.json", {
-            "app": entry["app"].name, "latest_access": entry["latest_token"],
-            "permissions": entry["permissions"], "record_count": entry["records"],
-        })
     return render(request, "mobile/app_detail.html", {
         "section": "apps", "entry": entry, "app_records": records,
     })

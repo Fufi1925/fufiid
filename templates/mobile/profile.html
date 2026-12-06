@@ -16,22 +16,23 @@
   {% include 'mobile/row.html' with href='?edit=picture' icon='image' label='Profilbild ändern' %}
 </div>
 {% if request.GET.edit == 'name' or request.GET.edit == 'picture' or form.errors %}
-  <form class="mcard editform" method="post" enctype="multipart/form-data">
+  <form class="mcard editform" data-pending="{% if request.GET.edit == 'picture' %}Bild wird gespeichert …{% else %}Name wird gespeichert …{% endif %}" method="post" enctype="multipart/form-data">
     {% csrf_token %}{{ form.non_field_errors }}
     {% if request.GET.edit == 'picture' %}
       <h2>Profilbild ändern</h2>
       <img class="profile-portrait" data-avatar-preview alt="Vorschau" hidden>
       {{ form.picture.as_field_group }}
       <small>Bis 250 KiB und 4 Megapixel.</small>
+      <p class="avatar-feedback" data-avatar-status role="status"></p>
     {% else %}
       <h2>Name bearbeiten</h2>{{ form.first_name.as_field_group }}{{ form.last_name.as_field_group }}
     {% endif %}
-    <button type="submit">Speichern</button>
+    <button type="submit">{% if request.GET.edit == 'picture' %}Profilbild speichern{% else %}Name speichern{% endif %}</button>
     <a class="quiet-action" href="{% url 'account_profile' %}">Abbrechen</a>
   </form>
   {% if request.GET.edit == 'picture' and user.avatar %}
     <details class="mcard account-details"><summary>Profilbild entfernen</summary>
-      <form method="post" action="{% url 'remove_avatar' %}">{% csrf_token %}<button class="outline" type="submit">Entfernen</button></form>
+      <form method="post" action="{% url 'remove_avatar' %}">{% csrf_token %}<button class="outline" type="submit" data-pending="Bild wird entfernt …">Profilbild entfernen</button></form>
     </details>
   {% endif %}
 {% endif %}

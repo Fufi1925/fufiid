@@ -12,18 +12,18 @@
     <a href="?filter={{ value }}&amp;q={{ query|urlencode }}&amp;period={{ period }}" {% if category == value %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>
-  <form class="mcard filter-form" method="get">
+  <form class="mcard filter-form" method="get" data-pending="Aktivitäten werden gefiltert …">
     <input type="hidden" name="filter" value="{{ category }}">
     <label for="activity-query">Aktivitäten durchsuchen</label>
-    <input type="search" name="q" id="activity-query" maxlength="100" value="{{ query }}" placeholder="Ereignis oder Gerät">
+    <input type="search" name="q" id="activity-query" maxlength="100" value="{{ query }}" placeholder="Ereignis oder Gerät" enterkeyhint="search">
     <label for="activity-period">Zeitraum</label>
     <select name="period" id="activity-period">
       <option value="">Gesamter Zeitraum</option>
       {% for days in activity_periods %}<option value="{{ days }}"{% if period == days %} selected{% endif %}>Letzte {{ days }} Tage</option>{% endfor %}
     </select>
-    <button type="submit">Anwenden</button>
+    <button type="submit">Aktivitäten filtern</button>
+    {% if category or query or period %}<a class="quiet-action" href="{% url 'account_activity' %}">Filter zurücksetzen</a>{% endif %}
   </form>
-  <a class="quiet-action" href="{% url 'activity_export' %}?filter={{ category }}&amp;q={{ query|urlencode }}&amp;period={{ period }}">Auswahl als JSON herunterladen</a>
   {% regroup events by created|date:"j. F Y" as days %}
   {% for day in days %}
     <h2 class="group-title">{{ day.grouper }}</h2>
@@ -42,9 +42,9 @@
   {% endfor %}
   {% if events.paginator.num_pages > 1 %}
     <nav class="activity-filters" aria-label="Weitere Aktivitäten">
-      {% if events.has_previous %}<a href="?filter={{ category }}&amp;q={{ query|urlencode }}&amp;period={{ period }}&amp;page={{ events.previous_page_number }}">Neuer</a>{% endif %}
-      <span>{{ events.number }} / {{ events.paginator.num_pages }}</span>
-      {% if events.has_next %}<a href="?filter={{ category }}&amp;q={{ query|urlencode }}&amp;period={{ period }}&amp;page={{ events.next_page_number }}">Älter</a>{% endif %}
+      {% if events.has_previous %}<a href="?filter={{ category }}&amp;q={{ query|urlencode }}&amp;period={{ period }}&amp;page={{ events.previous_page_number }}" aria-label="Neuere Aktivitäten">Neuer</a>{% endif %}
+      <span>Seite {{ events.number }} von {{ events.paginator.num_pages }}</span>
+      {% if events.has_next %}<a href="?filter={{ category }}&amp;q={{ query|urlencode }}&amp;period={{ period }}&amp;page={{ events.next_page_number }}" aria-label="Ältere Aktivitäten">Älter</a>{% endif %}
     </nav>
   {% endif %}
 </div>

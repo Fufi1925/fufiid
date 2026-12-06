@@ -1,3 +1,4 @@
+{% url 'dashboard' as back_url %}{% include 'mobile/back.html' with back_url=back_url only %}
 <h1>Geräte</h1>
 <p>Verwalte die aktiven Sitzungen deines Kontos.</p>
 <nav class="activity-filters" aria-label="Sitzungen filtern">
@@ -10,9 +11,9 @@
   <section class="mcard device-card">
     <h2>{% if device.key == request.session.session_key %}Aktuelle Sitzung{% else %}Weitere Sitzung{% endif %}</h2>
     <p>Angemeldet seit {{ device.created|date:"d.m.Y, H:i" }} UTC</p>
-    <details><summary>Browserdetails</summary><p>{{ device.label }}</p></details>
+    <details class="device-browser"><summary>Browserdetails</summary><p>{{ device.label }}</p></details>
     <form action="{% url 'end_device' device.pk %}" method="post">
-      {% csrf_token %}<button type="submit" class="outline">{% if device.key == request.session.session_key %}Hier abmelden{% else %}Sitzung beenden{% endif %}</button>
+      {% csrf_token %}<button type="submit" class="outline" data-pending="Sitzung wird beendet …">{% if device.key == request.session.session_key %}Hier abmelden{% else %}Sitzung beenden{% endif %}</button>
     </form>
   </section>
 {% empty %}<p class="activity-empty">Keine aktiven Sitzungen für diese Auswahl.</p>{% endfor %}
@@ -20,10 +21,10 @@
 <details class="mcard account-details">
   <summary>Andere Sitzungen beenden</summary>
   <p>Du bleibst in der aktuellen Sitzung angemeldet.</p>
-  <form method="post" action="{% url 'end_other_devices' %}">{% csrf_token %}<button type="submit" class="outline">Andere Sitzungen abmelden</button></form>
+  <form method="post" action="{% url 'end_other_devices' %}">{% csrf_token %}<button type="submit" class="outline" data-pending="Andere Sitzungen werden beendet …">Andere Sitzungen abmelden</button></form>
 </details>
 <details class="mcard account-details">
   <summary>Überall abmelden</summary>
   <p>Beendet alle Sitzungen und widerruft den Zugriff verbundener Apps.</p>
-  <form method="post" action="{% url 'end_all' %}">{% csrf_token %}<button type="submit" class="outline">Alle Geräte und Apps abmelden</button></form>
+  <form method="post" action="{% url 'end_all' %}">{% csrf_token %}<button type="submit" class="outline" data-pending="Geräte und Apps werden abgemeldet …">Alle Geräte und Apps abmelden</button></form>
 </details>

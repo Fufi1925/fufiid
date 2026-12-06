@@ -12,7 +12,7 @@
 <h1>{% if app_brand %}Konto für {{ app_brand.name }} erstellen{% else %}Konto erstellen{% endif %}</h1>
 {% if form.invite_only %}<p>Für den geschlossenen Test brauchst du eine freigegebene E-Mail-Adresse.</p>{% endif %}
 {% if not SOCIALACCOUNT_ONLY %}
-<form data-auth-feedback method="post" action="{% url 'account_signup' %}">
+<form data-pending="Konto wird erstellt …" data-auth-feedback method="post" action="{% url 'account_signup' %}">
   {% csrf_token %}
   {{ form.non_field_errors }}
   {% for field in form %}

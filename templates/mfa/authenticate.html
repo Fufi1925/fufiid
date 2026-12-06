@@ -32,7 +32,7 @@
     <h1>Anmeldung bestätigen</h1>
     <form method="post" action="{{ action_url }}">
       {% csrf_token %}{{ form.as_p }}
-      <button type="submit">Bestätigen</button>
+      <button type="submit" data-pending="Code wird geprüft …">Bestätigen</button>
     </form>
     {% if webauthn_form %}<a class="quiet-action" href="?method=options">Alternative Optionen</a>{% endif %}
   {% endif %}

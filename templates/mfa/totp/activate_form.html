@@ -18,7 +18,7 @@
     {{ form.non_field_errors }}
     <label for="{{ form.code.id_for_label }}">Sechsstelliger Code aus der App</label>
     {{ form.code }}{{ form.code.errors }}
-    <button type="submit">Authenticator aktivieren</button>
+    <button type="submit" data-pending="Authenticator wird aktiviert …">Authenticator aktivieren</button>
   </form>
 </div>
 <script src="{% static 'fuff-mobile.js' %}" defer></script>

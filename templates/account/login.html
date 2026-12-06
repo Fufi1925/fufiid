@@ -16,7 +16,7 @@
     <button class="primary-action" type="submit" form="mfa_login" id="passkey_login">{% include 'mobile/icon.html' with name='key-round' %}Passkey verwenden</button>
   {% else %}
     <h1>{% if app_brand %}Bei {{ app_brand.name }} anmelden{% else %}Bei Fuff ID anmelden{% endif %}</h1>
-    <form data-auth-feedback data-login-feedback method="post" action="{% url 'account_login' %}">
+    <form data-pending="Anmeldung wird geprüft …" data-auth-feedback data-login-feedback method="post" action="{% url 'account_login' %}">
       {% csrf_token %}{{ redirect_field }}{{ form.non_field_errors }}
       <label for="{{ form.login.id_for_label }}">E-Mail oder Benutzername</label>{{ form.login }}{{ form.login.errors }}
       <label for="{{ form.password.id_for_label }}">Passwort</label>{{ form.password }}{{ form.password.errors }}
@@ -31,7 +31,7 @@
 {% if app_brand %}{% include "account/app_brand.html" with app=app_brand %}{% endif %}
 <h1>{% if app_brand %}Bei {{ app_brand.name }} anmelden{% else %}Anmelden{% endif %}</h1>
 {% if not SOCIALACCOUNT_ONLY %}
-<form data-auth-feedback data-login-feedback method="post" action="{% url 'account_login' %}">
+<form data-pending="Anmeldung wird geprüft …" data-auth-feedback data-login-feedback method="post" action="{% url 'account_login' %}">
   {% csrf_token %}
   {{ form.as_p }}
   {{ redirect_field }}

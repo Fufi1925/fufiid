@@ -409,6 +409,11 @@ class AccountTests(TestCase):
         settings_page = self.client.get(reverse("account_settings"), **headers)
         self.assertContains(settings_page, reverse("two_factor_settings"))
         self.assertContains(settings_page, "Fingerabdruck und PIN")
+        self.assertContains(settings_page, "fuff-interactions.js")
+        self.assertContains(settings_page, reverse("delete_account"))
+        self.assertNotContains(settings_page, "Kontodetails")
+        self.assertNotContains(settings_page, "JSON-Datei")
+        self.assertEqual(self.client.get("/account/einstellungen/export/", **headers).status_code, 404)
         self.assertNotContains(settings_page, 'href="/android/biometrics/"')
         two_factor = self.client.get(reverse("two_factor_settings"), **headers)
         self.assertContains(two_factor, "Authenticator-App")
@@ -437,6 +442,7 @@ class AccountTests(TestCase):
         for chunk in apk.streaming_content:
             digest.update(chunk)
             size += len(chunk)
+        self.assertGreaterEqual(size, 10_000_000)
         self.assertEqual(metadata["size"], size)
         self.assertEqual(metadata["sha256"], digest.hexdigest())
         self.assertEqual(self.client.post(reverse("android_update")).status_code, 405)
@@ -470,7 +476,7 @@ class AccountTests(TestCase):
         self.assertRedirects(self.client.post(removal), profile)
         self.assertEqual(self.client.get(reverse("avatar")).status_code, 404)
 
-    def test_mobile_filters_and_downloads_are_account_scoped(self):
+    def test_mobile_filters_are_account_scoped(self):
         from datetime import timedelta
 
         from .models import AppRecord, SecurityEvent
@@ -484,11 +490,12 @@ class AccountTests(TestCase):
         SecurityEvent.objects.create(user=self.user, action="Anmeldung", detail="Aktuelles Gerät")
         SecurityEvent.objects.create(user=stranger, action="Sitzung beendet", detail="Fremdes Gerät")
         filters = {"filter": "sessions", "period": 7, "q": "Gerät"}
-        self.assertContains(self.client.get(reverse("account_activity"), filters, **headers), "Aktuelles Gerät")
-        response = self.client.get(reverse("activity_export"), filters, **headers)
-        self.assertEqual([row["detail"] for row in response.json()["events"]], ["Aktuelles Gerät"])
-        self.assertEqual(self.client.get(reverse("account_export"), **headers).json()["email"], "te•••t@e•••t")
-        self.assertEqual(Client().get(reverse("activity_export")).status_code, 302)
+        response = self.client.get(reverse("account_activity"), filters, **headers)
+        self.assertContains(response, "Aktuelles Gerät")
+        self.assertNotContains(response, "Fremdes Gerät")
+        self.assertNotContains(response, "September")
+        self.assertNotContains(response, "als JSON herunterladen")
+        self.assertEqual(self.client.get("/account/aktivitaeten/export/", **headers).status_code, 404)
 
         self.issue(self.user, self.app, "openid email")
         self.issue(self.user, self.other, "openid")
@@ -499,7 +506,8 @@ class AccountTests(TestCase):
         privacy = self.client.get(reverse("account_check"), {"view": "privacy"}, **headers)
         self.assertContains(privacy, reverse("account_app_detail", args=[self.app.pk]))
         detail = self.client.get(reverse("account_app_detail", args=[self.app.pk]), {"format": "json"}, **headers)
-        self.assertEqual(detail.json()["record_count"], 1)
+        self.assertContains(detail, "Gespeicherte App-Daten")
+        self.assertNotContains(detail, "als JSON herunterladen")
         self.assertNotContains(detail, "excluded")
 
     def test_end_other_devices_keeps_current_login(self):

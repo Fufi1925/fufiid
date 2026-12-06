@@ -1,9 +1,9 @@
-<div class="greeting"><h1>Hallo, {{ user.first_name|default:display_username }},</h1><p>schön, dass du da bist.</p></div>
+<div class="greeting"><h1>Hallo, {{ user.first_name|default:display_username }},</h1><p>Verwalte dein Konto und deine Zugriffe.</p></div>
 <a class="identity mcard" href="{{ profile_url }}">
   {% if user.avatar %}<img class="portrait" src="{% url 'avatar' %}" alt="">{% else %}<span class="portrait">{% include 'mobile/icon.html' with name='user-round' %}</span>{% endif %}
   <span class="identity-text"><strong>{{ display_username }}</strong><small>{{ masked_email }}</small></span><span class="successchip">{% include 'mobile/icon.html' with name='check' %} Angemeldet</span>
 </a>
 <div class="overview-actions">
-  {% include 'mobile/row.html' with href=apps_url icon='layout-grid' label='Verbundene Apps' description='Apps und Dienste, die mit deiner Fuff ID verknüpft sind.' %}
-  {% include 'mobile/row.html' with href=devices_url icon='laptop' label='Geräte' description='Geräte, auf denen du mit deiner Fuff ID angemeldet bist.' %}
+  {% include 'mobile/row.html' with href=apps_url icon='layout-grid' label='Verbundene Apps' description='App-Berechtigungen ansehen' %}
+  {% include 'mobile/row.html' with href=devices_url icon='laptop' label='Geräte' description='Aktive Sitzungen prüfen' %}
 </div>

@@ -25,8 +25,8 @@ fi
 echo "204b2fc2b0f4e888dc0ef748b58090def1bf4185068d36abbb94841dbc7107a8  $r8" | sha256sum --check
 java -cp "$r8" com.android.tools.r8.D8 --min-api 30 --lib "$sdk" --output "$build/dex" "$build/app.jar" "$build/webkit.jar"
 (cd "$build/dex" && zip -q "$build/base.apk" classes.dex)
-# Keep the requested decimal 5 MB download size without adding runtime code.
-min_apk_bytes=5000000
+# Keep the requested decimal 10 MB download size without adding runtime code.
+min_apk_bytes=10000000
 apk_bytes=$(stat -c %s "$build/base.apk")
 if (( apk_bytes < min_apk_bytes )); then
     truncate -s "$(( min_apk_bytes - apk_bytes ))" "$build/package-size"

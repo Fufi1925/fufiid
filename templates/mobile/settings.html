@@ -12,13 +12,11 @@
 <a class="mrow" href="/android/device-lock/">{% include 'mobile/icon.html' with name='lock-keyhole' %}<span><strong>Fingerabdruck und PIN</strong><small data-lock-state>App-Sperre verwalten</small></span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>
 
 </div>
-<h2 class="group-title">Kontocheck und Datenschutz</h2>
+<h2 class="group-title">Sicherheit und Datenschutz</h2>
 <div class="mcard rows prefs">
   {% url 'account_check' as check_url %}
   {% include 'mobile/row.html' with href=check_url icon='shield-check' label='Sicherheitscheck' description='Anmeldemethoden und aktive Sitzungen prüfen' %}
   {% with privacy_url=check_url|add:'?view=privacy' %}{% include 'mobile/row.html' with href=privacy_url icon='mail' label='Datenschutzcheck' description='Apps mit E-Mail-Berechtigung ansehen' %}{% endwith %}
-  {% url 'account_export' as export_url %}
-  {% include 'mobile/row.html' with href=export_url icon='database' label='Kontozusammenfassung herunterladen' description='JSON-Datei mit Profil und Kontoübersicht' %}
 </div>
 <h2 class="group-title">Aktivität &amp; Zugriff</h2>
 <div class="mcard rows prefs">
@@ -38,13 +36,14 @@
   {% url 'mfa_view_recovery_codes' as recovery_url %}
   {% include 'mobile/row.html' with href=recovery_url icon='key-round' label='Wiederherstellungscodes' description='Zugang ohne dein übliches Gerät' %}
 {% endif %}
+{% url 'delete_account' as deletion_url %}
+{% include 'mobile/row.html' with href=deletion_url icon='user-round' label='Konto löschen' description='Kontolöschung prüfen' %}
 {% url 'account_logout' as signout %}{% include 'mobile/row.html' with href=signout icon='log-out' label='Abmelden' description='Diese Sitzung beenden' %}
 </div>
-<details class="mcard account-details"><summary>Kontodetails</summary><dl><dt>Konto-ID</dt><dd>{{ user.pk }}</dd></dl><a href="{% url 'delete_account' %}">Konto löschen</a></details>
 
 {% if 'FuffIDUpdater/1' in request.META.HTTP_USER_AGENT %}
 <h2 class="group-title">App</h2>
 <div class="mcard rows prefs">
-  {% include 'mobile/row.html' with href='/android/check-update/' icon='smartphone' label='App-Updates' description='Auf eine neue Android-Version prüfen' %}
+  {% include 'mobile/row.html' with href='/android/check-update/' icon='smartphone' label='App-Updates' description='Nach Android-Updates suchen' %}
 </div>
 {% endif %}

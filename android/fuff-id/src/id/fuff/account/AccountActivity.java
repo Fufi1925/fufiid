@@ -2,7 +2,6 @@ package id.fuff.account;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.app.DownloadManager;
 import android.app.KeyguardManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -18,7 +17,6 @@ import android.hardware.fingerprint.FingerprintManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.CancellationSignal;
-import android.os.Environment;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
@@ -128,7 +126,6 @@ public final class AccountActivity extends Activity {
                 return true;
             }
         });
-        web.setDownloadListener((url, agent, disposition, type, length) -> saveExport(url, agent));
         shell.addView(web, new FrameLayout.LayoutParams(-1, -1));
 
     }
@@ -140,39 +137,6 @@ public final class AccountActivity extends Activity {
             Uri image = resultCode == RESULT_OK && data != null ? data.getData() : null;
             picker.onReceiveValue(image != null && "content".equals(image.getScheme())
                     ? new Uri[] {image} : null);
-        }
-    }
-
-    private void saveExport(String url, String agent) {
-        Uri uri = Uri.parse(url);
-        if (!trusted(uri) || (lockedSetting() && !unlocked)) return;
-        String path = uri.getPath();
-        String filename;
-        if ("/account/einstellungen/export/".equals(path)) {
-            filename = "fuff-id-konto";
-        } else if ("/account/aktivitaeten/export/".equals(path)) {
-            filename = "fuff-id-aktivitaet";
-        } else if (path != null && path.matches("/account/apps/[0-9]+/")
-                && "json".equals(uri.getQueryParameter("format"))) {
-            filename = "fuff-id-app-zugriff";
-        } else {
-            return;
-        }
-        String cookie = CookieManager.getInstance().getCookie(ROOT);
-        if (cookie == null) return;
-        DownloadManager.Request download = new DownloadManager.Request(uri)
-                .addRequestHeader("Cookie", cookie)
-                .addRequestHeader("User-Agent", agent)
-                .setTitle(filename + ".json")
-                .setMimeType("application/json")
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,
-                        filename + "-" + System.currentTimeMillis() + ".json")
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-        try {
-            getSystemService(DownloadManager.class).enqueue(download);
-            toast("Export wird in Downloads gespeichert.");
-        } catch (IllegalStateException | SecurityException error) {
-            toast("Der Export konnte nicht gespeichert werden.");
         }
     }
 

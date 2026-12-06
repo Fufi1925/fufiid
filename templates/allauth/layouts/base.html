@@ -11,6 +11,8 @@
   {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
   <link rel="stylesheet" href="{% static 'fuff-mobile.css' %}">
   <link rel="stylesheet" href="{% static 'account-panels.css' %}">
+  <link rel="stylesheet" href="{% static 'fuff-interactions.css' %}">
+  <script defer src="{% static 'fuff-interactions.js' %}"></script>
   {% elif 'FuffIDAndroid/1' in request.META.HTTP_USER_AGENT %}
   <link rel="stylesheet" href="{% static 'fuff-android.css' %}">
   {% endif %}
@@ -37,7 +39,9 @@
   </nav>
 </header>
 <main id="inhalt" class="container {% block main_class %}narrow{% endblock %}">
-  {% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+  {% if 'FuffIDAndroid/2' not in request.META.HTTP_USER_AGENT %}
+    {% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+  {% endif %}
   {% block body %}{% block content %}{% endblock %}{% endblock %}
 </main>
 <footer class="container site-footer">
@@ -48,6 +52,7 @@
 {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT and user.is_authenticated %}
 {% if section or '/accounts/2fa/' in request.path and 'reauthenticate' not in request.path %}{% include 'mobile/nav.html' %}{% endif %}
 {% endif %}
+{% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}{% include 'mobile/feedback.html' %}{% endif %}
 {% block extra_body %}{% endblock %}
 </body>
 </html>

@@ -6,22 +6,21 @@
 <div class="task-screen account-panels">
   {% url 'account_apps' as back_url %}{% include 'mobile/back.html' %}
   <div class="connection-title">{% include 'mobile/connection_icon.html' %}<div><h1>{{ entry.app.name }}</h1><span>Verbunden</span></div></div>
-  <p>Letzter ausgestellter Zugriff am {{ entry.latest_token|date:"d.m.Y" }} um {{ entry.latest_token|date:"H:i" }} UTC.</p>
+  <p>Zugriff erteilt am {{ entry.latest_token|date:"d.m.Y, H:i" }} UTC.</p>
   <h2>Erteilte Berechtigungen</h2>
   <ul class="connection-permissions">
     {% for permission in entry.permissions %}<li>{% include 'mobile/icon.html' with name='check' %}{{ permission }}</li>{% empty %}<li>Keine Berechtigungen eingetragen.</li>{% endfor %}
   </ul>
-  <a class="quiet-action" href="?format=json">Berechtigungen als JSON herunterladen</a>
   <h2>Gespeicherte App-Daten</h2>
   <ul class="connection-permissions">
     {% for record in app_records %}<li><span>{{ record.key }}<small>Geändert am {{ record.updated|date:"d.m.Y, H:i" }} UTC</small></span></li>
     {% empty %}<li>Für diese App sind keine Datensätze gespeichert.</li>{% endfor %}
   </ul>
-  <details class="connection-revoke">
+  <details class="connection-revoke mcard account-details">
     <summary>Zugriff widerrufen</summary>
     <p>Die App muss dich erneut um Erlaubnis bitten. Bereits bei der App gespeicherte Daten werden dabei nicht gelöscht.</p>
     <form action="{% url 'disconnect' entry.app.pk %}" method="post">
-      {% csrf_token %}<button type="submit" class="outline">Zugriff widerrufen</button>
+      {% csrf_token %}<button type="submit" class="outline" data-pending="Zugriff wird widerrufen …">Zugriff widerrufen</button>
     </form>
   </details>
 </div>
