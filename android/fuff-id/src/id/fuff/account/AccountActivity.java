@@ -99,7 +99,7 @@ public final class AccountActivity extends Activity {
                         ("fuschid".equals(uri.getScheme()) && "login".equals(uri.getHost()) &&
                          "/callback".equals(uri.getPath()) && req.hasGesture()))) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
-                    catch (ActivityNotFoundException e) { toast("Keine passende App installiert."); }
+                    catch (ActivityNotFoundException e) { showNotice("Keine passende App installiert."); }
                 }
                 return true;
             }
@@ -121,7 +121,7 @@ public final class AccountActivity extends Activity {
                 } catch (ActivityNotFoundException error) {
                     profileImagePicker = null;
                     result.onReceiveValue(null);
-                    toast("Kein Dateiauswahldialog verfügbar.");
+                    showNotice("Kein Dateiauswahldialog verfügbar.");
                 }
                 return true;
             }
@@ -619,5 +619,9 @@ public final class AccountActivity extends Activity {
         LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l;
     }
     private int dp(int value) { return Math.round(getResources().getDisplayMetrics().density * value); }
-    private void toast(String message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }
+    private void showNotice(String message) {
+        if (inForeground && !isFinishing()) {
+            new CardDialog(this, "Fuff ID", message, "Schließen", null, null).show();
+        }
+    }
 }

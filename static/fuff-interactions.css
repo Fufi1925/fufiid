@@ -18,7 +18,7 @@ body:has(.appnav) :is(.app-progress,.app-messages) {
 }
 @keyframes app-spin {to {transform:rotate(360deg)}}
 .app-messages {display:grid;gap:8px;max-height:45dvh;overflow:auto}
-.app-message {pointer-events:auto;animation:app-message-in .18s ease-out}
+.app-message {pointer-events:auto}
 .app-message>span {flex:1;min-width:0;overflow-wrap:anywhere}
 .app-message .mi {width:19px;height:19px}
 .app-message-error {border-color:#ad6969}
@@ -29,7 +29,7 @@ body:has(.appnav) :is(.app-progress,.app-messages) {
 .app-action-pending {cursor:wait;opacity:.72}
 @keyframes app-message-in {from {opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce) {
-    .app-spinner,.app-message {animation:none}
+    .app-spinner {animation:none}
 }
 
 /* Shared touch and keyboard details for account screens. */
@@ -105,3 +105,77 @@ main input[autocomplete="one-time-code"] {font-variant-numeric:tabular-nums;lett
 .signin .login-alternatives {text-align:center}
 .app-progress [role="status"] {line-height:1.35}
 .profile-hero small {overflow-wrap:anywhere}
+
+.app-message {animation:app-message-rise .55s cubic-bezier(.22,1,.36,1) both}
+@keyframes app-message-rise {
+    from {opacity:0;transform:translateY(34px) scale(.98)}
+    to {opacity:1;transform:translateY(0) scale(1)}
+}
+.app-progress:not([hidden]) {animation:app-message-rise .26s cubic-bezier(.22,1,.36,1) both}
+.app-dialog {
+    box-sizing:border-box;width:min(380px,calc(100% - 32px));max-width:none;
+    padding:22px;border:1px solid #494949;border-radius:16px;
+    background:#202020;color:#fafafa;box-shadow:0 12px 40px #000b;
+    overflow-wrap:anywhere;
+}
+.app-dialog[open] {
+    display:block;animation:app-message-rise .3s cubic-bezier(.22,1,.36,1) both;
+}
+.app-dialog::backdrop {background:#000a}
+.app-dialog h2 {margin:0 0 8px;color:inherit;font-size:20px}
+.app-dialog p {margin:0 0 18px;color:#bebebe}
+.app-dialog-actions {display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.app-dialog-actions button {
+    margin:0;padding:8px 13px;min-height:44px;width:auto;
+    color:#f4f4f4;background:#343434;border:1px solid #555;border-radius:8px;
+}
+.app-dialog-actions button.outline {background:#242424}
+.appnav-indicator {
+    position:absolute;left:0;top:6px;bottom:max(6px,env(safe-area-inset-bottom));
+    width:33.333333%;pointer-events:none;
+}
+.appnav:has(a:nth-of-type(2)[aria-current]) .appnav-indicator {transform:translateX(100%)}
+.appnav:has(a:nth-of-type(3)[aria-current]) .appnav-indicator {transform:translateX(200%)}
+.appnav:has([aria-current]) .appnav-indicator::before {
+    content:"";position:absolute;inset:1px 5px;
+    width:min(92px,calc(100% - 10px));margin-inline:auto;
+    background:#292929;border-radius:24px;
+}
+.appnav>a {position:relative}
+.appnav a[aria-current] span {background:transparent}
+.appnav a span,.mrow,.connection-card,.app-dismiss,.app-dialog button {
+    transition:background-color .18s ease, color .18s ease, opacity .18s ease;
+}
+.mrow>.mi:last-child,.connection-card>.mi:last-child {transition:transform .18s ease}
+.mrow:active>.mi:last-child,.connection-card:active>.mi:last-child {transform:translateX(2px)}
+.keycard details[open] div,.account-details[open]>form {
+    animation:app-message-rise .23s cubic-bezier(.22,1,.36,1) both;
+}
+@media (prefers-reduced-motion:reduce) {
+    .app-message,.app-progress:not([hidden]),.app-dialog[open],
+    .keycard details[open] div,.account-details[open]>form {animation:none}
+    .appnav a span,.mrow,.connection-card,.app-dismiss,.app-dialog button,
+    .mrow>.mi:last-child,.connection-card>.mi:last-child {transition:none}
+}
+main .email-management .email-dialog-open {
+    width:auto;min-height:44px;margin:6px 0;padding:8px 12px;
+    background:#282828;color:#f0f0f0;border:1px solid #525252;border-radius:8px;font-size:14px;
+}
+main.narrow .email-management .app-dialog form:has(button) {
+    margin:0;padding:8px 0 0;background:none;border:0;
+}
+body:has(.app-dialog[open]) .app-progress:not([hidden]) {display:none}
+.app-dialog form[aria-busy="true"]::after {
+    content:"";display:inline-block;width:16px;height:16px;vertical-align:middle;
+    border:2px solid #6f6f6f;border-top-color:#fff;border-radius:50%;animation:app-spin .75s linear infinite;
+}
+@media (prefers-reduced-motion:reduce) {
+    .app-dialog form[aria-busy="true"]::after {animation:none}
+}
+dialog.app-dialog[open] {
+    position:fixed;inset:0 auto auto 50%;top:50%;
+    margin:0;translate:-50% -50%;
+    width:min(380px,calc(100vw - 32px));max-width:calc(100vw - 32px);
+    max-height:calc(100dvh - 32px);overflow:auto;
+}
+dialog.app-dialog[open] {box-sizing:border-box;min-width:0}

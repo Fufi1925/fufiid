@@ -5,7 +5,7 @@
 {% if messages %}
 <div class="app-messages" aria-label="Meldungen">
   {% for message in messages %}
-  <div class="app-message{% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %} app-message-error{% endif %}">
+  <div data-message-level="{{ message.level_tag }}" class="app-message{% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %} app-message-error{% endif %}">
     {% if message.level == DEFAULT_MESSAGE_LEVELS.SUCCESS %}{% include 'mobile/icon.html' with name='check' %}{% else %}{% include 'mobile/icon.html' with name='bell' %}{% endif %}
     <span {% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}role="alert"{% else %}role="status"{% endif %}>{{ message }}</span>
     <button hidden type="button" class="app-dismiss" data-dismiss-message aria-label="Meldung schließen">×</button>
@@ -13,3 +13,12 @@
   {% endfor %}
 </div>
 {% endif %}
+
+<dialog class="app-dialog" data-app-dialog aria-labelledby="app-dialog-title" aria-describedby="app-dialog-description">
+  <h2 id="app-dialog-title"></h2>
+  <p id="app-dialog-description"></p>
+  <div class="app-dialog-actions">
+    <button type="button" class="outline" data-dialog-cancel autofocus>Abbrechen</button>
+    <button type="button" data-dialog-confirm>Entfernen</button>
+  </div>
+</dialog>

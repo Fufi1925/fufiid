@@ -1,5 +1,6 @@
 from allauth.account import signals
 from allauth.mfa import signals as mfa_signals
+from django.contrib import messages
 from django.contrib.auth.signals import user_logged_in, user_logged_out
 from django.dispatch import receiver
 
@@ -14,6 +15,12 @@ def log_login(sender, request, user, **kwargs):
         defaults={"user": user, "label": request.headers.get("User-Agent", "Unbekannt")[:150]},
     )
     SecurityEvent.objects.create(user=user, action="Anmeldung", detail=session_label(request))
+
+
+@receiver(signals.user_logged_in)
+def show_app_login_confirmation(sender, request, **kwargs):
+    if "FuffIDAndroid/2" in request.headers.get("User-Agent", ""):
+        messages.success(request, "Du bist erfolgreich angemeldet.")
 
 
 @receiver(user_logged_out)

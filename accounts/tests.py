@@ -519,3 +519,13 @@ class AccountTests(TestCase):
         self.assertRedirects(current.post(endpoint), reverse("account_devices"))
         self.assertContains(current.get(reverse("dashboard")), "Hallo, testperson")
         self.assertEqual(other.get(reverse("dashboard")).status_code, 302)
+
+    def test_mobile_login_confirmation_is_shown_once(self):
+        headers = {"HTTP_USER_AGENT": "Mozilla/5.0 FuffIDAndroid/2"}
+        result = self.client.post(reverse("account_login"), {
+            "login": self.user.username, "password": self.password,
+        }, follow=True, **headers)
+        self.assertContains(result, "Du bist erfolgreich angemeldet.")
+        self.assertContains(result, 'data-message-level="success"')
+        self.assertNotContains(self.client.get(reverse("dashboard"), **headers),
+                               "Du bist erfolgreich angemeldet.")

@@ -1,7 +1,6 @@
 package id.fuff.account;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
@@ -10,7 +9,6 @@ import android.content.pm.SigningInfo;
 import android.net.Uri;
 import android.provider.Settings;
 import android.util.Log;
-import android.widget.Toast;
 
 import org.json.JSONObject;
 
@@ -45,7 +43,7 @@ final class AppUpdates {
     private String readyVersion;
     private String readyHash;
     private String shownHash;
-    private AlertDialog dialog;
+    private CardDialog dialog;
 
     AppUpdates(Activity activity, String origin, Runnable onUpdateReady) {
         this.activity = activity;
@@ -193,33 +191,33 @@ final class AppUpdates {
         if (closed || dialog != null) return;
         if (readyVersion == null || checking) {
             if (manual) {
-                Toast.makeText(activity, checking ? "Fuff ID prüft auf Updates."
-                        : "Kein Update verfügbar. Versuche es bei Bedarf später erneut.",
-                        Toast.LENGTH_SHORT).show();
+                showCard("App-Updates", checking ? "Fuff ID prüft auf Updates."
+                        : "Zurzeit ist kein Update verfügbar.", "Schließen", null, null);
             }
             return;
         }
         if (!manual && readyHash.equals(shownHash)) return;
         shownHash = readyHash;
-        dialog = new AlertDialog.Builder(activity)
-                .setTitle("Fuff ID " + readyVersion + " ist bereit")
-                .setMessage("Das Update wurde geladen. Bestätige die Installation in Android.")
-                .setNegativeButton("Später", null)
-                .setPositiveButton("Installieren", (window, choice) -> install())
-                .create();
-        dialog.setOnDismissListener(window -> dialog = null);
-        dialog.show();
+        showCard("Fuff ID " + readyVersion + " ist bereit",
+                "Das Update wurde geladen. Bestätige die Installation in Android.",
+                "Später", "Installieren", this::install);
+    }
+
+    private void showCard(String title, String message, String cancel, String action, Runnable callback) {
+        CardDialog card = new CardDialog(activity, title, message, cancel, action, callback);
+        dialog = card;
+        card.setOnDismissListener(window -> {
+            if (dialog == card) dialog = null;
+        });
+        card.show();
     }
 
     private void install() {
         try {
             if (!activity.getPackageManager().canRequestPackageInstalls()) {
-                new AlertDialog.Builder(activity)
-                        .setTitle("Installationsfreigabe")
-                        .setMessage("Android benötigt die Freigabe für Fuff ID als Installationsquelle.")
-                        .setNegativeButton("Später", null)
-                        .setPositiveButton("Android-Einstellungen", (window, choice) -> allowInstall())
-                        .show();
+                showCard("Installationsfreigabe",
+                        "Android benötigt die Freigabe für Fuff ID als Installationsquelle.",
+                        "Später", "Android-Einstellungen", this::allowInstall);
                 return;
             }
             Intent install = new Intent(Intent.ACTION_INSTALL_PACKAGE)
@@ -227,7 +225,7 @@ final class AppUpdates {
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             activity.startActivity(install);
         } catch (ActivityNotFoundException | SecurityException error) {
-            Toast.makeText(activity, "Android konnte den Installer nicht öffnen.", Toast.LENGTH_SHORT).show();
+            showCard("Installation", "Android konnte den Installer nicht öffnen.", "Schließen", null, null);
         }
     }
 
@@ -237,7 +235,7 @@ final class AppUpdates {
             activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.fromParts("package", activity.getPackageName(), null)));
         } catch (ActivityNotFoundException | SecurityException error) {
-            Toast.makeText(activity, "Android konnte die Einstellungen nicht öffnen.", Toast.LENGTH_SHORT).show();
+            showCard("Installationsfreigabe", "Android konnte die Einstellungen nicht öffnen.", "Schließen", null, null);
         }
     }
 
