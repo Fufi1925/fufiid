@@ -51,10 +51,12 @@ python -m django runserver 127.0.0.1:3100
 
 ## Eigene Apps integrieren
 
+Für Android gibt es eine [vollständige Integrationsanleitung](docs/android-login-integration.md) mit Erststart, App Links, Freigabe, Rücksprung, Sitzungen und Schlüsseln.
+
 1. Registriere im Entwicklerbereich pro App einen Client mit RS256, einer festen Redirect-URL und den gewünschten Berechtigungen. Die Test-App verwendet einen öffentlichen Client. Native Apps starten den Login im Systembrowser und verwenden eine registrierte App-Link-URL.
 2. Lade die Discovery-Konfiguration von `/.well-known/openid-configuration` am Issuer. Verwende Authorization Code mit PKCE S256, zufälligem `state` und `nonce`. Lass eine etablierte OIDC-Bibliothek Issuer, Signatur über JWKS, Algorithmus, Audience, Ablauf und Nonce prüfen.
-3. Verwende `openid` für die Identität, `profile` für den Anzeigenamen und `data` für den Datenspeicher. Identifiziere Nutzer mit dem Paar aus `iss` und `sub`. Bewahre native Tokens im Keystore oder Keychain auf. Serverseitige Clients halten Tokens auf ihrem Server.
-4. Übermittle Access-Tokens im Header `Authorization: Bearer …`. Access-Tokens laufen nach fünf Minuten ab. Neu ausgegebene Refresh-Tokens ersetzen die alten. Bei Abmeldung stellt Discovery den Widerrufsendpunkt bereit.
+3. Verwende `openid` für die Identität, `profile` für den Anzeigenamen und `data` für den Datenspeicher. Identifiziere Nutzer mit dem Paar aus `iss` und `sub`. Verschlüssele native Tokens mit einem Schlüssel aus dem Android Keystore oder verwahre sie im jeweiligen Plattform-Tresor. Serverseitige Clients halten Tokens auf ihrem Server.
+4. Übermittle Access-Tokens im Header `Authorization: Bearer …`. Access-Tokens laufen nach fünf Minuten ab. Neu ausgegebene Refresh-Tokens ersetzen die alten. Bei Abmeldung kannst du den Widerrufsendpunkt `/revoke_token/` verwenden.
 
 | Methode | Pfad | Verhalten |
 |---|---|---|
