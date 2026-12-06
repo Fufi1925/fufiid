@@ -1,0 +1,16 @@
+<h1>Profil</h1>
+<section class="mcard profile-hero" aria-label="Dein Profil">
+  {% if user.avatar %}<img class="profile-portrait" src="{% url 'avatar' %}" width="80" height="80" alt="">
+  {% else %}<span class="profile-portrait" aria-hidden="true">{{ display_username|first|upper }}</span>{% endif %}
+  <div class="profile-text">
+    <strong>{{ user.get_full_name|default:display_username }}</strong>
+    <span aria-label="Teilweise ausgeblendete E-Mail-Adresse">{{ masked_email }}</span>
+    {% if email_verified %}<small>E-Mail bestätigt</small>{% endif %}
+  </div>
+</section>
+<h2 class="group-title">Profil bearbeiten</h2>
+<div class="mcard rows prefs">
+  {% include 'mobile/row.html' with href='?edit=name' icon='pencil' label='Name bearbeiten' %}
+  {% url 'account_email' as email_url %}{% include 'mobile/row.html' with href=email_url icon='mail' label='E-Mail-Adressen verwalten' %}
+  {% include 'mobile/row.html' with href='?edit=picture' icon='image' label='Profilbild ändern' %}
+</div>

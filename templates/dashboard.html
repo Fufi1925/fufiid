@@ -24,7 +24,7 @@
     </nav>
   </aside>
 
-  <div class="account-body">
+  <div class="account-body"{% if mobile_app %}{% if section == 'uebersicht' or section == 'profil' or section == 'einstellungen' %} data-tab-page{% endif %}{% endif %}>
     {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT and section == 'uebersicht' %}{% include 'mobile/overview.html' %}
     {% elif 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT and section == 'profil' %}{% include 'mobile/profile.html' %}
     {% elif 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT and section == 'einstellungen' %}{% include 'mobile/settings.html' %}
@@ -105,4 +105,7 @@
     {% endif %}
   </div>
 </div>
+{% if mobile_app and section == 'uebersicht' or mobile_app and section == 'einstellungen' %}
+  <template data-tab-profile>{% include 'mobile/profile_summary.html' %}</template>
+{% endif %}
 {% endblock %}

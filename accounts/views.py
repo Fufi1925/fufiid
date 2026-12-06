@@ -81,6 +81,8 @@ def dashboard(request, section="uebersicht"):
         context["display_username"] = mask_email(user.username) if "@" in user.username else user.username
     if request.method == "POST" and section == "uebersicht":
         section = context["section"] = "profil"
+    if mobile_app and section in ("uebersicht", "profil", "einstellungen"):
+        context["email_verified"] = verified_email(user)
     if section == "profil":
         form = ProfileForm(
             request.POST if request.method == "POST" else None,
@@ -107,8 +109,6 @@ def dashboard(request, section="uebersicht"):
             messages.success(request, "Profil gespeichert.")
             return redirect("account_profile")
         context["form"] = form
-        if mobile_app:
-            context["email_verified"] = verified_email(user)
     elif section == "geraete":
         devices = active_devices(user)
         device_filter = request.GET.get("filter", "")
@@ -145,7 +145,6 @@ def dashboard(request, section="uebersicht"):
             context["passkeys_count"] = methods.count("webauthn")
             context["has_totp"] = "totp" in methods
             context["has_recovery_codes"] = "recovery_codes" in methods
-            context["email_verified"] = verified_email(user)
             context["connection_count"] = len(connected_apps(user))
             context["last_login"] = user.last_login
     return render(request, "dashboard.html", context)

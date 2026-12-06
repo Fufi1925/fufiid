@@ -179,3 +179,17 @@ dialog.app-dialog[open] {
     max-height:calc(100dvh - 32px);overflow:auto;
 }
 dialog.app-dialog[open] {box-sizing:border-box;min-width:0}
+
+main.tab-page-moving {overflow-x:clip}
+.tab-page-moving .account-layout {position:relative}
+.tab-page-moving [data-tab-page] {pointer-events:none}
+.tab-page-preview {
+    position:absolute;inset:0 0 auto;pointer-events:none;
+}
+.appnav a span {transition:background-color .18s ease, color .18s ease, scale .15s ease}
+.appnav a:active span {scale:.96}
+.appnav-moving a {cursor:wait}
+@media (prefers-reduced-motion:reduce) {
+    .appnav a span {transition:none}
+    .appnav a:active span {scale:1}
+}
