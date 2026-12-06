@@ -1,6 +1,6 @@
 {% load i18n %}
 <h1>Einstellungen</h1>
-<a class="mcard identity settings-id" href="{{ profile_url }}">{% if user.avatar %}<img class="portrait" src="{% url 'avatar' %}" alt="">{% else %}<span class="portrait">{{ user.username|first|upper }}</span>{% endif %}<span class="identity-text"><strong>{{ user.get_full_name|default:user.username }}</strong><small>{{ user.email }}</small></span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>
+<a class="mcard identity settings-id" href="{{ profile_url }}">{% if user.avatar %}<img class="portrait" src="{% url 'avatar' %}" alt="">{% else %}<span class="portrait">{{ display_username|first|upper }}</span>{% endif %}<span class="identity-text"><strong>{{ user.get_full_name|default:display_username }}</strong><small>{{ masked_email }}</small></span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>
 <h2 class="group-title">Anmeldung &amp; Schutz</h2>
 <div class="mcard rows prefs">
 {% url 'two_factor_settings' as factor_url %}
@@ -11,6 +11,14 @@
 {% if has_totp %}{% url 'mfa_deactivate_totp' as codes %}{% include 'mobile/row.html' with href=codes icon='smartphone' label='Authentifizierungscodes' description='Aktiv · Sechsstelliger Code' %}{% else %}{% url 'mfa_activate_totp' as codes %}{% include 'mobile/row.html' with href=codes icon='smartphone' label='Authentifizierungscodes' description='Noch nicht eingerichtet' %}{% endif %}
 <a class="mrow" href="/android/device-lock/">{% include 'mobile/icon.html' with name='lock-keyhole' %}<span><strong>Fingerabdruck und PIN</strong><small data-lock-state>App-Sperre verwalten</small></span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>
 
+</div>
+<h2 class="group-title">Kontocheck und Datenschutz</h2>
+<div class="mcard rows prefs">
+  {% url 'account_check' as check_url %}
+  {% include 'mobile/row.html' with href=check_url icon='shield-check' label='Sicherheitscheck' description='Anmeldemethoden und aktive Sitzungen prüfen' %}
+  {% with privacy_url=check_url|add:'?view=privacy' %}{% include 'mobile/row.html' with href=privacy_url icon='mail' label='Datenschutzcheck' description='Apps mit E-Mail-Berechtigung ansehen' %}{% endwith %}
+  {% url 'account_export' as export_url %}
+  {% include 'mobile/row.html' with href=export_url icon='database' label='Kontozusammenfassung herunterladen' description='JSON-Datei mit Profil und Kontoübersicht' %}
 </div>
 <h2 class="group-title">Aktivität &amp; Zugriff</h2>
 <div class="mcard rows prefs">

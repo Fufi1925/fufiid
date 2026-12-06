@@ -9,6 +9,6 @@
     {% include 'mobile/icon.html' with name='chevron-right' %}
   </a>
 {% empty %}
-  <p class="activity-empty">Aktuell sind keine Apps verbunden.</p>
+  <p class="activity-empty">{% if app_query or app_has_data %}Keine Apps für diese Auswahl.{% else %}Aktuell sind keine Apps verbunden.{% endif %}</p>
 {% endfor %}
 </div>

@@ -23,3 +23,9 @@
 .login-alternatives {display:flex;align-items:center;gap:10px;justify-content:center;min-height:48px;margin-top:10px;border:1px solid #555;border-radius:10px;color:#fff;text-decoration:none;font-weight:600}
 .login-alternatives .mi {width:18px;height:18px}
 .login-actions a {padding:0 12px;background:#191919;border-radius:9px;text-decoration:none}
+.filter-form {margin:16px 0;padding:14px;border:1px solid #363636;border-radius:14px}
+.filter-form label {display:block}
+.filter-form button,.filter-form .quiet-action {margin-bottom:0}
+.filter-form .filter-check {display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.filter-form .filter-check input {flex:none;margin:0}
+main.narrow .task-screen .filter-form:has(button) {padding:14px;border:1px solid #363636;border-radius:14px;margin:16px 0}

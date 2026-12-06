@@ -97,3 +97,24 @@ main.narrow .task-screen form:has(button) {padding:0;border:0;background:transpa
 #copy-setup-status:not(:empty) {margin-top:10px;font-size:14px;color:#c5c5c9}
 .field-note {font-size:13px}
 .method-buttons .mrow {display:flex;text-align:left;background:#171717;border-color:#333}
+
+.profile-hero {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px;margin-top:18px;padding:17px}
+.profile-portrait {display:grid;place-items:center;width:clamp(54px,19vw,80px);height:clamp(54px,19vw,80px);object-fit:cover;border-radius:50%;background:#343434;color:#fff;font-size:26px}
+.profile-text {min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}
+.profile-text strong {font-size:clamp(18px,5vw,23px);line-height:1.2}
+.profile-text span {color:#bcbcbc}
+.profile-text small {width:fit-content;padding:3px 8px;border:1px solid #494949;border-radius:8px;font-size:12px}
+.profile-facts {margin:0;padding:0;list-style:none}
+.profile-facts>div,.profile-facts>li {padding:12px 15px}
+.profile-facts>*+* {border-top:1px solid #343434}
+.profile-facts dt {color:#bcbcbc;font-size:14px}
+.profile-facts dd {display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;margin:3px 0 0;overflow-wrap:anywhere}
+.profile-facts button {width:auto;margin:0;padding:5px 10px;font-size:14px}
+.profile-facts [hidden],.profile-portrait[hidden] {display:none}
+.editform .profile-portrait {margin-bottom:14px}
+.editform button {margin:16px 0 0}
+.editform h2,.device-card h2 {margin-top:0}
+.device-list {display:grid;gap:12px}
+.device-card {padding:16px;overflow-wrap:anywhere}
+.device-card form,.device-card form button {margin:0}
+.identity img.portrait {width:48px;height:48px;filter:none}

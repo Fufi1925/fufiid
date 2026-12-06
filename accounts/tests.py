@@ -421,3 +421,74 @@ class AccountTests(TestCase):
         self.assertEqual(response["Content-Type"], "application/vnd.android.package-archive")
         self.assertEqual(response["Content-Disposition"], 'attachment; filename="Fuff-ID.apk"')
         self.assertTrue(next(iter(response.streaming_content)).startswith(b"PK\x03\x04"))
+
+    def test_mobile_profile_masks_email_and_isolates_picture_update(self):
+        from io import BytesIO
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        self.client.force_login(self.user)
+        headers = {"HTTP_USER_AGENT": "Mozilla/5.0 FuffIDAndroid/2"}
+        profile = reverse("account_profile")
+        for page in ("account_profile", "dashboard", "account_settings"):
+            response = self.client.get(reverse(page), **headers)
+            self.assertContains(response, "te•••t@e•••t")
+            self.assertNotContains(response, self.user.email)
+        self.user.first_name = "Testname"
+        self.user.save(update_fields=["first_name"])
+        buffer = BytesIO()
+        Image.new("RGB", (18, 12), "orange").save(buffer, "PNG")
+        picture = SimpleUploadedFile("avatar.png", buffer.getvalue(), "image/png")
+        response = self.client.post(profile + "?edit=picture", {"picture": picture}, **headers)
+        self.assertRedirects(response, profile)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.first_name, "Testname")
+        self.assertTrue(self.user.avatar)
+        self.assertContains(self.client.get(profile, **headers), 'class="profile-portrait" src="/avatar/"')
+        removal = reverse("remove_avatar")
+        self.assertEqual(self.client.get(removal).status_code, 405)
+        self.assertRedirects(self.client.post(removal), profile)
+        self.assertEqual(self.client.get(reverse("avatar")).status_code, 404)
+
+    def test_mobile_filters_and_downloads_are_account_scoped(self):
+        from datetime import timedelta
+
+        from .models import AppRecord, SecurityEvent
+
+        self.client.force_login(self.user)
+        headers = {"HTTP_USER_AGENT": "Mozilla/5.0 FuffIDAndroid/2"}
+        stranger = get_user_model().objects.create_user("stranger", "stranger@example.test")
+        old = SecurityEvent.objects.create(user=self.user, action="Sitzung beendet", detail="September")
+        SecurityEvent.objects.filter(pk=old.pk).update(created=timezone.now() - timedelta(days=40))
+        SecurityEvent.objects.create(user=self.user, action="Sitzung beendet", detail="Aktuelles Gerät")
+        SecurityEvent.objects.create(user=self.user, action="Anmeldung", detail="Aktuelles Gerät")
+        SecurityEvent.objects.create(user=stranger, action="Sitzung beendet", detail="Fremdes Gerät")
+        filters = {"filter": "sessions", "period": 7, "q": "Gerät"}
+        self.assertContains(self.client.get(reverse("account_activity"), filters, **headers), "Aktuelles Gerät")
+        response = self.client.get(reverse("activity_export"), filters, **headers)
+        self.assertEqual([row["detail"] for row in response.json()["events"]], ["Aktuelles Gerät"])
+        self.assertEqual(self.client.get(reverse("account_export"), **headers).json()["email"], "te•••t@e•••t")
+        self.assertEqual(Client().get(reverse("activity_export")).status_code, 302)
+
+        self.issue(self.user, self.app, "openid email")
+        self.issue(self.user, self.other, "openid")
+        AppRecord.objects.create(user=self.user, application=self.app, key="demo", value={"secret": "excluded"})
+        response = self.client.get(reverse("account_apps"), {"data": 1, "q": "test", "sort": "name"}, **headers)
+        self.assertContains(response, reverse("account_app_detail", args=[self.app.pk]))
+        self.assertNotContains(response, reverse("account_app_detail", args=[self.other.pk]))
+        privacy = self.client.get(reverse("account_check"), {"view": "privacy"}, **headers)
+        self.assertContains(privacy, reverse("account_app_detail", args=[self.app.pk]))
+        detail = self.client.get(reverse("account_app_detail", args=[self.app.pk]), {"format": "json"}, **headers)
+        self.assertEqual(detail.json()["record_count"], 1)
+        self.assertNotContains(detail, "excluded")
+
+    def test_end_other_devices_keeps_current_login(self):
+        current, other = self.client, Client()
+        for client in (current, other):
+            client.force_login(self.user)
+        endpoint = reverse("end_other_devices")
+        self.assertEqual(current.get(endpoint).status_code, 405)
+        self.assertRedirects(current.post(endpoint), reverse("account_devices"))
+        self.assertContains(current.get(reverse("dashboard")), "Hallo, testperson")
+        self.assertEqual(other.get(reverse("dashboard")).status_code, 302)

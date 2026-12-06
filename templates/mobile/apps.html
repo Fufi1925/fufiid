@@ -1,0 +1,21 @@
+<h1>Verbundene Apps</h1>
+<p>Prüfe, welche Apps Zugriff auf dein Konto haben.</p>
+<form class="mcard filter-form" method="get">
+  <label for="app-query">App suchen</label>
+  <input type="search" id="app-query" name="q" value="{{ app_query }}" maxlength="100" placeholder="App-Name">
+  <label for="app-order">Sortierung</label>
+  <select id="app-order" name="sort">
+    <option value="recent">Zuletzt verwendet</option>
+    <option value="name"{% if app_order == 'name' %} selected{% endif %}>Name (A–Z)</option>
+  </select>
+  <label class="filter-check"><input type="checkbox" name="data" value="1"{% if app_has_data %} checked{% endif %}>Nur Apps mit gespeicherten Daten</label>
+  <button type="submit">Anwenden</button>
+  {% if app_query or app_has_data or app_order == 'name' %}<a class="quiet-action" href="{% url 'account_apps' %}">Filter zurücksetzen</a>{% endif %}
+</form>
+<div class="account-panels">{% include 'mobile/app_cards.html' %}</div>
+{% if records %}
+<h2>Gespeicherte Daten</h2>
+<ul class="mcard profile-facts">
+  {% for record in records %}<li>{{ record.application.name }} · {{ record.key }} <small>Version {{ record.version }}</small></li>{% endfor %}
+</ul>
+{% endif %}

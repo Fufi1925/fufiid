@@ -1,10 +1,45 @@
-<h1>Profil</h1><p>Deine Kontodaten bei Fuff ID.</p>
-<div class="mcard rows">
-<div class="identity">{% if user.avatar %}<img class="portrait" src="{% url 'avatar' %}" alt="">{% else %}<span class="portrait">{{ user.username|first|upper }}</span>{% endif %}<span class="identity-text"><strong>{{ user.get_full_name|default:user.username }}</strong><small>{{ user.email }}</small></span></div>
-{% include 'mobile/row.html' with href='?edit=name' icon='pencil' label='Name bearbeiten' %}
-{% url 'account_email' as email_url %}{% include 'mobile/row.html' with href=email_url icon='mail' label='E-Mail-Adresse ändern' %}
-{% include 'mobile/row.html' with href='?edit=picture' icon='image' label='Profilbild ändern' %}
+{% load static %}
+<h1>Profil</h1>
+<section class="mcard profile-hero" aria-label="Dein Profil">
+  {% if user.avatar %}<img class="profile-portrait" src="{% url 'avatar' %}" width="80" height="80" alt="">
+  {% else %}<span class="profile-portrait" aria-hidden="true">{{ display_username|first|upper }}</span>{% endif %}
+  <div class="profile-text">
+    <strong>{{ user.get_full_name|default:display_username }}</strong>
+    <span aria-label="Teilweise ausgeblendete E-Mail-Adresse">{{ masked_email }}</span>
+    {% if email_verified %}<small>E-Mail bestätigt</small>{% endif %}
+  </div>
+</section>
+<h2 class="group-title">Profil bearbeiten</h2>
+<div class="mcard rows prefs">
+  {% include 'mobile/row.html' with href='?edit=name' icon='pencil' label='Name bearbeiten' %}
+  {% url 'account_email' as email_url %}{% include 'mobile/row.html' with href=email_url icon='mail' label='E-Mail-Adressen verwalten' %}
+  {% include 'mobile/row.html' with href='?edit=picture' icon='image' label='Profilbild ändern' %}
 </div>
-{% if request.GET.edit or form.errors %}<form class="mcard editform" method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.non_field_errors }}
-{% if request.GET.edit == 'picture' %}{{ form.first_name.as_hidden }}{{ form.last_name.as_hidden }}{{ form.picture.as_field_group }}{% else %}{{ form.first_name.as_field_group }}{{ form.last_name.as_field_group }}{% endif %}
-<button type="submit">Änderung speichern</button></form>{% endif %}
+{% if request.GET.edit == 'name' or request.GET.edit == 'picture' or form.errors %}
+  <form class="mcard editform" method="post" enctype="multipart/form-data">
+    {% csrf_token %}{{ form.non_field_errors }}
+    {% if request.GET.edit == 'picture' %}
+      <h2>Profilbild ändern</h2>
+      <img class="profile-portrait" data-avatar-preview alt="Vorschau" hidden>
+      {{ form.picture.as_field_group }}
+      <small>Bis 250 KiB und 4 Megapixel.</small>
+    {% else %}
+      <h2>Name bearbeiten</h2>{{ form.first_name.as_field_group }}{{ form.last_name.as_field_group }}
+    {% endif %}
+    <button type="submit">Speichern</button>
+    <a class="quiet-action" href="{% url 'account_profile' %}">Abbrechen</a>
+  </form>
+  {% if request.GET.edit == 'picture' and user.avatar %}
+    <details class="mcard account-details"><summary>Profilbild entfernen</summary>
+      <form method="post" action="{% url 'remove_avatar' %}">{% csrf_token %}<button class="outline" type="submit">Entfernen</button></form>
+    </details>
+  {% endif %}
+{% endif %}
+<h2 class="group-title">Kontodaten</h2>
+<dl class="mcard profile-facts">
+  <div><dt>Mitglied seit</dt><dd>{{ user.date_joined|date:"j. F Y" }}</dd></div>
+  <div><dt>Benutzername</dt><dd><span>{{ display_username }}</span>{% if display_username == user.username %}<button hidden type="button" class="outline" data-copy="{{ display_username }}" aria-label="Benutzernamen kopieren">Kopieren</button>{% endif %}</dd></div>
+  <div><dt>Konto-ID</dt><dd><span>{{ user.pk }}</span><button hidden type="button" class="outline" data-copy="{{ user.pk }}" aria-label="Konto-ID kopieren">Kopieren</button></dd></div>
+</dl>
+<p data-copy-status role="status"></p>
+<script defer src="{% static 'fuff-mobile.js' %}"></script>

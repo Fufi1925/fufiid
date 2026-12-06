@@ -8,10 +8,22 @@
   <h1>Kontoaktivität</h1>
   <p>Anmeldungen, Abmeldungen und Änderungen an deinem Konto.</p>
   <nav class="activity-filters" aria-label="Aktivitäten filtern">
-    <a href="?" {% if not category %}aria-current="page"{% endif %}>Alle</a>
-    <a href="?filter=login" {% if category == 'login' %}aria-current="page"{% endif %}>Anmeldungen</a>
-    <a href="?filter=security" {% if category == 'security' %}aria-current="page"{% endif %}>Sicherheit</a>
+    {% for value, label in activity_categories %}
+    <a href="?filter={{ value }}&amp;q={{ query|urlencode }}&amp;period={{ period }}" {% if category == value %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
   </nav>
+  <form class="mcard filter-form" method="get">
+    <input type="hidden" name="filter" value="{{ category }}">
+    <label for="activity-query">Aktivitäten durchsuchen</label>
+    <input type="search" name="q" id="activity-query" maxlength="100" value="{{ query }}" placeholder="Ereignis oder Gerät">
+    <label for="activity-period">Zeitraum</label>
+    <select name="period" id="activity-period">
+      <option value="">Gesamter Zeitraum</option>
+      {% for days in activity_periods %}<option value="{{ days }}"{% if period == days %} selected{% endif %}>Letzte {{ days }} Tage</option>{% endfor %}
+    </select>
+    <button type="submit">Anwenden</button>
+  </form>
+  <a class="quiet-action" href="{% url 'activity_export' %}?filter={{ category }}&amp;q={{ query|urlencode }}&amp;period={{ period }}">Auswahl als JSON herunterladen</a>
   {% regroup events by created|date:"j. F Y" as days %}
   {% for day in days %}
     <h2 class="group-title">{{ day.grouper }}</h2>
@@ -30,9 +42,9 @@
   {% endfor %}
   {% if events.paginator.num_pages > 1 %}
     <nav class="activity-filters" aria-label="Weitere Aktivitäten">
-      {% if events.has_previous %}<a href="?filter={{ category|urlencode }}&amp;page={{ events.previous_page_number }}">Neuer</a>{% endif %}
+      {% if events.has_previous %}<a href="?filter={{ category }}&amp;q={{ query|urlencode }}&amp;period={{ period }}&amp;page={{ events.previous_page_number }}">Neuer</a>{% endif %}
       <span>{{ events.number }} / {{ events.paginator.num_pages }}</span>
-      {% if events.has_next %}<a href="?filter={{ category|urlencode }}&amp;page={{ events.next_page_number }}">Älter</a>{% endif %}
+      {% if events.has_next %}<a href="?filter={{ category }}&amp;q={{ query|urlencode }}&amp;period={{ period }}&amp;page={{ events.next_page_number }}">Älter</a>{% endif %}
     </nav>
   {% endif %}
 </div>

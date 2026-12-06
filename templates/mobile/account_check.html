@@ -1,0 +1,26 @@
+{% extends "allauth/layouts/base.html" %}
+{% block head_title %}{% if privacy %}Datenschutzcheck{% else %}Sicherheitscheck{% endif %} · Fuff ID{% endblock %}
+{% block content %}
+<div class="task-screen account-panels">
+  {% url 'account_settings' as back_url %}{% include 'mobile/back.html' %}
+  {% if privacy %}
+    <h1>Datenschutzcheck</h1>
+    <p>Diese Apps dürfen deine bestätigte E-Mail-Adresse lesen.</p>
+    <ul class="connection-permissions">
+      {% for entry in connections %}
+        <li><a href="{% url 'account_app_detail' entry.app.pk %}">{{ entry.app.name }}</a></li>
+      {% empty %}<li>Keine verbundene App hat diese Berechtigung.</li>{% endfor %}
+    </ul>
+  {% else %}
+    <h1>Sicherheitscheck</h1>
+    <ul class="connection-permissions">
+      <li><span><a href="{% url 'account_email' %}">E-Mail-Adresse</a><small>{% if email_verified %}Bestätigt{% else %}Bestätigung offen{% endif %}</small></span></li>
+      <li><span><a href="{% url 'mfa_list_webauthn' %}">Passkeys</a><small>{{ passkeys }} eingerichtet</small></span></li>
+      <li><span><a href="{% url 'two_factor_settings' %}">Zwei-Faktor-Anmeldung</a>
+        <small>Authenticator-App {% if totp %}aktiv{% else %}aus{% endif %} · E-Mail-Code {% if email_factor %}aktiv{% else %}aus{% endif %}</small></span></li>
+      <li><span><a href="{% url 'two_factor_settings' %}">Wiederherstellung</a><small>{% if recovery %}Codes eingerichtet{% else %}Keine Codes eingerichtet{% endif %}</small></span></li>
+      <li><span><a href="{% url 'account_devices' %}">Aktive Sitzungen</a><small>{{ devices }}</small></span></li>
+    </ul>
+  {% endif %}
+</div>
+{% endblock %}

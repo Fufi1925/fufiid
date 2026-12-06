@@ -11,6 +11,7 @@
   <ul class="connection-permissions">
     {% for permission in entry.permissions %}<li>{% include 'mobile/icon.html' with name='check' %}{{ permission }}</li>{% empty %}<li>Keine Berechtigungen eingetragen.</li>{% endfor %}
   </ul>
+  <a class="quiet-action" href="?format=json">Berechtigungen als JSON herunterladen</a>
   <h2>Gespeicherte App-Daten</h2>
   <ul class="connection-permissions">
     {% for record in app_records %}<li><span>{{ record.key }}<small>Geändert am {{ record.updated|date:"d.m.Y, H:i" }} UTC</small></span></li>

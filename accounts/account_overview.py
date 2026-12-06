@@ -35,6 +35,7 @@ def connected_apps(user):
     for entry in counts:
         connections[entry["application_id"]]["records"] = entry["total"]
     for entry in connections.values():
+        entry["shares_email"] = "email" in entry["scopes"]
         entry["permissions"] = [
             SCOPE_LABELS.get(scope, scope) for scope in sorted(entry.pop("scopes"))
         ]
@@ -54,3 +55,14 @@ def session_label(request):
         ("windows", "Windows"), ("macintosh", "macOS"), ("linux", "Linux"),
     ) if marker in agent), "")
     return f"{browser} · {platform}" if platform else browser
+
+def mask_email(address):
+    local, separator, domain = address.rpartition("@")
+    if not separator or not local or not domain:
+        return "•••"
+    # Keep at least one hidden character in each portion, including short addresses.
+    first = local[:2] if len(local) >= 4 else local[:1] if len(local) >= 3 else ""
+    last = local[-1:] if len(local) >= 3 else ""
+    domain_first = domain[:1] if len(domain) >= 3 else ""
+    domain_last = domain[-1:] if len(domain) >= 3 else ""
+    return f"{first}•••{last}@{domain_first}•••{domain_last}"

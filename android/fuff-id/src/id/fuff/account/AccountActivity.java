@@ -2,7 +2,7 @@ package id.fuff.account;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.DownloadManager;
 import android.app.KeyguardManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -18,6 +18,7 @@ import android.hardware.fingerprint.FingerprintManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.os.Environment;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
@@ -30,6 +31,7 @@ public final class AccountActivity extends Activity {
     private static final String HOST = "fufi.eu.pythonanywhere.com";
     private static final String ROOT = "https://" + HOST;
     private static final int DEVICE_CODE = BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+    private static final int PICK_PROFILE_IMAGE = 1;
     private static final String FINGERPRINT_ENABLED = "fingerprint_enabled";
     private WebView web;
     private FrameLayout shell;
@@ -39,7 +41,8 @@ public final class AccountActivity extends Activity {
     private TextView lockMessage;
     private CancellationSignal pinSignal;
     private CancellationSignal fingerprintSignal;
-    private AlertDialog fingerprintDialog;
+    private boolean settingUpFingerprint;
+    private ValueCallback<Uri[]> profileImagePicker;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -90,9 +93,76 @@ public final class AccountActivity extends Activity {
                 return true;
             }
         });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> result,
+                                                        FileChooserParams params) {
+                Uri page = Uri.parse(view.getUrl() == null ? "" : view.getUrl());
+                if (!trusted(page) || !"/account/profil/".equals(page.getPath())
+                        || profileImagePicker != null || (lockedSetting() && !unlocked)) {
+                    result.onReceiveValue(null);
+                    return true;
+                }
+                Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+                try {
+                    profileImagePicker = result;
+                    startActivityForResult(picker, PICK_PROFILE_IMAGE);
+                } catch (ActivityNotFoundException error) {
+                    profileImagePicker = null;
+                    result.onReceiveValue(null);
+                    toast("Kein Dateiauswahldialog verfügbar.");
+                }
+                return true;
+            }
+        });
+        web.setDownloadListener((url, agent, disposition, type, length) -> saveExport(url, agent));
         shell.addView(web, new FrameLayout.LayoutParams(-1, -1));
 
     }
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_PROFILE_IMAGE && profileImagePicker != null) {
+            ValueCallback<Uri[]> picker = profileImagePicker;
+            profileImagePicker = null;
+            Uri image = resultCode == RESULT_OK && data != null ? data.getData() : null;
+            picker.onReceiveValue(image != null && "content".equals(image.getScheme())
+                    ? new Uri[] {image} : null);
+        }
+    }
+
+    private void saveExport(String url, String agent) {
+        Uri uri = Uri.parse(url);
+        if (!trusted(uri) || (lockedSetting() && !unlocked)) return;
+        String path = uri.getPath();
+        String filename;
+        if ("/account/einstellungen/export/".equals(path)) {
+            filename = "fuff-id-konto";
+        } else if ("/account/aktivitaeten/export/".equals(path)) {
+            filename = "fuff-id-aktivitaet";
+        } else if (path != null && path.matches("/account/apps/[0-9]+/")
+                && "json".equals(uri.getQueryParameter("format"))) {
+            filename = "fuff-id-app-zugriff";
+        } else {
+            return;
+        }
+        String cookie = CookieManager.getInstance().getCookie(ROOT);
+        if (cookie == null) return;
+        DownloadManager.Request download = new DownloadManager.Request(uri)
+                .addRequestHeader("Cookie", cookie)
+                .addRequestHeader("User-Agent", agent)
+                .setTitle(filename + ".json")
+                .setMimeType("application/json")
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,
+                        filename + "-" + System.currentTimeMillis() + ".json")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+        try {
+            getSystemService(DownloadManager.class).enqueue(download);
+            toast("Export wird in Downloads gespeichert.");
+        } catch (IllegalStateException | SecurityException error) {
+            toast("Der Export konnte nicht gespeichert werden.");
+        }
+    }
+
     private void updateLockLabel() {
         Uri uri = Uri.parse(web.getUrl() == null ? "" : web.getUrl());
         if (trusted(uri) && "/account/einstellungen/".equals(uri.getPath())) {
@@ -176,27 +246,49 @@ public final class AccountActivity extends Activity {
         setContentView(scroll);
         return page;
     }
-    private void cover() {
+    private void cover(boolean scanOnOpen) {
         boolean fingerprint = fingerprintEnabled();
-        LinearLayout page = protectionScreen("Fuff ID ist gesperrt",
-                fingerprint ? "Bestätige deinen Fingerabdruck und danach deine Geräte-PIN."
+        boolean canScan = fingerprint && !fingerprintNeedsSetup();
+        LinearLayout page = protectionScreen(fingerprint ? "Fingerabdruck" : "Fuff ID ist gesperrt",
+                canScan ? "Lege deinen Finger auf den Sensor."
+                        : fingerprint ? "Der Fingerabdrucksensor ist nicht verfügbar."
                         : "Bestätige deine Geräte-PIN, um fortzufahren.");
-        if (fingerprint && fingerprintNeedsSetup()) {
-            lockMessage.setText("Für die App-Sperre ist kein Fingerabdruck mehr verfügbar.");
-            addProtectionAction(page, "Mit Geräte-PIN wiederherstellen", true, view ->
-                    confirmPin("App-Sperre wiederherstellen", () -> {
-                        getPreferences(MODE_PRIVATE).edit().putBoolean(FINGERPRINT_ENABLED, false).apply();
-                        unlockAccount();
-                    }));
-            return;
+        if (canScan) {
+            addProtectionAction(page, "Fingerabdruck erneut prüfen", false,
+                    view -> confirmFingerprint(this::unlockAccount));
         }
-        addProtectionAction(page, "Entsperren", true, view -> {
-            if (fingerprint) {
-                confirmFingerprint(() -> confirmPin("Fuff ID entsperren", this::unlockAccount));
-            } else {
-                confirmPin("Fuff ID entsperren", this::unlockAccount);
-            }
-        });
+        addProtectionAction(page, fingerprint ? "Stattdessen PIN verwenden" : "Mit PIN entsperren", !canScan,
+                view -> {
+                    stopFingerprint();
+                    confirmPin("Fuff ID entsperren", this::unlockAccount);
+                });
+        if (scanOnOpen && canScan && pinSignal == null) {
+            TextView status = lockMessage;
+            page.post(() -> {
+                if (lockMessage == status && page.isShown() && !unlocked) {
+                    confirmFingerprint(this::unlockAccount);
+                }
+            });
+        }
+    }
+
+    private void showFingerprintSetup() {
+        settingUpFingerprint = true;
+        LinearLayout page = protectionScreen("Fingerabdruck", "Lege deinen Finger auf den Sensor.");
+        addProtectionAction(page, "Erneut versuchen", true,
+                view -> confirmFingerprint(this::confirmFingerprintSetupPin));
+        addProtectionAction(page, "Zurück", false, view -> cancelFingerprintSetup());
+        confirmFingerprint(this::confirmFingerprintSetupPin);
+    }
+
+    private void confirmFingerprintSetupPin() {
+        lockMessage.setText("Bestätige jetzt einmal deine Geräte-PIN.");
+        confirmPin("Geräte-PIN bestätigen", () -> saveLock(true, true));
+    }
+
+    private void cancelFingerprintSetup() {
+        stopFingerprint();
+        showLockSettings();
     }
 
     private void unlockAccount() {
@@ -206,6 +298,7 @@ public final class AccountActivity extends Activity {
     }
 
     private void showLockSettings() {
+        settingUpFingerprint = false;
         showingLockSettings = true;
         boolean active = lockedSetting();
         boolean fingerprint = active && fingerprintEnabled();
@@ -271,11 +364,9 @@ public final class AccountActivity extends Activity {
         divider.setBackgroundColor(0xff303030);
         methods.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
         addUnlockChoice(methods, "PIN und Fingerabdruck",
-                canScan ? "Erst Fingerabdruck, dann Geräte-PIN."
+                canScan ? "Fingerabdruck zuerst. PIN als Alternative."
                         : "Richte zuerst einen Fingerabdruck in Android ein.",
-                fingerprint, active && canScan, () ->
-                        confirmFingerprint(() -> confirmPin("Geräte-PIN bestätigen",
-                                () -> saveLock(true, true))));
+                fingerprint, active && canScan, this::showFingerprintSetup);
 
         lockMessage = textLine(page, "", 14, 0xffcccccc, false);
         lockMessage.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -422,12 +513,7 @@ public final class AccountActivity extends Activity {
         }
         CancellationSignal request = new CancellationSignal();
         fingerprintSignal = request;
-        fingerprintDialog = new AlertDialog.Builder(this)
-                .setTitle("Fingerabdruck bestätigen")
-                .setMessage("Lege deinen Finger auf den Sensor.")
-                .setNegativeButton("Abbrechen", (dialog, which) -> stopFingerprint())
-                .setOnCancelListener(dialog -> stopFingerprint())
-                .show();
+        lockMessage.setText("Lege deinen Finger auf den Sensor.");
         try {
             getSystemService(FingerprintManager.class).authenticate(null, request, 0,
                     new FingerprintManager.AuthenticationCallback() {
@@ -439,7 +525,7 @@ public final class AccountActivity extends Activity {
 
                         @Override public void onAuthenticationFailed() {
                             if (fingerprintSignal == request) {
-                                fingerprintDialog.setMessage("Fingerabdruck nicht erkannt. Versuche es erneut.");
+                                lockMessage.setText("Fingerabdruck nicht erkannt. Versuche es erneut.");
                             }
                         }
 
@@ -459,17 +545,13 @@ public final class AccountActivity extends Activity {
         CancellationSignal request = fingerprintSignal;
         fingerprintSignal = null;
         if (request != null) request.cancel();
-        if (fingerprintDialog != null) {
-            fingerprintDialog.dismiss();
-            fingerprintDialog = null;
-        }
     }
 
     @Override protected void onResume() {
         super.onResume();
         if (lockedSetting() && !unlocked) {
             showingLockSettings = false;
-            cover();
+            cover(true);
         } else if (!showingLockSettings) {
             showAccount();
         }
@@ -483,11 +565,16 @@ public final class AccountActivity extends Activity {
             unlocked = false;
             showingLockSettings = false;
             // Keep account content covered while Android displays its PIN screen.
-            cover();
+            settingUpFingerprint = false;
+            cover(false);
         }
     }
 
     @Override protected void onDestroy() {
+        if (profileImagePicker != null) {
+            profileImagePicker.onReceiveValue(null);
+            profileImagePicker = null;
+        }
         CancellationSignal request = pinSignal;
         pinSignal = null;
         if (request != null) request.cancel();
@@ -499,7 +586,9 @@ public final class AccountActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (pinSignal != null) return;
-        if (showingLockSettings) {
+        if (settingUpFingerprint) {
+            cancelFingerprintSetup();
+        } else if (showingLockSettings) {
             returnToAccount();
         } else if ((!lockedSetting() || unlocked) && web.canGoBack()) {
             web.goBack();

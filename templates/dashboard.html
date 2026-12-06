@@ -63,6 +63,8 @@
         {% if events %}<ul class="record-list">{% for event in events %}<li>{{ event.action }} <small>{{ event.created|date:"d.m.Y H:i" }}</small></li>{% endfor %}</ul>
         {% else %}<p class="empty-state">Es sind noch keine Aktivitäten vorhanden.</p>{% endif %}
       </section>
+    {% elif mobile_app and section == 'geraete' %}{% include 'mobile/devices.html' %}
+    {% elif mobile_app and section == 'apps' %}{% include 'mobile/apps.html' %}
     {% elif section == "geraete" %}
       <div class="account-heading"><h1>Geräte</h1><p>Hier siehst du die aktiven Sitzungen deines Kontos.</p></div>
       <section class="panel"><h2>Aktive Sitzungen</h2>

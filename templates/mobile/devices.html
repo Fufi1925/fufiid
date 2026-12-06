@@ -1,0 +1,29 @@
+<h1>Geräte</h1>
+<p>Verwalte die aktiven Sitzungen deines Kontos.</p>
+<nav class="activity-filters" aria-label="Sitzungen filtern">
+  <a href="?"{% if not device_filter %} aria-current="page"{% endif %}>Alle</a>
+  <a href="?filter=current"{% if device_filter == 'current' %} aria-current="page"{% endif %}>Aktuelle Sitzung</a>
+  <a href="?filter=other"{% if device_filter == 'other' %} aria-current="page"{% endif %}>Andere Sitzungen</a>
+</nav>
+<div class="device-list">
+{% for device in devices %}
+  <section class="mcard device-card">
+    <h2>{% if device.key == request.session.session_key %}Aktuelle Sitzung{% else %}Weitere Sitzung{% endif %}</h2>
+    <p>Angemeldet seit {{ device.created|date:"d.m.Y, H:i" }} UTC</p>
+    <details><summary>Browserdetails</summary><p>{{ device.label }}</p></details>
+    <form action="{% url 'end_device' device.pk %}" method="post">
+      {% csrf_token %}<button type="submit" class="outline">{% if device.key == request.session.session_key %}Hier abmelden{% else %}Sitzung beenden{% endif %}</button>
+    </form>
+  </section>
+{% empty %}<p class="activity-empty">Keine aktiven Sitzungen für diese Auswahl.</p>{% endfor %}
+</div>
+<details class="mcard account-details">
+  <summary>Andere Sitzungen beenden</summary>
+  <p>Du bleibst in der aktuellen Sitzung angemeldet.</p>
+  <form method="post" action="{% url 'end_other_devices' %}">{% csrf_token %}<button type="submit" class="outline">Andere Sitzungen abmelden</button></form>
+</details>
+<details class="mcard account-details">
+  <summary>Überall abmelden</summary>
+  <p>Beendet alle Sitzungen und widerruft den Zugriff verbundener Apps.</p>
+  <form method="post" action="{% url 'end_all' %}">{% csrf_token %}<button type="submit" class="outline">Alle Geräte und Apps abmelden</button></form>
+</details>
