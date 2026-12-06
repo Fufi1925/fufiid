@@ -529,3 +529,42 @@ class AccountTests(TestCase):
         self.assertContains(result, 'data-message-level="success"')
         self.assertNotContains(self.client.get(reverse("dashboard"), **headers),
                                "Du bist erfolgreich angemeldet.")
+
+    @override_settings(ACCOUNT_EMAIL_VERIFICATION="mandatory")
+    def test_mobile_email_change_requires_proof_and_a_confirmation_link(self):
+        from allauth.account.models import EmailAddress
+
+        headers = {"HTTP_USER_AGENT": "Mozilla/5.0 FuffIDAndroid/2"}
+        self.client.force_login(self.user)
+        EmailAddress.objects.create(user=self.user, email=self.user.email, primary=True, verified=True)
+        email_page = reverse("account_email")
+        begin = reverse("begin_email_change")
+        overview = self.client.get(email_page, **headers)
+        self.assertContains(overview, "te•••t@e•••t")
+        self.assertNotContains(overview, self.user.email)
+        self.assertEqual(urlsplit(self.client.get(begin, **headers).url).path,
+                         reverse("account_reauthenticate"))
+        new_email = "new-address@example.test"
+        response = self.client.post(email_page, {"email": new_email, "action_add": "1"}, **headers)
+        self.assertEqual(urlsplit(response.url).path, reverse("account_reauthenticate"))
+        self.assertFalse(EmailAddress.objects.filter(email=new_email).exists())
+        self.assertEqual(len(mail.outbox), 0)
+
+        self.client.get(begin, **headers)
+        proof = self.client.post(reverse("account_reauthenticate"),
+                                 {"password": self.password, "next": begin}, **headers)
+        self.assertRedirects(proof, begin, fetch_redirect_response=False)
+        self.assertRedirects(self.client.get(begin, **headers), email_page + "?edit=1")
+        self.assertEqual(self.client.post(email_page, {"email": new_email, "action_add": "1"}, **headers).status_code, 302)
+        candidate = EmailAddress.objects.get(user=self.user, email=new_email)
+        self.assertFalse(candidate.verified)
+        self.assertFalse(candidate.primary)
+        self.assertEqual(len(mail.outbox), 1)
+        confirmation = re.search(r"https?://[^/\s]+(/accounts/confirm-email/[^\s]+)", mail.outbox[0].body)
+        self.assertIsNotNone(confirmation)
+        self.client.post(confirmation.group(1), **headers)
+        candidate.refresh_from_db()
+        self.assertTrue(candidate.verified)
+        self.client.post(email_page, {"email": new_email, "action_primary": "1"}, **headers)
+        candidate.refresh_from_db()
+        self.assertTrue(candidate.primary)

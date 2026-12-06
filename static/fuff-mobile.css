@@ -169,14 +169,22 @@ main.reauth-page.container {
 main.reauth-page .reauth-card h1 {text-align:center;font-size:clamp(22px,6vw,27px);margin-bottom:16px}
 .reauth-card .app-button {margin-top:10px}
 .reauth-card form :is(button,[type=submit]) {margin-bottom:0}
-.email-addresses {padding:0;margin:0 0 12px}
-.email-addresses label {
-    display:flex;align-items:center;gap:12px;min-height:54px;margin:0;
-    padding:10px 12px;cursor:pointer;overflow-wrap:anywhere;
-}
-.email-addresses label+label {border-top:1px solid #303030}
-.email-addresses input {flex:none;margin:0}
-.email-addresses label:has(input:checked) {background:#222;border-radius:12px}
-.email-addresses small {display:block;font-weight:400;font-size:12px}
 .email-actions {display:flex;flex-wrap:wrap;gap:6px}
 main .email-management .email-actions button {margin:0}
+
+.email-summary,.email-change-card,.delete-card {padding:16px;margin-block:16px}
+.email-summary h2,.email-change-card h2 {margin:0 0 8px}
+.email-summary p:last-child,.email-change-card p:last-child {margin:0}
+.email-summary .masked-address {font-weight:650;color:#fff;overflow-wrap:anywhere;margin:0 0 8px}
+.email-summary form,.email-change-card form {margin-top:12px}
+.email-change-card .primary-action {margin-top:16px}
+.email-other {list-style:none;padding:0}
+.email-other>li {list-style:none}
+main .email-management :is(button[name^="action_"],.primary-action),.delete-card :is(button,.app-button) {
+    min-height:48px;
+}
+.delete-card form .app-button {margin-top:8px}
+.check-heading {text-align:center;margin:16px auto 24px;max-width:34ch}
+.check-heading .signin-symbol {margin:0 auto 12px}
+.check-screen .mrow {text-decoration:none;min-height:64px}
+.check-screen .check-empty {padding:16px;margin:0}

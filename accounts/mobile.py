@@ -1,10 +1,13 @@
 from urllib.parse import urlencode
 
 from allauth.account.adapter import get_adapter
+from allauth.account.decorators import reauthentication_required
+from allauth.account.views import EmailView
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.urls import Resolver404, resolve, reverse
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
@@ -41,3 +44,17 @@ def confirmation_methods(request):
         "back_url": reverse("account_settings"),
         "heading": "Bestätigungsmethode wählen",
     })
+
+
+@require_GET
+@login_required
+@reauthentication_required
+def begin_email_change(request):
+    return redirect(reverse("account_email") + "?edit=1")
+
+class ProtectedEmailView(EmailView):
+    @method_decorator(reauthentication_required(enabled=lambda request: any(
+        name in request.POST for name in ("action_add", "action_primary", "action_remove")
+    )))
+    def post(self, request, *args, **kwargs):
+        return super().post(request, *args, **kwargs)

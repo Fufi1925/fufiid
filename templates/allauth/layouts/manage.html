@@ -1,5 +1,9 @@
 {% extends "allauth/layouts/base.html" %}
 {% block body %}
-  <a class="account-back" href="{% url 'dashboard' %}">← Zur Kontoübersicht</a>
+  {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
+    {% url 'account_settings' as back_url %}{% include 'mobile/back.html' %}
+  {% else %}
+    <a class="account-back" href="{% url 'dashboard' %}">← Zur Kontoübersicht</a>
+  {% endif %}
   {{ block.super }}
 {% endblock %}

@@ -1,26 +1,45 @@
 {% extends "allauth/layouts/base.html" %}
 {% block head_title %}{% if privacy %}Datenschutzcheck{% else %}Sicherheitscheck{% endif %} · Fuff ID{% endblock %}
 {% block content %}
-<div class="task-screen account-panels">
+<div class="task-screen check-screen">
   {% url 'account_settings' as back_url %}{% include 'mobile/back.html' %}
   {% if privacy %}
-    <h1>Datenschutzcheck</h1>
-    <p>Diese Apps dürfen deine bestätigte E-Mail-Adresse lesen.</p>
-    <ul class="connection-permissions">
+    <header class="check-heading">
+      <h1>Datenschutzcheck</h1>
+      <p>Diese Apps dürfen deine bestätigte E-Mail-Adresse lesen.</p>
+    </header>
+    <div class="mcard rows prefs">
       {% for entry in connections %}
-        <li><a href="{% url 'account_app_detail' entry.app.pk %}">{{ entry.app.name }}</a></li>
-      {% empty %}<li>Keine verbundene App hat diese Berechtigung.</li>{% endfor %}
-    </ul>
+        {% url 'account_app_detail' entry.app.pk as app_url %}
+        {% include 'mobile/row.html' with href=app_url icon='layout-grid' label=entry.app.name %}
+      {% empty %}<p class="check-empty">Keine App hat diese Berechtigung.</p>{% endfor %}
+    </div>
   {% else %}
-    <h1>Sicherheitscheck</h1>
-    <ul class="connection-permissions">
-      <li><span><a href="{% url 'account_email' %}">E-Mail-Adresse</a><small>{% if email_verified %}Bestätigt{% else %}Bestätigung offen{% endif %}</small></span></li>
-      <li><span><a href="{% url 'mfa_list_webauthn' %}">Passkeys</a><small>{{ passkeys }} eingerichtet</small></span></li>
-      <li><span><a href="{% url 'two_factor_settings' %}">Zwei-Faktor-Anmeldung</a>
-        <small>Authenticator-App {% if totp %}aktiv{% else %}aus{% endif %} · E-Mail-Code {% if email_factor %}aktiv{% else %}aus{% endif %}</small></span></li>
-      <li><span><a href="{% url 'two_factor_settings' %}">Wiederherstellung</a><small>{% if recovery %}Codes eingerichtet{% else %}Keine Codes eingerichtet{% endif %}</small></span></li>
-      <li><span><a href="{% url 'account_devices' %}">Aktive Sitzungen</a><small>{{ devices }}</small></span></li>
-    </ul>
+    <header class="check-heading">
+      <div class="signin-symbol">{% include 'mobile/icon.html' with name='shield-check' %}</div>
+      <h1>Sicherheitscheck</h1>
+      <p>Sieh, wie dein Konto geschützt ist. Tippe auf einen Bereich, um ihn zu prüfen oder zu ändern.</p>
+    </header>
+    <h2>Anmeldung</h2>
+    <div class="mcard rows prefs">
+      {% url 'account_email' as email_url %}
+      {% if email_verified %}{% include 'mobile/row.html' with href=email_url icon='mail' label='E-Mail-Adresse' description='Bestätigt' %}
+      {% else %}{% include 'mobile/row.html' with href=email_url icon='mail' label='E-Mail-Adresse' description='Bestätigung offen' %}{% endif %}
+      {% url 'mfa_list_webauthn' as passkey_url %}
+      {% if passkeys %}{% include 'mobile/row.html' with href=passkey_url icon='key-round' label='Passkeys' description='Eingerichtet' %}
+      {% else %}{% include 'mobile/row.html' with href=passkey_url icon='key-round' label='Passkeys' description='Noch nicht eingerichtet' %}{% endif %}
+      {% url 'two_factor_settings' as factor_url %}
+      {% if totp or email_factor %}{% include 'mobile/row.html' with href=factor_url icon='shield-check' label='Zwei-Faktor-Anmeldung' description='Aktiv' %}
+      {% else %}{% include 'mobile/row.html' with href=factor_url icon='shield-check' label='Zwei-Faktor-Anmeldung' description='Nicht aktiv' %}{% endif %}
+    </div>
+    <h2>Konto und Geräte</h2>
+    <div class="mcard rows prefs">
+      {% if recovery %}{% url 'mfa_view_recovery_codes' as recovery_url %}{% include 'mobile/row.html' with href=recovery_url icon='lock-keyhole' label='Wiederherstellung' description='Codes eingerichtet' %}
+      {% else %}{% include 'mobile/row.html' with href=factor_url icon='lock-keyhole' label='Wiederherstellung' description='Keine Codes eingerichtet' %}{% endif %}
+      {% url 'account_devices' as devices_url %}
+      {% if devices == 1 %}{% include 'mobile/row.html' with href=devices_url icon='laptop' label='Geräte' description='1 aktive Sitzung' %}
+      {% else %}{% include 'mobile/row.html' with href=devices_url icon='laptop' label='Geräte' description=devices|stringformat:'d'|add:' aktive Sitzungen' %}{% endif %}
+    </div>
   {% endif %}
 </div>
 {% endblock %}

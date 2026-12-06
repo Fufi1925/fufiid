@@ -157,21 +157,6 @@ main input[autocomplete="one-time-code"] {font-variant-numeric:tabular-nums;lett
     .appnav a span,.mrow,.connection-card,.app-dismiss,.app-dialog button,
     .mrow>.mi:last-child,.connection-card>.mi:last-child {transition:none}
 }
-main .email-management .email-dialog-open {
-    width:auto;min-height:44px;margin:6px 0;padding:8px 12px;
-    background:#282828;color:#f0f0f0;border:1px solid #525252;border-radius:8px;font-size:14px;
-}
-main.narrow .email-management .app-dialog form:has(button) {
-    margin:0;padding:8px 0 0;background:none;border:0;
-}
-body:has(.app-dialog[open]) .app-progress:not([hidden]) {display:none}
-.app-dialog form[aria-busy="true"]::after {
-    content:"";display:inline-block;width:16px;height:16px;vertical-align:middle;
-    border:2px solid #6f6f6f;border-top-color:#fff;border-radius:50%;animation:app-spin .75s linear infinite;
-}
-@media (prefers-reduced-motion:reduce) {
-    .app-dialog form[aria-busy="true"]::after {animation:none}
-}
 dialog.app-dialog[open] {
     position:fixed;inset:0 auto auto 50%;top:50%;
     margin:0;translate:-50% -50%;

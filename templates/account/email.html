@@ -1,38 +1,65 @@
 {% extends "account/email.html" %}
+{% load account_privacy %}
 {% block body %}
 {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
 <section class="task-screen email-management" aria-labelledby="email-title">
   {% url 'account_profile' as back_url %}{% include 'mobile/back.html' %}
-  <h1 id="email-title">E-Mail-Adressen</h1>
-  {% if emailaddresses %}
-  <form method="post" action="{% url 'account_email' %}">
-    {% csrf_token %}
-    <fieldset class="mcard email-addresses" aria-label="Adresse auswählen">
-      {% for radio in emailaddress_radios %}
-      <label for="{{ radio.id }}">
-        <input id="{{ radio.id }}" type="radio" name="email" value="{{ radio.emailaddress.email }}" {% if radio.checked %}checked{% endif %} required>
-        <span>{{ radio.emailaddress.email }}
-          <small>{% if radio.emailaddress.primary %}Hauptadresse{% if not radio.emailaddress.verified %} · Offen{% endif %}{% elif radio.emailaddress.verified %}Bestätigt{% else %}Bestätigung offen{% endif %}</small>
-        </span>
-      </label>
-      {% endfor %}
-    </fieldset>
-    <div class="email-actions">
-      {% if emailaddresses|length > 1 %}<button type="submit" name="action_primary" class="outline">Als Hauptadresse</button>{% endif %}
-      <button type="submit" name="action_send" class="outline">Link senden</button>
-      <button type="submit" name="action_remove" class="outline">Entfernen</button>
-    </div>
-  </form>
-  {% else %}<p>Keine E-Mail-Adresse hinterlegt.</p>{% endif %}
+  <h1 id="email-title">E-Mail-Adresse ändern</h1>
+  <div class="mcard email-summary">
+    <h2>Hauptadresse</h2>
+    <p class="masked-address">{{ user.email|mask_email }}</p>
+    <p>Hierhin erhältst du Nachrichten zu deinem Konto.</p>
+    {% for address in emailaddresses %}
+      {% if address.primary and not address.verified %}
+      <form method="post" action="{% url 'account_email' %}">
+        {% csrf_token %}<input type="hidden" name="email" value="{{ address.email }}">
+        <button type="submit" class="outline" name="action_send">Bestätigungslink senden</button>
+      </form>
+      {% endif %}
+    {% endfor %}
+  </div>
+
   {% if can_add_email %}
-    <h2>Adresse hinzufügen</h2>
-    <form method="post" action="{% url 'account_email' %}" data-pending="Adresse wird gespeichert …">
-      {% csrf_token %}
-      {{ form.non_field_errors }}
-      <label for="{{ form.email.id_for_label }}">E-Mail-Adresse</label>
-      {{ form.email }}{{ form.email.errors }}
-      <button type="submit" name="action_add">Hinzufügen</button>
-    </form>
+    <section class="mcard email-change-card" aria-labelledby="email-change-title">
+      <h2 id="email-change-title">Neue E-Mail-Adresse</h2>
+      <p>Bestätige deinen Zugriff und öffne danach den Link an deine neue Adresse. Anschließend kannst du sie als Hauptadresse festlegen.</p>
+      {% if request.GET.edit == '1' or form.errors %}
+        <form method="post" action="{% url 'account_email' %}" data-pending="Bestätigungslink wird gesendet …">
+          {% csrf_token %}
+          {{ form.non_field_errors }}
+          <label for="{{ form.email.id_for_label }}">Neue E-Mail-Adresse</label>
+          {{ form.email }}{{ form.email.errors }}
+          <button type="submit" name="action_add">Bestätigungslink senden</button>
+        </form>
+      {% else %}
+        <a class="primary-action" href="{% url 'begin_email_change' %}">E-Mail ändern</a>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if emailaddresses|length > 1 %}
+    <h2>Weitere Adressen</h2>
+    <ul class="email-other">
+    {% for address in emailaddresses %}
+      {% if not address.primary %}
+      <li class="mcard email-summary">
+        <p class="masked-address">{{ address.email|mask_email }}</p>
+        <p>{% if address.verified %}Bestätigt{% else %}Bestätigung offen{% endif %}</p>
+        <form method="post" action="{% url 'account_email' %}" data-email-label="{{ address.email|mask_email }}">
+          {% csrf_token %}<input type="hidden" name="email" value="{{ address.email }}">
+          <div class="email-actions">
+            {% if address.verified %}
+            <button type="submit" name="action_primary" class="outline">Als Hauptadresse festlegen</button>
+            {% else %}
+            <button type="submit" name="action_send" class="outline">Link erneut senden</button>
+            {% endif %}
+            <button type="submit" name="action_remove" class="outline">Entfernen</button>
+          </div>
+        </form>
+      </li>
+      {% endif %}
+    {% endfor %}
+    </ul>
   {% endif %}
 </section>
 {% else %}

@@ -130,10 +130,10 @@ if (typeof confirmDialog.showModal === "function") {
         event.preventDefault();
         event.stopImmediatePropagation();
         if (busy || confirmDialog.open || !button.form.reportValidity()) return;
-        const selected = button.form.querySelector('input[name="email"]:checked');
-        if (!selected) return;
+        const label = button.form.dataset.emailLabel;
+        if (!label) return;
         confirmDialog.querySelector("h2").textContent = "E-Mail-Adresse entfernen?";
-        confirmDialog.querySelector("p").textContent = selected.value;
+        confirmDialog.querySelector("p").textContent = label;
         confirmedAction = button;
         confirmDialog.showModal();
         cancelDialog.focus();
@@ -316,35 +316,4 @@ if (tabBar && tabPage) {
         request?.abort();
         finishMotion?.();
     });
-}
-
-const addEmailForm = document.querySelector('.email-management button[name="action_add"]')?.form;
-const addEmailHeading = addEmailForm?.previousElementSibling;
-if (addEmailHeading?.tagName === "H2" && typeof confirmDialog.showModal === "function") {
-    const addEmailDialog = document.createElement("dialog");
-    addEmailDialog.className = "app-dialog";
-    addEmailHeading.id = "app-add-email-title";
-    addEmailDialog.setAttribute("aria-labelledby", addEmailHeading.id);
-
-    const open = document.createElement("button");
-    open.type = "button";
-    open.className = "email-dialog-open";
-    open.textContent = addEmailHeading.textContent.trim();
-    addEmailHeading.before(open, addEmailDialog);
-    addEmailDialog.append(addEmailHeading, addEmailForm);
-
-    const cancel = document.createElement("button");
-    cancel.type = "button";
-    cancel.className = "email-dialog-open";
-    cancel.textContent = "Abbrechen";
-    addEmailDialog.append(cancel);
-    const email = addEmailForm.querySelector('input[type="email"]');
-    open.addEventListener("click", () => {
-        if (busy) return;
-        addEmailDialog.showModal();
-        email?.focus();
-    });
-    cancel.addEventListener("click", () => addEmailDialog.close());
-    addEmailDialog.addEventListener("close", () => open.focus());
-    if (addEmailForm.querySelector(".errorlist")) addEmailDialog.showModal();
 }
