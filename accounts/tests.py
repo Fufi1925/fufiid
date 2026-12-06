@@ -408,7 +408,8 @@ class AccountTests(TestCase):
         headers = {"HTTP_USER_AGENT": "Mozilla/5.0 FuffIDAndroid/2"}
         settings_page = self.client.get(reverse("account_settings"), **headers)
         self.assertContains(settings_page, reverse("two_factor_settings"))
-        self.assertContains(settings_page, 'href="/android/biometrics/"')
+        self.assertContains(settings_page, "Fingerabdruck und PIN")
+        self.assertNotContains(settings_page, 'href="/android/biometrics/"')
         two_factor = self.client.get(reverse("two_factor_settings"), **headers)
         self.assertContains(two_factor, "Authenticator-App")
         self.assertContains(two_factor, "E-Mail-Code")

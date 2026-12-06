@@ -9,8 +9,7 @@
 {% if passkeys_count %}{% blocktranslate count count=passkeys_count asvar key_status %}1 Passkey eingerichtet{% plural %}{{ count }} Passkeys eingerichtet{% endblocktranslate %}{% else %}{% translate "Noch kein Passkey eingerichtet" as key_status %}{% endif %}
 {% include 'mobile/row.html' with href=passkeys icon='key-round' label='Passkeys' description=key_status %}
 {% if has_totp %}{% url 'mfa_deactivate_totp' as codes %}{% include 'mobile/row.html' with href=codes icon='smartphone' label='Authentifizierungscodes' description='Aktiv · Sechsstelliger Code' %}{% else %}{% url 'mfa_activate_totp' as codes %}{% include 'mobile/row.html' with href=codes icon='smartphone' label='Authentifizierungscodes' description='Noch nicht eingerichtet' %}{% endif %}
-<a class="mrow" href="/android/device-lock/">{% include 'mobile/icon.html' with name='lock-keyhole' %}<span><strong>App-Sperre</strong><small data-lock-state>Gerätesperre verwalten</small></span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>
-{% include 'mobile/row.html' with href='/android/biometrics/' icon='smartphone' label='Gesicht und Fingerabdruck' description='In den Android-Einstellungen einrichten' %}
+<a class="mrow" href="/android/device-lock/">{% include 'mobile/icon.html' with name='lock-keyhole' %}<span><strong>Fingerabdruck und PIN</strong><small data-lock-state>App-Sperre verwalten</small></span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>
 
 </div>
 <h2 class="group-title">Aktivität &amp; Zugriff</h2>

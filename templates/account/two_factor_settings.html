@@ -37,8 +37,8 @@
   {% endif %}
   <section class="mcard authenticator-setup"><h2>Dieses Gerät</h2>
     {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
-    <p>Android verwaltet Gesicht, Fingerabdruck und Gerätecode.</p>
-    <a href="/android/biometrics/">Biometrie in Android einrichten</a>
+    <p>Schütze die App mit deiner Geräte-PIN. Du kannst zusätzlich einen Fingerabdruck verlangen.</p>
+    <a href="/android/device-lock/">Fingerabdruck und PIN</a>
     {% endif %}
     <a class="quiet-action" href="{% url 'mfa_list_webauthn' %}">Passkeys verwalten</a>
   </section>
