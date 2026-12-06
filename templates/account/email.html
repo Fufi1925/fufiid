@@ -1,0 +1,10 @@
+{% extends "account/email.html" %}
+{% block content %}
+{% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
+<div class="email-management">
+  {{ block.super }}
+</div>
+{% else %}
+  {{ block.super }}
+{% endif %}
+{% endblock %}
