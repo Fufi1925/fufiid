@@ -36,7 +36,9 @@ public final class AccountActivity extends Activity {
     private View startup;
     private String start;
     private boolean started, unlocked, prompting, showingLockSettings, configuringBiometrics;
+    private boolean methodsOpenedFromLock;
     private TextView lockMessage;
+    private Runnable settingsBack;
     private CancellationSignal signal;
 
     @Override public void onCreate(Bundle state) {
@@ -79,6 +81,7 @@ public final class AccountActivity extends Activity {
                 }
                 if (trusted(uri) && "/android/biometrics/".equals(uri.getPath())) {
                     if (req.isForMainFrame() && req.hasGesture()) {
+                        methodsOpenedFromLock = false;
                         showBiometricSettings();
                     }
                     return true;
@@ -196,19 +199,54 @@ public final class AccountActivity extends Activity {
     }
 
     private void showLockSettings() {
-        showingLockSettings = true;
+        configuringBiometrics = false;
+        LinearLayout page = settingsScreen("App-Sperre",
+                "Schützt Fuff ID, wenn du die App verlässt.", this::returnToAccount);
         boolean active = lockedSetting();
-        LinearLayout page = protectionScreen("App-Sperre", active
-                ? "Aktiv · Fuff ID wird beim Verlassen gesperrt."
-                : "Aus · Schütze Fuff ID mit deiner Android-Gerätesperre.");
-        addProtectionAction(page, active ? "App-Sperre ausschalten" : "App-Sperre einschalten",
-                true, view -> confirmDevice());
-        addProtectionAction(page, "Zurück zu Einstellungen", false, view -> {
-            showingLockSettings = false;
-            configuringBiometrics = false;
-            showAccount();
+        Switch toggle = new Switch(this);
+        toggle.setText("App beim Verlassen sperren");
+        toggle.setShowText(true);
+        toggle.setTextOn("An");
+        toggle.setTextOff("Aus");
+        toggle.setSwitchMinWidth(dp(56));
+        toggle.setSwitchPadding(dp(12));
+        toggle.setChecked(active);
+        toggle.setEnabled(hasDeviceCredential());
+        addSection(page, "Schutz beim Verlassen");
+        LinearLayout card = settingsCard(page);
+        styleChoice(toggle);
+        card.addView(toggle);
+        toggle.setOnCheckedChangeListener((control, requested) -> {
+            control.setOnCheckedChangeListener(null);
+            control.setChecked(active);
+            control.setEnabled(false);
+            authenticate("App-Sperre ändern", DEVICE_CODE, () -> {
+                getPreferences(MODE_PRIVATE).edit().putBoolean("lock", requested).apply();
+                unlocked = true;
+                showLockSettings();
+            }, this::showLockSettings);
         });
+        if (!hasDeviceCredential()) {
+            addProtectionAction(page, "Android-Bildschirmsperre einrichten", false, view -> openEnrollment());
+        }
+        addSection(page, "Beim Entsperren");
+        addSettingsRow(settingsCard(page), "Entsperrmethode ändern",
+                biometryEnabled() && biometricStatus(BIOMETRY) != BiometricManager.BIOMETRIC_SUCCESS
+                        ? "Derzeit nur Geräte-PIN verfügbar"
+                        : biometryEnabled() ? "Biometrie mit PIN als Reserve" : "Nur Geräte-PIN",
+                () -> {
+                    methodsOpenedFromLock = true;
+                    showBiometricSettings();
+                });
     }
+
+    private void returnToAccount() {
+        showingLockSettings = false;
+        configuringBiometrics = false;
+        showAccount();
+        updateLockLabel();
+    }
+
     private boolean hasDeviceCredential() {
         return getSystemService(KeyguardManager.class).isDeviceSecure();
     }
@@ -218,72 +256,182 @@ public final class AccountActivity extends Activity {
     }
 
     private void showBiometricSettings() {
-        showingLockSettings = true;
         configuringBiometrics = true;
+        LinearLayout page = settingsScreen("Entsperrmethode",
+                "Wähle, wie du die App-Sperre öffnest.",
+                methodsOpenedFromLock ? this::showLockSettings : this::returnToAccount);
         boolean secured = hasDeviceCredential();
         boolean available = biometricStatus(BIOMETRY) == BiometricManager.BIOMETRIC_SUCCESS;
-        LinearLayout page = protectionScreen("Entsperrmethoden",
-                "Lege fest, was Fuff ID beim Öffnen abfragt.");
-        Switch enable = new Switch(this);
-        enable.setText("Biometrie verwenden");
-        enable.setTextColor(0xfffafafa);
-        enable.setTextSize(17);
-        enable.setMinHeight(dp(52));
-        enable.setPadding(dp(14), 0, dp(14), 0);
-        enable.setBackground(rounded(0xff202020, 12));
-        enable.setChecked(biometryEnabled());
-        enable.setEnabled(secured && (available || biometryEnabled()));
-        page.addView(enable, new LinearLayout.LayoutParams(-1, -2));
-        enable.setOnCheckedChangeListener((control, checked) -> {
-            control.setEnabled(false);
-            authenticate("Entsperrmethoden ändern", DEVICE_CODE, () -> {
-                getPreferences(MODE_PRIVATE).edit().putBoolean("biometry_enabled", checked).apply();
-                unlocked = true;
-                showBiometricSettings();
-            }, this::showBiometricSettings);
-        });
 
-        addMethodSummary(page, "Fingerabdruck", "Android wählt einen eingerichteten Sensor.");
-        boolean advertisesFace = getPackageManager().hasSystemFeature(PackageManager.FEATURE_FACE);
-        addMethodSummary(page, "Gesichtsscan", advertisesFace
-                ? "Android meldet Gesichtserkennung. Die Systemabfrage wählt die Methode."
-                : "Android meldet Fuff ID keinen Gesichtssensor. Die Handy-Entsperrung kann trotzdem Gesichtserkennung anbieten.");
-        addMethodSummary(page, "Geräte-PIN", secured ? "Immer als Rückfall verfügbar."
-                : "Richte zuerst eine Android-Bildschirmsperre ein.");
-
-        if (secured && available) {
-            addProtectionAction(page, "Android-Biometrie testen", false, view ->
-                    authenticate("Biometrie testen", BIOMETRY,
-                            () -> lockMessage.setText("Android hat deine Biometrie bestätigt.")));
+        addSection(page, "Beim Öffnen");
+        LinearLayout choices = settingsCard(page);
+        addUnlockChoice(choices, "Nur Geräte-PIN", "Verwendet deine Android-Bildschirmsperre.",
+                false, secured);
+        addDivider(choices);
+        addUnlockChoice(choices, "Biometrie mit PIN als Reserve",
+                available ? "Android bietet einen verfügbaren Sensor an." : "Derzeit meldet Android keine nutzbare Biometrie.",
+                true, secured && available);
+        if (!lockedSetting()) {
+            textLine(page, "Die Auswahl greift, sobald die App-Sperre aktiv ist.", 14, 0xffb8b8c2, false)
+                    .setPadding(dp(4), dp(12), dp(4), 0);
         }
-        if (!secured || biometricStatus(BIOMETRY) == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
+
+        addSection(page, "Auf diesem Gerät");
+        LinearLayout details = settingsCard(page);
+        addSettingsRow(details, "Fingerabdruck", "Einrichtung und Test", this::showFingerprintDetails);
+        addDivider(details);
+        addSettingsRow(details, "Gesichtserkennung", "Verfügbarkeit und Einrichtung", this::showFaceDetails);
+        addDivider(details);
+        addSettingsRow(details, "Geräte-PIN", secured ? "Immer verfügbar · antippen zum Prüfen" : "Zuerst in Android einrichten",
+                () -> authenticate("Geräte-PIN prüfen", DEVICE_CODE,
+                        () -> lockMessage.setText("Android hat deine Bildschirmsperre bestätigt.")));
+        if (!secured || !available) {
             addProtectionAction(page, "In Android einrichten", false, view -> openEnrollment());
         }
-        addProtectionAction(page, "Zurück zu Fuff ID", false, view -> {
-            showingLockSettings = false;
-            configuringBiometrics = false;
-            showAccount();
+    }
+
+    private void showFingerprintDetails() {
+        configuringBiometrics = false;
+        LinearLayout page = settingsScreen("Fingerabdruck",
+                "Android verwaltet deine gespeicherten Fingerabdrücke.", this::showBiometricSettings);
+        addSettingsRow(settingsCard(page), "Beim Entsperren",
+                "Wähle „Biometrie mit PIN als Reserve“. Android entscheidet, welchen Sensor die Abfrage verwendet.",
+                null);
+        addProtectionAction(page, "Android-Biometrie testen", false, view ->
+                authenticate("Android-Biometrie prüfen", BIOMETRY,
+                        () -> lockMessage.setText("Android hat eine biometrische Methode bestätigt.")));
+        addProtectionAction(page, "Fingerabdruck in Android einrichten", false, view -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_FINGERPRINT_ENROLL));
+            } catch (ActivityNotFoundException | SecurityException error) {
+                lockMessage.setText("Suche in den Android-Einstellungen nach „Fingerabdruck entsperren“.");
+            }
         });
     }
 
-    private void addMethodSummary(LinearLayout page, String title, String detail) {
+    private void showFaceDetails() {
+        configuringBiometrics = false;
+        LinearLayout page = settingsScreen("Gesichtserkennung",
+                "HyperOS entscheidet, ob Apps die Gesichtserkennung nutzen dürfen.",
+                this::showBiometricSettings);
+        LinearLayout card = settingsCard(page);
+        addSettingsRow(card, "Für Fuff ID",
+                "Mit „Biometrie mit PIN als Reserve“ kann Android Gesicht anbieten, sofern es für Apps verfügbar ist.",
+                null);
+        addDivider(card);
+        addSettingsRow(card, "Auf deinem POCO",
+                "Einstellungen → Fingerabdrücke, Gesichtsdaten und Bildschirmsperre → Gesicht entsperren.",
+                null);
+        addProtectionAction(page, "Android-Abfrage öffnen", false, view ->
+                authenticate("Android-Biometrie prüfen", BIOMETRY,
+                        () -> lockMessage.setText("Android hat die Abfrage bestätigt.")));
+    }
+
+    private LinearLayout settingsScreen(String title, String subtitle, Runnable back) {
+        showingLockSettings = true;
+        settingsBack = back;
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(0xff09090b);
+        scroll.setFillViewport(true);
+        LinearLayout page = column();
+        page.setPadding(dp(20), dp(12), dp(20), dp(24));
+        scroll.addView(page, new ScrollView.LayoutParams(-1, -2));
+
+        Button backButton = new Button(this);
+        backButton.setText("‹  Zurück");
+        backButton.setAllCaps(false);
+        backButton.setTextColor(0xfff1f1f6);
+        backButton.setTextSize(15);
+        backButton.setMinHeight(dp(48));
+        backButton.setBackground(rounded(0xff19191e, 12));
+        backButton.setOnClickListener(view -> back.run());
+        page.addView(backButton, new LinearLayout.LayoutParams(-2, -2));
+
+        TextView heading = textLine(page, title, 30, 0xfffafafa, true);
+        heading.setPadding(0, dp(18), 0, dp(6));
+        textLine(page, subtitle, 15, 0xffb8b8c2, false);
+        lockMessage = textLine(page, "", 14, 0xffd0dbff, false);
+        lockMessage.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        lockMessage.setPadding(0, dp(6), 0, 0);
+        setContentView(scroll);
+        return page;
+    }
+
+    private TextView textLine(LinearLayout page, String text, int size, int color, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        page.addView(view);
+        return view;
+    }
+
+    private void addSection(LinearLayout page, String title) {
+        textLine(page, title, 14, 0xffc4c6d3, true).setPadding(dp(4), dp(18), 0, dp(8));
+    }
+
+    private LinearLayout settingsCard(LinearLayout page) {
+        LinearLayout card = column();
+        card.setBackground(rounded(0xff19191e, 16));
+        card.setClipToOutline(true);
+        page.addView(card, new LinearLayout.LayoutParams(-1, -2));
+        return card;
+    }
+
+    private void addDivider(LinearLayout card) {
+        View divider = new View(this);
+        divider.setBackgroundColor(0xff34343b);
+        card.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
+    }
+
+    private void addSettingsRow(LinearLayout card, String title, String detail, Runnable action) {
         LinearLayout row = column();
-        row.setBackground(rounded(0xff151515, 12));
-        row.setPadding(dp(14), dp(10), dp(14), dp(10));
-        TextView heading = new TextView(this);
-        heading.setText(title);
-        heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        heading.setTextColor(0xfffafafa);
-        heading.setTextSize(16);
-        row.addView(heading);
-        TextView description = new TextView(this);
-        description.setText(detail);
-        description.setTextColor(0xffb7b7ba);
-        description.setTextSize(14);
-        row.addView(description);
-        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, -2);
-        size.topMargin = dp(8);
-        page.addView(row, size);
+        row.setPadding(dp(16), dp(12), dp(16), dp(12));
+        row.setMinimumHeight(dp(52));
+        textLine(row, action == null ? title : title + "   ›", 16, 0xfffafafa, true);
+        textLine(row, detail, 14, 0xffb8b8c2, false);
+        if (action != null) {
+            row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x407e91d6),
+                    rounded(0xff19191e, 0), null));
+            row.setFocusable(true);
+            row.setOnClickListener(view -> action.run());
+        }
+        card.addView(row, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void styleChoice(CompoundButton control) {
+        control.setTextColor(0xfffafafa);
+        control.setTextSize(16);
+        control.setGravity(Gravity.CENTER_VERTICAL);
+        control.setMinHeight(dp(52));
+        control.setPadding(dp(16), dp(10), dp(16), dp(10));
+    }
+
+    private void addUnlockChoice(LinearLayout card, String title, String detail,
+                                 boolean biometric, boolean enabled) {
+        boolean selected = biometryEnabled() == biometric;
+        RadioButton choice = new RadioButton(this);
+        styleChoice(choice);
+        choice.setButtonTintList(ColorStateList.valueOf(0xffb4c5ff));
+        android.text.SpannableString label = new android.text.SpannableString(title + "\n" + detail);
+        label.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, title.length(), 0);
+        label.setSpan(new android.text.style.RelativeSizeSpan(.875f), title.length() + 1, label.length(), 0);
+        label.setSpan(new android.text.style.ForegroundColorSpan(0xffc4c6d3), title.length() + 1, label.length(), 0);
+        choice.setText(label);
+        choice.setCompoundDrawablePadding(dp(8));
+        choice.setChecked(selected);
+        choice.setEnabled(enabled);
+        card.addView(choice, new LinearLayout.LayoutParams(-1, -2));
+        choice.setOnClickListener(view -> {
+            choice.setChecked(selected);
+            if (selected || prompting) return;
+            authenticate("Entsperrmethode ändern", DEVICE_CODE, () -> {
+                getPreferences(MODE_PRIVATE).edit().putBoolean("biometry_enabled", biometric).apply();
+                unlocked = true;
+                showBiometricSettings();
+            });
+        });
     }
 
     private void openEnrollment() {
@@ -320,19 +468,6 @@ public final class AccountActivity extends Activity {
         background.setCornerRadius(dp(radius));
         return background;
     }
-    private void confirmDevice() {
-        if (!hasDeviceCredential()) {
-            lockMessage.setText("Richte zuerst eine Geräte-PIN als Rückfall ein.");
-            return;
-        }
-        authenticate("App-Sperre ändern", DEVICE_CODE, () -> {
-            getPreferences(MODE_PRIVATE).edit().putBoolean("lock", !lockedSetting()).apply();
-            unlocked = true;
-            updateLockLabel();
-            showLockSettings();
-        });
-    }
-
     private void authenticate(String title, int authenticators, Runnable onSuccess) {
         authenticate(title, authenticators, onSuccess, () -> {});
     }
@@ -416,9 +551,7 @@ public final class AccountActivity extends Activity {
     }
     @Override public void onBackPressed() {
         if (showingLockSettings) {
-            showingLockSettings = false;
-            configuringBiometrics = false;
-            showAccount();
+            settingsBack.run();
         } else if ((!lockedSetting() || unlocked) && web.canGoBack()) {
             web.goBack();
         } else {
