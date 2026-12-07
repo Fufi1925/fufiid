@@ -481,6 +481,23 @@ class AccountTests(TestCase):
         self.assertEqual(response["Content-Disposition"], 'attachment; filename="Fuff-ID.apk"')
         self.assertTrue(next(iter(response.streaming_content)).startswith(b"PK\x03\x04"))
 
+    def test_android_activity_notice_only_reflects_current_accounts_events(self):
+        from .models import SecurityEvent
+        url = reverse("android_activity_notice")
+        self.assertEqual(self.client.get(url).status_code, 401)
+        self.client.force_login(self.user)
+        initial = self.client.get(url).json()
+        other = get_user_model().objects.create_user("notice-stranger")
+        SecurityEvent.objects.create(user=other, action="Anmeldung")
+        self.assertEqual(self.client.get(url).json(), initial)
+        event = SecurityEvent.objects.create(user=self.user, action="Passwort geändert")
+        response = self.client.get(url)
+        self.assertEqual(response.json(), {"account": initial["account"], "latest": event.pk})
+        self.assertIn("no-store", response["Cache-Control"])
+        second_device = Client()
+        second_device.force_login(other)
+        self.assertNotEqual(second_device.get(url).json()["account"], initial["account"])
+
     def test_android_update_describes_the_public_apk(self):
         response = self.client.get(reverse("android_update"))
         self.assertEqual(response.status_code, 200)

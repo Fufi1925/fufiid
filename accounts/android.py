@@ -8,6 +8,19 @@ from fido2.server import Fido2Server
 
 from django.http import FileResponse, Http404, JsonResponse
 from django.views.decorators.http import require_safe
+from django.utils.crypto import salted_hmac
+
+from .models import SecurityEvent
+
+
+@require_safe
+def activity_notice(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({}, status=401)
+    latest = SecurityEvent.objects.filter(user=request.user).order_by("-pk").values_list("pk", flat=True).first()
+    # Scope the device's cursor to this account without exposing identity or event details.
+    scope = salted_hmac("android-activity-notice", str(request.user.pk), algorithm="sha256").hexdigest()
+    return JsonResponse({"account": scope, "latest": latest or 0})
 
 
 CERTIFICATE = "DA:E9:48:F4:12:4C:74:AE:E3:0D:3E:90:4E:11:21:AC:73:29:97:EB:91:E3:A6:6B:D2:BC:3B:28:18:1F:57:84"

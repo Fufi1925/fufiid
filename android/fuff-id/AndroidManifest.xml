@@ -1,6 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="id.fuff.account" android:versionCode="17" android:versionName="1.0.16">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="id.fuff.account" android:versionCode="18" android:versionName="1.0.17">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
     <uses-feature android:name="android.hardware.fingerprint" android:required="false"/>
@@ -8,6 +10,15 @@
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements"/>
         <provider android:name=".UpdateFileProvider" android:authorities="id.fuff.account.updates"
             android:exported="false" android:grantUriPermissions="true"/>
+        <service android:name=".ActivityNoticeJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
+        <receiver android:name=".AccountWidget" android:exported="false" android:label="@string/widget_account">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_account"/>
+        </receiver>
+        <receiver android:name=".SecurityWidget" android:exported="false" android:label="@string/widget_security">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_security"/>
+        </receiver>
         <activity android:name=".AccountActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
             <intent-filter android:autoVerify="true">

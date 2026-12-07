@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:background="@drawable/widget_surface" android:paddingHorizontal="16dp" android:gravity="center_vertical">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Fuff ID · Sicherheit" android:textSize="14sp" android:textColor="#BFBFBF" android:textStyle="bold"/>
+    <TextView android:id="@+id/first_action" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="48dp" android:gravity="center_vertical" android:text="Sicherheitscheck   ›" android:textSize="16sp" android:textColor="#FFFFFF"/>
+    <TextView android:id="@+id/second_action" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="48dp" android:gravity="center_vertical" android:text="Kontoaktivität   ›" android:textSize="16sp" android:textColor="#FFFFFF"/>
+</LinearLayout>

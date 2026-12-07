@@ -59,7 +59,7 @@ public final class AccountActivity extends Activity {
         updates = new AppUpdates(this, ROOT, this::offerUpdate);
         Uri link = getIntent().getData();
         start = trusted(link) && "/authorize/".equals(link.getEncodedPath())
-                ? link.toString() : ROOT + "/account/";
+                ? link.toString() : ROOT + AccountWidget.Destination.startPath(getIntent().getAction());
         shell = new FrameLayout(this);
         shell.setBackgroundColor(0xff09090b);
         getWindow().setStatusBarColor(0xff050505);
@@ -71,7 +71,7 @@ public final class AccountActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " FuffIDAndroid/2 FuffIDUpdater/1");
+        settings.setUserAgentString(settings.getUserAgentString() + " FuffIDAndroid/2 FuffIDUpdater/1 FuffIDNotices/1");
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
             WebSettingsCompat.setWebAuthenticationSupport(settings, WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP);
         }
@@ -99,6 +99,12 @@ public final class AccountActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest req) {
                 Uri uri = req.getUrl();
+                if (trusted(uri) && "/android/activity-notifications/".equals(uri.getPath())) {
+                    if (req.isForMainFrame() && req.hasGesture() && (!lockedSetting() || unlocked)) {
+                        notificationOptions();
+                    }
+                    return true;
+                }
                 if (trusted(uri) && ("/android/device-lock/".equals(uri.getPath())
                         || "/android/biometrics/".equals(uri.getPath()))) {
                     if (req.isForMainFrame() && req.hasGesture() && (!lockedSetting() || unlocked)) {
@@ -191,6 +197,47 @@ public final class AccountActivity extends Activity {
             recoveryFile = null;
             showNotice("Android konnte die Dateiauswahl nicht öffnen.");
         }
+    }
+
+    private static final int NOTICE_PERMISSION = 24;
+
+    private void notificationOptions() {
+        ActivityNoticeJob.channel(this);
+        boolean enabled = ActivityNoticeJob.prefs(this).getBoolean("enabled", false);
+        String description = "Android prüft regelmäßig auf neue Anmeldungen und Sicherheitsänderungen.";
+        if (enabled && !ActivityNoticeJob.permitted(this)) {
+            description = "Die Prüfung ist aktiv. Android hat die Anzeige der Hinweise gesperrt.";
+        }
+        new CardDialog(this, "Kontoaktivität", description, "Schließen",
+                enabled ? "Hinweise ausschalten" : "Hinweise einschalten", () -> {
+            if (enabled) {
+                ActivityNoticeJob.disable(this);
+                showNotice("Benachrichtigungen ausgeschaltet.");
+            } else if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(
+                    android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, NOTICE_PERMISSION);
+            } else {
+                enableNotices();
+            }
+        }).show();
+    }
+
+    private void enableNotices() {
+        if (ActivityNoticeJob.permitted(this)) {
+            showNotice(ActivityNoticeJob.enable(this) ? "Benachrichtigungen eingeschaltet."
+                    : "Die Prüfung konnte nicht geplant werden. Versuche es erneut.");
+        } else {
+            new CardDialog(this, "Benachrichtigungen erlauben",
+                    "Erlaube Hinweise in Android und schalte sie anschließend hier ein.",
+                    "Schließen", "Android-Einstellungen", () -> startActivity(
+                    new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName()))).show();
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code == NOTICE_PERMISSION && results.length > 0) enableNotices();
     }
 
     private void updateLockLabel() {

@@ -6,6 +6,10 @@ Der Android App Link gilt für https://fufi.eu.pythonanywhere.com/authorize/. De
 
 ## Updates
 
+Ab Version 1.0.17 bietet der Android-Widgetpicker unter Fuff ID zwei Widgets an. „Mein Konto“ öffnet Übersicht oder Profil. „Sicherheit“ öffnet Sicherheitscheck oder Kontoaktivität. Alle Ziele verwenden die normale App-Sperre.
+
+Unter Einstellungen → App → Benachrichtigungen lassen sich Hinweise für dieses Gerät aktivieren. Android prüft mit der vorhandenen Sitzung regelmäßig auf neue Kontoaktivität (geplantes Intervall 15 Minuten, bei Energiesparmodus oder fehlender Verbindung später). Die erste erfolgreiche Prüfung setzt den Ausgangspunkt. Mehrere neue Ereignisse ergeben einen gemeinsamen Hinweis. Namen, E-Mail-Adressen und Einzelheiten werden erst in der App angezeigt.
+
 Ab Version 1.0.13 prüft die App beim Öffnen, ob der Server eine neue Version anbietet. Änderungen an den Kontoseiten werden vom Server geladen. Neue Android-Versionen werden im Hintergrund vorbereitet. Die App prüft Paketname, Versionscode, Dateigröße, SHA-256 und das Signaturzertifikat vor dem Öffnen des Android-Installers. Android verwaltet die Freigabe und Installationsbestätigung. Die Prüfung lässt sich auch über Einstellungen → App-Updates anstoßen.
 
 Erhöhe bei einer neuen APK den Versionscode im Android-Manifest. Das Build-Skript erzeugt `dist/update.json` aus der signierten APK. Veröffentliche beide Dateien gemeinsam im selben Server-Release.

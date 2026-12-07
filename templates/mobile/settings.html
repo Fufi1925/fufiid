@@ -43,5 +43,8 @@
 <h2 class="group-title">App</h2>
 <div class="mcard rows prefs">
   {% include 'mobile/row.html' with href='/android/check-update/' icon='smartphone' label='App-Updates' description='Nach Android-Updates suchen' %}
+  {% if 'FuffIDNotices/1' in request.META.HTTP_USER_AGENT %}
+  {% include 'mobile/row.html' with href='/android/activity-notifications/' icon='bell' label='Benachrichtigungen' description='Hinweise auf neue Kontoaktivität verwalten' %}
+  {% endif %}
 </div>
 {% endif %}
