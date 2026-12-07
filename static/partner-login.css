@@ -30,12 +30,15 @@ main.narrow .partner-signin form:has(button), main.narrow .partner-consent form:
 .partner-signin :is(input:not([type=hidden]), button, .login-alternatives),
 .partner-consent :is(button, select) {min-height:48px;width:100%;border-radius:10px}
 .partner-signin input:not([type=hidden]) {background:#090909;color:#fff;border:1px solid #737373}
-main .partner-signin button[type=submit]:not([hidden]),
+main .partner-signin button[type=submit]:not([hidden],.outline),
 main .partner-consent button[name=allow] {background:#fafafa;border:1px solid #fafafa;color:#111;font-weight:700}
-.partner-signin .login-alternatives, .partner-consent button.outline, .partner-methods .mrow {
+.partner-signin :is(.login-alternatives,.app-button-secondary,button.outline), .partner-consent button.outline, .partner-methods .mrow {
   display:flex;align-items:center;justify-content:center;gap:10px;
   border:1px solid #737373;background:#1a1a1a;color:#fafafa;text-decoration:none;
 }
+.partner-signin .app-button-secondary {min-height:48px;border-radius:10px;padding:8px 12px}
+.partner-methods button.mrow {width:100%;text-align:left}
+.partner-methods .mrow small {display:block;color:#c4c4c4}
 .partner-signin .signin-links {display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;margin-top:8px}
 .partner-signin .signin-links a, .partner-signin .task-back {
   display:inline-flex;align-items:center;min-height:44px;color:#e5e5e5;text-underline-offset:4px;

@@ -1,7 +1,8 @@
 {% extends "allauth/layouts/base.html" %}
 {% block head_title %}Anmeldung bestätigen · Fuff ID{% endblock %}
+{% block extra_head %}{% include 'account/hosted_login_style.html' %}{% endblock %}
 {% block content %}
-<div class="task-screen confirmation">
+<div class="task-screen partner-signin confirmation">
   <h1>Anmeldung bestätigen</h1>
   {% if error %}<p role="alert" class="errorlist">{{ error }}</p>{% endif %}
   {% if show_choices %}

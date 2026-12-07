@@ -235,9 +235,28 @@ class AccountTests(TestCase):
         }))
         self.assertTrue(result.url.startswith("/accounts/signup/?"))
         with patch.dict(os.environ, {"ACCOUNTS_OPEN_SIGNUP": "1"}):
-            self.assertContains(self.client.get(result.url), "Konto für Test erstellen")
+            signup = self.client.get(result.url)
+            self.assertContains(signup, "Konto für Test erstellen")
+            self.assertContains(signup, "partner-login.css?v=hosted-2")
         self.assertEqual(self.client.get(reverse("app_metadata", args=[self.app.client_id])).json(),
                          {"name": "Test", "logo_url": None})
+
+    def test_existing_oauth_clients_get_hosted_login_on_old_android_and_web(self):
+        authorization = reverse("oauth2_provider:authorize") + "?" + urlencode({
+            "client_id": self.app.client_id, "response_type": "code", "scope": "openid profile",
+            "code_challenge": "a" * 43, "code_challenge_method": "S256",
+        })
+        for agent in ("FuffIDAndroid/1", "FuffIDAndroid/2", "Mozilla/5.0"):
+            with self.subTest(agent=agent):
+                result = self.client.get(authorization, follow=True, HTTP_USER_AGENT=agent)
+                self.assertContains(result, "Bei Test anmelden")
+                self.assertContains(result, "partner-login.css?v=hosted-2")
+                self.assertIn("no-store", result["Cache-Control"])
+
+        self.client.force_login(self.user)
+        consent = self.client.get(authorization, HTTP_USER_AGENT="FuffIDAndroid/1")
+        self.assertContains(consent, "partner-login.css?v=hosted-2")
+        self.assertContains(consent, 'name="allow"')
 
     def test_totp_consent_requires_new_code_for_chosen_request(self):
         import time

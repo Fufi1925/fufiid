@@ -24,12 +24,14 @@ Entscheide anhand einer vom eigenen Backend bestätigten Sitzung, welchen Bildsc
 
 Zeige den Namen und das Logo deiner App. Eine Änderung am Branding darf den fest konfigurierten Issuer, Client oder Callback nicht verändern. Für das von Fuff ID registrierte Branding liefert `GET /api/v1/clients/<client_id>/` ein JSON-Objekt mit `name` und `logo_url`. Bei fehlendem Logo ist `logo_url` gleich `null`. Zugangsdaten, Passkeys und Sicherheitscodes werden nur in der Oberfläche von Fuff ID eingegeben.
 
+Fuff ID liefert Anmeldung, Registrierung und Freigabe direkt vom Server aus. Bestehende Partner erhalten das aktuelle Layout beim nächsten Aufruf ihres bisherigen HTTPS-Autorisierungslinks. Client-ID, Callback und Token-Austausch bleiben gleich. Ein selbst gebauter Startbildschirm vor der Weiterleitung ist Teil der Partner-App und wird mit deren App-Update geändert.
+
 ### Anmelden
 
 1. Die Partner-App fordert beim eigenen Backend einen neuen Anmeldeversuch für `login` an.
 2. Sie öffnet die vom Backend zurückgegebene HTTPS-Adresse `https://fufi.eu.pythonanywhere.com/authorize/?…` per ungebundenem Android-`ACTION_VIEW`-Intent. Android kann den verifizierten App Link in der installierten Fuff-ID-App öffnen. Ohne Fuff-ID-App oder bei deaktivierten App Links übernimmt der Browser. Ein fest eingetragener Paketname würde diesen Fallback verhindern.
 3. Hat Fuff ID eine App-Sperre aktiviert, prüft die Fuff-ID-App zuerst die lokale Entsperrung. Je nach Einstellung nutzt sie Fingerabdruck oder Geräte-PIN. Die serverseitige Freigabe folgt separat.
-4. Fuff ID zeigt den registrierten App-Namen sowie die beantragten Daten. Die Person wählt **Zulassen** oder **Abbrechen**. Nach **Zulassen** bestätigt sie diese Freigabe erneut mit einem eingerichteten Passkey oder Authenticator-Code. Wenn keine dieser Methoden eingerichtet ist, verwendet Fuff ID das Kontopasswort. E-Mail-Codes können als zweiter Schritt bei der zentralen Anmeldung vorkommen. Für diese separate App-Freigabe sind sie aktuell keine auswählbare Methode.
+4. Fuff ID zeigt den registrierten App-Namen sowie die beantragten Daten. Die Person wählt **Zulassen** oder **Ablehnen**. Nach **Zulassen** bestätigt sie diese Freigabe mit einem eingerichteten Passkey, Authenticator-Code oder E-Mail-Code. Wenn keine dieser Methoden eingerichtet ist, verwendet Fuff ID das Kontopasswort.
 5. Fuff ID leitet an die registrierte HTTPS-Rücksprungadresse weiter. Android kann darüber die Partner-App öffnen. Erst nach Prüfung durch das Partner-Backend beginnt die Sitzung.
 
 ### Konto erstellen

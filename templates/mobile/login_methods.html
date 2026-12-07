@@ -1,4 +1,4 @@
-<div class="task-screen{% if app_brand %} partner-signin partner-methods{% endif %}">
+<div class="task-screen partner-signin partner-methods">
   {% url 'account_login' as back_url %}
   <a class="task-back" href="{{ back_url }}{% if redirect_field_value %}?next={{ redirect_field_value|urlencode:'' }}{% endif %}">{% include 'mobile/icon.html' with name='arrow-left' %}Zurück</a>
   <h1>Andere Methode</h1>

@@ -1,7 +1,8 @@
 {% extends "allauth/layouts/base.html" %}
 {% block head_title %}Alternative Optionen · Fuff ID{% endblock %}
+{% block extra_head %}{% include 'account/hosted_login_style.html' %}{% endblock %}
 {% block content %}
-<div class="task-screen">
+<div class="task-screen partner-signin partner-methods">
   {% include 'mobile/back.html' %}
   <h1>Freigabe bestätigen</h1>
   <p>Wähle eine Methode für diese Freigabe.</p>

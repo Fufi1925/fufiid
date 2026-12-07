@@ -24,8 +24,10 @@ def branding(request):
     client = query.get("client_id", [""])[0]
     redirect = query.get("redirect_uri", [""])[0]
     policy = AppPolicy.objects.select_related("application").filter(application__client_id=client).first()
-    if policy and redirect in policy.application.redirect_uris.split():
-        return {"app_brand": policy.application}
+    if policy:
+        registered = policy.application.redirect_uris.split()
+        if redirect in registered or (not redirect and len(registered) == 1):
+            return {"app_brand": policy.application}
     return {}
 
 

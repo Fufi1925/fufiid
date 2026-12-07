@@ -1,7 +1,6 @@
 {% extends "allauth/layouts/base.html" %}
-{% load static %}
 {% block head_title %}Anmeldung freigeben · Fuff ID{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'partner-login.css' %}">{% endblock %}
+{% block extra_head %}{% include 'account/hosted_login_style.html' %}{% endblock %}
 {% block content %}
 <section class="consent-panel partner-consent">
 {% if error %}<h1>App-Verbindung fehlgeschlagen</h1><p>{{ error.description }}</p>

@@ -2,12 +2,14 @@
 {% load static %}
 {% block extra_head %}
 {% include 'account/feedback_assets.html' %}
+{% include 'account/hosted_login_style.html' %}
 <link rel="stylesheet" href="{% static 'password-strength.css' %}">
 <script src="{% static 'vendor/zxcvbn-4.4.2.js' %}" defer></script>
 <script src="{% static 'password-strength.js' %}" defer></script>
 {% endblock %}
 {% block head_title %}Konto erstellen · Fufi ID{% endblock %}
 {% block content %}
+<section class="partner-signin">
 {% if app_brand %}{% include "account/app_brand.html" with app=app_brand %}{% endif %}
 <h1>{% if app_brand %}Konto für {{ app_brand.name }} erstellen{% else %}Konto erstellen{% endif %}</h1>
 {% if form.invite_only %}<p>Für den geschlossenen Test brauchst du eine freigegebene E-Mail-Adresse.</p>{% endif %}
@@ -36,4 +38,5 @@
 {% if PASSKEY_SIGNUP_ENABLED %}<a class="action-link" href="{{ signup_by_passkey_url }}">Konto mit Passkey erstellen</a>{% endif %}
 {% if SOCIALACCOUNT_ENABLED %}{% include "socialaccount/snippets/login.html" with page_layout="entrance" %}{% endif %}
 <div class="auth-switch"><p>Schon registriert?</p><a class="action-link" href="{{ login_url }}">Anmelden</a></div>
+</section>
 {% endblock %}

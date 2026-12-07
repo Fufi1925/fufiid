@@ -1,14 +1,13 @@
 {% extends "account/login.html" %}
 {% load static %}
-{% block extra_head %}{{ block.super }}{% include 'account/feedback_assets.html' %}{% if app_brand %}<link rel="stylesheet" href="{% static 'partner-login.css' %}">{% endif %}{% endblock %}
+{% block extra_head %}{{ block.super }}{% include 'account/feedback_assets.html' %}{% include 'account/hosted_login_style.html' %}{% endblock %}
 {% block head_title %}Anmelden · Fufi ID{% endblock %}
 {% block content %}
-{% if app_brand or 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
 {% if request.GET.method == 'options' %}
   {% if PASSKEY_LOGIN_ENABLED %}<button id="passkey_login" form="mfa_login" type="submit" hidden></button>{% endif %}
   {% include 'mobile/login_methods.html' %}
 {% else %}
-<div class="signin task-screen{% if app_brand %} partner-signin{% endif %}">
+<div class="signin task-screen partner-signin">
   {% if app_brand %}{% include 'account/app_brand.html' with app=app_brand %}{% endif %}
   {% if PASSKEY_LOGIN_ENABLED and request.GET.method != 'passkey' %}<button id="passkey_login" form="mfa_login" type="submit" hidden></button>{% endif %}
   {% if request.GET.method == 'passkey' and PASSKEY_LOGIN_ENABLED %}
@@ -29,23 +28,5 @@
     <div class="signin-links login-actions"><a href="{% url 'account_reset_password' %}">Passwort vergessen?</a>{% if signup_url %}<a href="{{ signup_url }}">Konto erstellen</a>{% endif %}</div>
   {% endif %}
 </div>
-{% endif %}
-{% else %}
-{% if app_brand %}{% include "account/app_brand.html" with app=app_brand %}{% endif %}
-<h1>{% if app_brand %}Bei {{ app_brand.name }} anmelden{% else %}Anmelden{% endif %}</h1>
-{% if not SOCIALACCOUNT_ONLY %}
-<form data-pending="Anmeldung wird geprüft …" data-auth-feedback data-login-feedback method="post" action="{% url 'account_login' %}">
-  {% csrf_token %}
-  {{ form.as_p }}
-  {{ redirect_field }}
-  <button type="submit">Anmelden</button>
-</form>
-{% endif %}
-<div class="auth-options">
-  {% if PASSKEY_LOGIN_ENABLED %}<button class="outline" type="submit" form="mfa_login" id="passkey_login">Mit Passkey anmelden</button>{% endif %}
-  {% if LOGIN_BY_CODE_ENABLED %}<a class="action-link" href="{{ request_login_code_url }}">Anmeldecode anfordern</a>{% endif %}
-</div>
-{% if SOCIALACCOUNT_ENABLED %}{% include "socialaccount/snippets/login.html" with page_layout="entrance" %}{% endif %}
-{% if signup_url %}<div class="auth-switch"><p>Noch kein Konto?</p><a class="action-link" href="{{ signup_url }}">Konto erstellen</a></div>{% endif %}
 {% endif %}
 {% endblock %}

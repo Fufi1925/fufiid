@@ -1,7 +1,8 @@
 {% extends "allauth/layouts/base.html" %}
 {% block head_title %}E-Mail-Code · Fuff ID{% endblock %}
+{% block extra_head %}{% include 'account/hosted_login_style.html' %}{% endblock %}
 {% block content %}
-<section class="task-screen consent-code">
+<section class="task-screen partner-signin consent-code">
   {% include 'mobile/back.html' %}
   <div class="signin-symbol">{% include 'mobile/icon.html' with name='mail' %}</div>
   <h1>Mit E-Mail bestätigen</h1>
