@@ -14,7 +14,7 @@ from django.views.decorators.http import require_GET
 
 METHOD_DETAILS = {
     "reauthenticate": ("Passwort", "Mit deinem Kontopasswort bestätigen", "lock-keyhole"),
-    "reauthenticate_by_code": ("Anmeldecode", "Einen Code anfordern", "mail"),
+    "reauthenticate_by_code": ("E-Mail-Code", "Sechsstelligen Code per E-Mail erhalten", "mail"),
     "mfa_reauthenticate": ("Authentifizierungscode", "Code aus der Authenticator-App eingeben", "smartphone"),
     "mfa_reauthenticate:webauthn": ("Passkey", "Mit deinem Gerät bestätigen", "key-round"),
 }

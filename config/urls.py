@@ -28,6 +28,7 @@ urlpatterns = [
     path("android/update.json", android.update_info, name="android_update"),
     path("download/fuff-id.apk", android.download, name="android_download"),
     path("freigabe/<uuid:pk>/methoden/", consent.methods, name="consent_methods"),
+    path("freigabe/<uuid:pk>/email/", consent.email_confirmation, name="consent_email"),
     path("freigabe/<uuid:pk>/", consent.finish, name="finish_consent"),
     path("account/", views.dashboard, name="dashboard"),
     path("account/profil/", views.dashboard, {"section": "profil"}, name="account_profile"),

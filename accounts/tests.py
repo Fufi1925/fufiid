@@ -291,6 +291,41 @@ class AccountTests(TestCase):
         self.assertIn("code=", self.client.get(target).url)
         self.assertEqual(self.client.get(choices).status_code, 403)
 
+    @override_settings(EMAIL_HOST="smtp.example.test", EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_consent_email_code_is_bound_to_request_and_single_use(self):
+        from allauth.account.models import EmailAddress
+        from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
+        from oauth2_provider.models import Grant
+        from .models import EmailSecondFactor
+
+        EmailAddress.objects.create(user=self.user, email=self.user.email, primary=True, verified=True)
+        EmailSecondFactor.objects.create(user=self.user, address=self.user.email)
+        TOTP.activate(self.user, generate_totp_secret())
+        self.client.force_login(self.user)
+        fields = {"client_id": self.app.client_id, "redirect_uri": self.app.redirect_uris,
+                  "response_type": "code", "scope": "openid profile", "state": "consent",
+                  "code_challenge": "A" * 43, "code_challenge_method": "S256", "allow": "1"}
+        proof = self.client.post("/authorize/", fields).url
+        target = parse_qs(urlsplit(proof).query)["next"][0]
+        choices = self.client.get(reverse("mobile_confirmation_methods"), {"next": target}).url
+        self.assertContains(self.client.get(choices, HTTP_USER_AGENT="FuffIDAndroid/2"), "E-Mail-Code")
+        email_url = self.client.post(choices, {"method": "email"}).url
+        self.assertContains(self.client.get(email_url, HTTP_USER_AGENT="FuffIDAndroid/2"), "Mit E-Mail bestätigen")
+        self.client.post(email_url, {"action": "send"})
+        code = re.search(r"Code: (\d{6})", mail.outbox[-1].body).group(1)
+        self.assertContains(self.client.post(email_url, {"action": "verify", "code": "xxxxxx"}), "falsch")
+        self.assertFalse(Grant.objects.exists())
+        self.assertEqual(self.client.post(email_url, {"action": "verify", "code": code}).url, target)
+        self.assertIn("code=", self.client.get(target).url)
+        self.assertEqual(self.client.post(email_url, {"action": "verify", "code": code}).status_code, 403)
+
+    @override_settings(EMAIL_HOST="smtp.example.test")
+    def test_consent_email_requires_verified_configured_address(self):
+        from .models import EmailSecondFactor
+        from .consent import available_factors
+        EmailSecondFactor.objects.create(user=self.user, address=self.user.email)
+        self.assertNotIn("email", available_factors(self.user))
+
     def test_existing_mfa_is_encrypted_without_resetting_codes(self):
         from io import StringIO
 

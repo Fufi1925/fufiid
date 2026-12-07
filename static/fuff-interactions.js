@@ -53,6 +53,7 @@ document.addEventListener("submit", event => {
 const passkeyActions = new Map([
     ["passkey_login", "Passkey-Anmeldung wird vorbereitet …"],
     ["mfa_webauthn_authenticate", "Passkey wird geprüft …"],
+    ["mfa_webauthn_reauthenticate", "Passkey wird geprüft …"],
     ["mfa_webauthn_add", "Passkey wird eingerichtet …"],
     ["mfa_webauthn_signup", "Passkey-Anmeldung wird vorbereitet …"],
 ]);
@@ -79,10 +80,11 @@ document.addEventListener("click", event => {
     if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")
             || link.origin !== location.origin || link.pathname.startsWith("/android/")
             || link.getAttribute("href").startsWith("#") || link.href === location.href) return;
-    if (busy) {
+    if (busy && pendingForm) {
         event.preventDefault();
         return;
     }
+    if (busy) clearProgress();
     showProgress("Wird geladen …");
 });
 

@@ -12,12 +12,14 @@
 {% endif %}
 {% block reauthenticate_content %}{% endblock %}
 {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
-  {% if reauthentication_alternatives %}
+  {% if reauthentication_alternatives or '/freigabe/' in redirect_field_value %}
   <a class="app-button app-button-secondary" href="{% url 'mobile_confirmation_methods' %}{% if redirect_field_value %}?next={{ redirect_field_value|urlencode:'' }}{% endif %}">Andere Methode</a>
   {% endif %}
 </section>
 {% else %}
-{% if reauthentication_alternatives %}
+{% if '/freigabe/' in redirect_field_value %}
+<a class="action-link" href="{% url 'mobile_confirmation_methods' %}?next={{ redirect_field_value|urlencode:'' }}">Andere Methode</a>
+{% elif reauthentication_alternatives %}
 <h2>{% trans "Alternative options" %}</h2>
 {% for alt in reauthentication_alternatives %}<a class="action-link" href="{{ alt.url }}">{{ alt.description }}</a>{% endfor %}
 {% endif %}

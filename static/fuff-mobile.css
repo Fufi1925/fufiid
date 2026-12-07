@@ -97,6 +97,16 @@ main.narrow .task-screen form:has(button) {padding:0;border:0;background:transpa
 #copy-setup-status:not(:empty) {margin-top:10px;font-size:14px;color:#c5c5c9}
 .field-note {font-size:13px}
 .method-buttons .mrow {display:flex;text-align:left;background:#171717;border-color:#333}
+.method-buttons {display:grid;gap:10px}
+.method-buttons .mrow {margin:0;min-height:72px;padding:14px;border-radius:14px}
+.method-buttons .mrow small {font-weight:400}
+.consent-code input {min-height:52px;font-size:20px;letter-spacing:.18em}
+.consent-code form+form {margin-top:10px!important}
+.consent-code .notice {padding:12px 14px;border:1px solid #444;border-radius:10px;background:#1a1a1a;color:#fff}
+.consent-panel {max-width:420px;margin:12px auto 0}
+.consent-panel .scopes>div+div {border-top:1px solid #303030}
+.consent-panel form button {width:100%;margin-bottom:10px}
+.consent-panel form p {font-size:14px;line-height:1.45}
 
 .profile-hero {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px;margin-top:18px;padding:17px}
 .profile-portrait {display:grid;place-items:center;width:clamp(54px,19vw,80px);height:clamp(54px,19vw,80px);object-fit:cover;border-radius:50%;background:#343434;color:#fff;font-size:26px}

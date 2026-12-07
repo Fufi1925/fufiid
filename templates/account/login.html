@@ -1,13 +1,15 @@
 {% extends "account/login.html" %}
-{% block extra_head %}{{ block.super }}{% include 'account/feedback_assets.html' %}{% endblock %}
+{% load static %}
+{% block extra_head %}{{ block.super }}{% include 'account/feedback_assets.html' %}{% if app_brand %}<link rel="stylesheet" href="{% static 'partner-login.css' %}">{% endif %}{% endblock %}
 {% block head_title %}Anmelden · Fufi ID{% endblock %}
 {% block content %}
-{% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
+{% if app_brand or 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
 {% if request.GET.method == 'options' %}
   {% if PASSKEY_LOGIN_ENABLED %}<button id="passkey_login" form="mfa_login" type="submit" hidden></button>{% endif %}
   {% include 'mobile/login_methods.html' %}
 {% else %}
-<div class="signin task-screen">
+<div class="signin task-screen{% if app_brand %} partner-signin{% endif %}">
+  {% if app_brand %}{% include 'account/app_brand.html' with app=app_brand %}{% endif %}
   {% if PASSKEY_LOGIN_ENABLED and request.GET.method != 'passkey' %}<button id="passkey_login" form="mfa_login" type="submit" hidden></button>{% endif %}
   {% if request.GET.method == 'passkey' and PASSKEY_LOGIN_ENABLED %}
     <a class="task-back" href="?method=options{% if redirect_field_value %}&amp;next={{ redirect_field_value|urlencode:'' }}{% endif %}">{% include 'mobile/icon.html' with name='arrow-left' %}Zurück</a>
@@ -16,6 +18,7 @@
     <button class="primary-action" type="submit" form="mfa_login" id="passkey_login">{% include 'mobile/icon.html' with name='key-round' %}Passkey verwenden</button>
   {% else %}
     <h1>{% if app_brand %}Bei {{ app_brand.name }} anmelden{% else %}Bei Fuff ID anmelden{% endif %}</h1>
+    {% if app_brand %}<p>Melde dich mit deiner Fuff ID an.</p>{% endif %}
     <form data-pending="Anmeldung wird geprüft …" data-auth-feedback data-login-feedback method="post" action="{% url 'account_login' %}">
       {% csrf_token %}{{ redirect_field }}{{ form.non_field_errors }}
       <label for="{{ form.login.id_for_label }}">E-Mail oder Benutzername</label>{{ form.login }}{{ form.login.errors }}

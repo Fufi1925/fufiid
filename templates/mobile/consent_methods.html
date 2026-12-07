@@ -9,7 +9,7 @@
     {% csrf_token %}
     {% for method in options %}
     <button class="outline mrow" type="submit" name="method" value="{{ method.id }}">
-      {% include 'mobile/icon.html' with name=method.icon %}<span>{{ method.label }}</span>{% include 'mobile/icon.html' with name='chevron-right' %}
+      {% include 'mobile/icon.html' with name=method.icon %}<span><strong>{{ method.label }}</strong><small>{{ method.description }}</small></span>{% include 'mobile/icon.html' with name='chevron-right' %}
     </button>
     {% endfor %}
   </form>

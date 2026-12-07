@@ -1,10 +1,11 @@
 {% extends "allauth/layouts/base.html" %}
+{% load static %}
 {% block head_title %}Anmeldung freigeben · Fuff ID{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'partner-login.css' %}">{% endblock %}
 {% block content %}
-<section class="consent-panel">
+<section class="consent-panel partner-consent">
 {% if error %}<h1>App-Verbindung fehlgeschlagen</h1><p>{{ error.description }}</p>
 {% else %}
-{% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
 <div class="clientmark">{% if application.apppolicy.icon %}<img alt="" src="{% url 'app_logo' application.client_id %}">{% else %}{{ application.name|first|upper }}{% endif %}</div>
 <h1>Bei {{ application.name }} anmelden</h1>
 <p class="intro">{{ application.name }} möchte sich mit deiner Fuff ID anmelden und folgende Daten von dir erhalten.</p>
@@ -15,10 +16,6 @@
 {% elif scope == 'openid' %}{% include 'mobile/icon.html' with name='shield-check' %}<span><strong>Anmeldestatus</strong><small>Bestätigung deiner Identität</small></span>
 {% else %}{% include 'mobile/icon.html' with name='database' %}<span><strong>App-Daten</strong><small>Daten für diese App verwalten</small></span>{% endif %}</div>{% endfor %}</div>
 <p>Du kannst den Zugriff jederzeit unter „Verbundene Apps“ widerrufen.</p>
-{% else %}{% include "account/app_brand.html" with app=application %}
-<h1>Bei {{ application.name }} anmelden</h1>
-<p>Diese App bittet um Zugriff auf folgende Daten.</p>
-<ul class="scope-list">{% for description in scopes_descriptions %}<li>{{ description }}</li>{% endfor %}</ul>{% endif %}
 <form method="post">
 {% csrf_token %}{% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {{ form.errors }}
@@ -26,9 +23,10 @@
 <label>Freigabe bestätigen mit<select name="confirm_with"><option value="webauthn">Passkey</option><option value="totp">6-stelligem Authentifizierungscode</option></select></label>
 {% elif 'webauthn' in factors %}<p>Bestätige die Freigabe mit deinem Passkey.</p>
 {% elif 'totp' in factors %}<p>Bestätige die Freigabe mit deinem 6-stelligen Authentifizierungscode.</p>
+{% elif 'email' in factors %}<p>Bestätige die Freigabe mit einem E-Mail-Code.</p>
 {% else %}<p>Bestätige die Freigabe mit deinem Kontopasswort.</p>{% endif %}
 <button type="submit" name="allow" value="1">Zulassen</button>
-<button type="submit" class="outline secondary">Abbrechen</button>
+<button type="submit" class="outline secondary">Ablehnen</button>
 </form>
 {% endif %}</section>
 {% endblock %}
