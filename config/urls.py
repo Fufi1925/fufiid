@@ -27,7 +27,6 @@ urlpatterns = [
     path(".well-known/assetlinks.json", android.asset_links),
     path("android/update.json", android.update_info, name="android_update"),
     path("android/activity-notice/", android.activity_notice, name="android_activity_notice"),
-    path("android/widget-summary/", android.widget_summary, name="android_widget_summary"),
     path("download/fuff-id.apk", android.download, name="android_download"),
     path("freigabe/<uuid:pk>/methoden/", consent.methods, name="consent_methods"),
     path("freigabe/<uuid:pk>/email/", consent.email_confirmation, name="consent_email"),

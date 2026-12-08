@@ -40,6 +40,7 @@ public final class AccountActivity extends Activity {
     private static final String FINGERPRINT_ENABLED = "fingerprint_enabled";
     private WebView web;
     private AppUpdates updates;
+    private Onboarding onboarding;
     private boolean inForeground;
     private boolean refreshWeb;
     private FrameLayout shell;
@@ -56,10 +57,13 @@ public final class AccountActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        deleteSharedPreferences("widgets");
+        onboarding = new Onboarding(this, getPreferences(MODE_PRIVATE));
         updates = new AppUpdates(this, ROOT, this::offerUpdate);
         Uri link = getIntent().getData();
         start = trusted(link) && "/authorize/".equals(link.getEncodedPath())
-                ? link.toString() : ROOT + AccountWidget.Destination.startPath(getIntent().getAction());
+                ? link.toString() : ROOT + (ActivityNoticeJob.OPEN_ACTIVITY.equals(getIntent().getAction())
+                        ? "/account/aktivitaeten/" : "/account/");
         shell = new FrameLayout(this);
         shell.setBackgroundColor(0xff09090b);
         getWindow().setStatusBarColor(0xff050505);
@@ -93,13 +97,19 @@ public final class AccountActivity extends Activity {
             }
             @Override public void onPageFinished(WebView view, String url) {
                 CookieManager.getInstance().flush();
-                refreshWidgetData();
+                if (url.equals(view.getUrl()) && trusted(Uri.parse(url))
+                        && (!lockedSetting() || unlocked)) onboarding.show(view, start, url);
                 updateLockLabel();
                 refreshWebPage();
                 offerUpdate();
             }
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest req) {
                 Uri uri = req.getUrl();
+                if (trusted(uri) && Onboarding.COMPLETE_PATH.equals(uri.getEncodedPath())) {
+                    if (req.isForMainFrame() && trusted(Uri.parse(w.getUrl() == null ? "" : w.getUrl()))
+                            && (!lockedSetting() || unlocked) && onboarding.complete(w)) offerUpdate();
+                    return true;
+                }
                 if (trusted(uri) && "/android/activity-notifications/".equals(uri.getPath())) {
                     if (req.isForMainFrame() && req.hasGesture() && (!lockedSetting() || unlocked)) {
                         notificationOptions();
@@ -241,56 +251,6 @@ public final class AccountActivity extends Activity {
         if (code == NOTICE_PERMISSION && results.length > 0) enableNotices();
     }
 
-    private final java.util.concurrent.ExecutorService widgetWorker =
-            java.util.concurrent.Executors.newSingleThreadExecutor();
-    private boolean widgetLoading;
-
-    private void refreshWidgetData() {
-        if (widgetLoading) return;
-        String endpoint = ROOT + "/android/widget-summary/";
-        String cookie = CookieManager.getInstance().getCookie(endpoint);
-        widgetLoading = true;
-        widgetWorker.execute(() -> {
-            org.json.JSONObject summary = null;
-            javax.net.ssl.HttpsURLConnection connection = null;
-            try {
-                if (cookie != null && !cookie.isEmpty()) {
-                    connection = (javax.net.ssl.HttpsURLConnection) new java.net.URL(endpoint).openConnection();
-                    connection.setInstanceFollowRedirects(false);
-                    connection.setConnectTimeout(5000);
-                    connection.setReadTimeout(5000);
-                    connection.setRequestProperty("Cookie", cookie);
-                    if (connection.getResponseCode() == 200) {
-                        try (java.io.BufferedReader reader = new java.io.BufferedReader(
-                                new java.io.InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
-                            summary = new org.json.JSONObject(reader.readLine());
-                        }
-                    }
-                }
-            } catch (Exception ignored) {
-                // Leave the widget blank if current account data could not be verified.
-            } finally {
-                if (connection != null) connection.disconnect();
-            }
-            org.json.JSONObject result = summary;
-            runOnUiThread(() -> {
-                widgetLoading = false;
-                if (isDestroyed()) return;
-                if (!java.util.Objects.equals(cookie, CookieManager.getInstance().getCookie(endpoint))) {
-                    refreshWidgetData();
-                    return;
-                }
-                android.content.SharedPreferences.Editor edit = AccountWidget.prefs(this).edit();
-                if (result == null) edit.remove("devices").remove("activity").remove("updated");
-                else edit.putInt("devices", result.optInt("devices", -1))
-                        .putInt("activity", result.optInt("activity", -1))
-                        .putLong("updated", System.currentTimeMillis());
-                edit.apply();
-                AccountWidget.renderAll(this);
-            });
-        });
-    }
-
     private void updateLockLabel() {
         Uri uri = Uri.parse(web.getUrl() == null ? "" : web.getUrl());
         if (trusted(uri) && "/account/einstellungen/".equals(uri.getPath())) {
@@ -338,7 +298,7 @@ public final class AccountActivity extends Activity {
     }
 
     private void offerUpdate() {
-        if (!inForeground || showingLockSettings || (lockedSetting() && !unlocked)
+        if (!inForeground || onboarding.isShowing(web) || showingLockSettings || (lockedSetting() && !unlocked)
                 || profileImagePicker != null || pinSignal != null) return;
         Uri page = web.getUrl() == null ? Uri.parse(start) : Uri.parse(web.getUrl());
         if (!trusted(page) || page.getQuery() != null || page.getPath() == null
@@ -712,7 +672,6 @@ public final class AccountActivity extends Activity {
         super.onStart();
         inForeground = true;
         updates.check(this::onWebRelease);
-        refreshWidgetData();
     }
 
     @Override protected void onResume() {
@@ -741,7 +700,6 @@ public final class AccountActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        widgetWorker.shutdownNow();
         updates.close();
         if (profileImagePicker != null) {
             profileImagePicker.onReceiveValue(null);

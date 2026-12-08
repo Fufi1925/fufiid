@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="id.fuff.account" android:versionCode="21" android:versionName="1.0.20">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="id.fuff.account" android:versionCode="22" android:versionName="1.0.21">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
@@ -11,15 +11,6 @@
         <provider android:name=".UpdateFileProvider" android:authorities="id.fuff.account.updates"
             android:exported="false" android:grantUriPermissions="true"/>
         <service android:name=".ActivityNoticeJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
-        <receiver android:name=".AccountWidget" android:exported="false" android:label="@string/widget_account">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_account"/>
-        </receiver>
-        <receiver android:name=".SecurityWidget" android:exported="false" android:label="@string/widget_security">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_security"/>
-        </receiver>
-        <activity android:name=".WidgetSettings" android:exported="true" android:label="Widget einstellen"/>
         <activity android:name=".AccountActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
             <intent-filter android:autoVerify="true">

@@ -14,7 +14,7 @@ fi
 echo "265604786ea1c9679e3f860f7f13072375c141f46db9092ed8ef5ecd599a516d  $aar" | sha256sum --check
 unzip -p "$aar" classes.jar > "$build/webkit.jar"
 "$bt/aapt2" compile --dir res -o "$build/res.zip"
-"$bt/aapt2" link -I "$sdk" --manifest AndroidManifest.xml --java "$build/gen" --min-sdk-version 30 --target-sdk-version 34 -o "$build/base.apk" "$build/res.zip"
+"$bt/aapt2" link -I "$sdk" --manifest AndroidManifest.xml -A assets --java "$build/gen" --min-sdk-version 30 --target-sdk-version 34 -o "$build/base.apk" "$build/res.zip"
 find src "$build/gen" -name '*.java' > "$build/sources"
 javac --release 8 -encoding UTF-8 -cp "$sdk:$build/webkit.jar" -d "$build/classes" @"$build/sources"
 jar cf "$build/app.jar" -C "$build/classes" .

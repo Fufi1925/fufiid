@@ -25,6 +25,8 @@ import java.util.concurrent.Executors;
 import javax.net.ssl.HttpsURLConnection;
 
 public final class ActivityNoticeJob extends JobService {
+    static final String OPEN_ACTIVITY = "id.fuff.account.OPEN_ACTIVITY";
+
     private static final String ENDPOINT = "https://fufi.eu.pythonanywhere.com/android/activity-notice/";
     static final String CHANNEL = "account_activity";
     private static final int PERIODIC = 2401, INITIAL = 2402, NOTICE = 24;
@@ -131,7 +133,9 @@ public final class ActivityNoticeJob extends JobService {
                     .setContentTitle("Neue Kontoaktivität")
                     .setContentText("Öffne Fuff ID, um die Aktivität anzusehen.")
                     .setVisibility(Notification.VISIBILITY_PRIVATE)
-                    .setContentIntent(AccountWidget.Destination.ACTIVITY.open(this))
+                    .setContentIntent(android.app.PendingIntent.getActivity(this, 0,
+                            new android.content.Intent(this, AccountActivity.class).setAction(OPEN_ACTIVITY),
+                            android.app.PendingIntent.FLAG_IMMUTABLE))
                     .setAutoCancel(true).build();
             getSystemService(NotificationManager.class).notify(NOTICE, notice);
         } else if (!account.equals(state.getString("account", ""))) {

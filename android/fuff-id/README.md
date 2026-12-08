@@ -4,9 +4,11 @@ Die Android-App ab Android 11 öffnet die Kontoseiten der Fuff-ID-Instanz. Die A
 
 Der Android App Link gilt für https://fufi.eu.pythonanywhere.com/authorize/. Der Server veröffentlicht den Fingerabdruck des Release-Zertifikats unter /.well-known/assetlinks.json. Die Freigabe erfordert einen neuen Nachweis nach dem Antippen von Zulassen.
 
-## Updates
+## Einführung
 
-Ab Version 1.0.17 bietet der Android-Widgetpicker unter Fuff ID zwei Widgets an. „Mein Konto“ öffnet Übersicht oder Profil. „Sicherheit“ öffnet Sicherheitscheck oder Kontoaktivität. Alle Ziele verwenden die normale App-Sperre.
+Beim ersten normalen App-Start erklärt die Fuff-ID-Wolke die sichtbaren Bedienelemente. Die Tour lässt sich überspringen. Android-Widgets wurden ab Version 1.0.21 entfernt.
+
+## Updates
 
 Unter Einstellungen → App → Benachrichtigungen lassen sich Hinweise für dieses Gerät aktivieren. Android prüft mit der vorhandenen Sitzung regelmäßig auf neue Kontoaktivität (geplantes Intervall 15 Minuten, bei Energiesparmodus oder fehlender Verbindung später). Die erste erfolgreiche Prüfung setzt den Ausgangspunkt. Mehrere neue Ereignisse ergeben einen gemeinsamen Hinweis. Namen, E-Mail-Adressen und Einzelheiten werden erst in der App angezeigt.
 

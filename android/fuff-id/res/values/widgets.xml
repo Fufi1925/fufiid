@@ -1,6 +1,0 @@
-<resources>
-    <string name="widget_account">Fuff ID · Mein Konto</string>
-    <string name="widget_security">Fuff ID · Sicherheit</string>
-    <string name="widget_account_description">Übersicht und Profil direkt öffnen</string>
-    <string name="widget_security_description">Sicherheitscheck und Kontoaktivität direkt öffnen</string>
-</resources>

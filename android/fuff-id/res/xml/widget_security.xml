@@ -1,5 +1,0 @@
-<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="180dp" android:minHeight="120dp" android:targetCellWidth="3" android:targetCellHeight="2"
-    android:initialLayout="@layout/widget_security" android:previewLayout="@layout/widget_security"
-    android:description="@string/widget_security_description" android:resizeMode="horizontal"
-    android:widgetCategory="home_screen" android:configure="id.fuff.account.WidgetSettings" android:widgetFeatures="reconfigurable|configuration_optional" android:updatePeriodMillis="1800000"/>
