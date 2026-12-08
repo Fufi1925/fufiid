@@ -324,10 +324,14 @@ public final class AccountActivity extends Activity {
         splash.addView(title);
         startup = splash;
         shell.addView(splash, new FrameLayout.LayoutParams(-1, -1));
-        mark.setScaleX(.88f);
-        mark.setScaleY(.88f);
-        mark.animate().scaleX(1f).scaleY(1f).rotation(360f).translationY(-dp(12))
-                .setDuration(740).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        mark.setTranslationY(dp(42));
+        mark.setScaleY(.72f);
+        mark.setScaleX(1.12f);
+        mark.animate().translationY(dp(48)).scaleY(.62f).setDuration(150).withEndAction(() ->
+                mark.animate().translationY(-dp(18)).scaleY(1.08f).scaleX(.96f).setDuration(330)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                        .withEndAction(() -> mark.animate().translationY(0).scaleX(1f).scaleY(1f)
+                                .setDuration(200).start()).start()).start();
         splash.postDelayed(this::finishStartup, 1100);
     }
     private void finishStartup() {

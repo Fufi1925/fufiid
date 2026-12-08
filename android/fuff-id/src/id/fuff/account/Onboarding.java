@@ -32,8 +32,7 @@ final class Onboarding {
         boolean account = "/account/".equals(path);
         boolean factor = path != null && (path.startsWith("/accounts/2fa/authenticate/")
                 || path.equals("/accounts/zwei-faktor/") || path.equals("/accounts/login/code/confirm/"));
-        boolean accountArea = path != null && path.startsWith("/account/");
-        if (!accountArea && !login && !factor) return;
+        if (path == null) return;
         try {
             if (script == null) {
                 script = new String(asset("tour.js"), StandardCharsets.UTF_8);

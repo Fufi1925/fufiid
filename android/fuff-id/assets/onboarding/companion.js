@@ -4,29 +4,6 @@
     const login = document.querySelector('.signin');
     const code = document.querySelector('main input[name="code"], main input[autocomplete="one-time-code"]');
     const screen = code?.closest('.task-screen') || code?.closest('main');
-    const accountBar = location.pathname.startsWith('/account/') && document.querySelector('.appbar');
-    if (accountBar && !document.getElementById('fuff-help-cloud')) {
-        const help = document.createElement('span');
-        help.id = 'fuff-help-cloud';
-        help.style.marginInlineStart = 'auto';
-        const ui = help.attachShadow({mode:'open'});
-        const css = new CSSStyleSheet();
-        css.replaceSync(`
-            button {min-width:44px;min-height:44px;cursor:pointer;font:600 15px system-ui}
-            .trigger {display:grid;place-items:center;border:0;background:transparent;padding:0}
-            img {width:44px;height:36px;object-fit:contain}
-            dialog {background:#21182c;color:white;border:1px solid #554363;border-radius:20px;
-                    padding:24px;width:min(280px,76vw);text-align:center;font:600 18px system-ui}
-            dialog::backdrop {background:#080610aa;backdrop-filter:blur(4px)}
-            dialog button {border:0;border-radius:12px;padding:0 20px}
-        `);
-        ui.adoptedStyleSheets=[css];
-        ui.innerHTML='<button class="trigger" aria-label="Wolkenhilfe öffnen" aria-haspopup="dialog"><img alt=""></button><dialog aria-label="Wolkenhilfe"><p>Coming soon</p><form method="dialog"><button>Schließen</button></form></dialog>';
-        ui.querySelector('img').src='POSE_welcome';
-        ui.querySelector('.trigger').onclick=()=>ui.querySelector('dialog').showModal();
-        accountBar.append(help);
-    }
-    if (!login && !screen && !celebrate) return;
     if (screen) {
         screen.classList.add('cloud-code-screen');
         const layout = new CSSStyleSheet();
@@ -60,25 +37,92 @@
     const cloud=root.querySelector('.cloud');
     const img=root.querySelector('img');
     img.src=celebrate?'POSE_done':'POSE_welcome';
-    const container = celebrate ? document.querySelector('.greeting,main') : (login || screen);
-    if (!container) return;
-    container.prepend(host);
-    const password=login?.querySelector('input[type=password]');
-    if(password){
-        const cover=()=>cloud.classList.toggle('cover',document.activeElement===password);
-        password.addEventListener('focus',cover);
-        password.addEventListener('blur',cover);
-        cover();
+    const container = login || screen || document.querySelector('main') || document.body;
+    document.body.append(host);
+    const layout = new CSSStyleSheet();
+    layout.replaceSync(`
+      #fuff-login-cloud {position:fixed;right:max(10px,env(safe-area-inset-right));bottom:calc(82px + env(safe-area-inset-bottom));z-index:90}
+      body:has(#fuff-cloud-tour) #fuff-login-cloud {visibility:hidden}
+    `);
+    document.adoptedStyleSheets=[...document.adoptedStyleSheets,layout];
+    const controls = new CSSStyleSheet();
+    controls.replaceSync(`
+      .trigger {display:block;border:0;border-radius:20px;padding:0;background:transparent;cursor:pointer}
+      .cloud {width:clamp(64px,18vw,88px);height:auto;aspect-ratio:1.38}
+      .private .peek {animation:none}
+      .caption:not(:empty){max-width:145px;background:#23172f;padding:4px 8px;border-radius:8px}
+      dialog{background:#21182c;color:white;border:1px solid #554363;border-radius:20px;padding:22px;font:600 16px system-ui}
+      dialog::backdrop{background:#080610aa;backdrop-filter:blur(4px)}
+      dialog button,.restore{font:600 14px system-ui;min-height:44px;border-radius:12px;padding:0 12px;cursor:pointer}
+      .restore{background:#21182c;color:white;border:1px solid #554363}
+    `);
+    root.adoptedStyleSheets=[...root.adoptedStyleSheets,controls];
+    const trigger=document.createElement('button');
+    trigger.className='trigger';
+    trigger.setAttribute('aria-label','Wolkenhilfe öffnen');
+    cloud.replaceWith(trigger);
+    trigger.append(cloud);
+    const dialog=document.createElement('dialog');
+    dialog.setAttribute('aria-label','Wolkenhilfe');
+    dialog.innerHTML='<p>Coming soon</p><form method="dialog"><button class="disable">Wolke ausschalten</button> <button>Schließen</button></form>';
+    const restore=document.createElement('button');
+    restore.className='restore';
+    restore.textContent='Wolke einschalten';
+    root.append(dialog,restore);
+    trigger.onclick=()=>dialog.showModal();
+    const settingsPage=location.pathname==='/account/einstellungen/';
+    let enabled=localStorage.getItem('fuff-cloud-disabled')!=='1';
+    function visibility() {
+        host.style.display=enabled || settingsPage ? '' : 'none';
+        trigger.style.display=enabled?'block':'none';
+        restore.hidden=enabled;
+        root.querySelector('.caption').hidden=!enabled;
     }
+    function toggle(value){
+        enabled=value;
+        localStorage.setItem('fuff-cloud-disabled',value?'0':'1');
+        visibility();
+    }
+    dialog.querySelector('.disable').onclick=()=>toggle(false);
+    restore.onclick=()=>toggle(true);
+    visibility();
+    const privateSelector='input[type=password],input[autocomplete=one-time-code],input[name=code],input[autocomplete^="cc-"]';
+    const privatePage=!!document.querySelector('.recovery-code-list, [data-recovery-codes], input[autocomplete=one-time-code]') ||
+        /recovery-codes\/reveal|totp\/activate/.test(location.pathname);
+    function privacy(){
+        const cover=privatePage || document.activeElement?.matches(privateSelector);
+        cloud.classList.toggle('cover',!!cover);
+        cloud.classList.toggle('private',!!cover);
+    }
+    document.addEventListener('focusin',privacy);
+    document.addEventListener('focusout',()=>requestAnimationFrame(privacy));
+    privacy();
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const moves=[
+        ['translateY(0)','translate(-16px,-12px) rotate(-8deg)','translateY(0)'],
+        ['rotateX(0)','rotateX(-180deg) translateY(8px)','rotateX(-360deg)'],
+        ['rotate(0)','rotate(-8deg)','rotate(7deg)','rotate(0)'],
+        ['translate(0,0)','translate(-28px,-24px)','translate(-14px,-34px)','translate(0,0)']
+    ];
+    if(enabled && !reduced.matches) trigger.animate([{transform:'translate(40px,22px)',opacity:0},{transform:'none',opacity:1}],{duration:480});
+    function idle(){
+        if(enabled && !document.hidden && !reduced.matches && !dialog.open && !cloud.matches('.cover')
+                && !document.querySelector('#fuff-cloud-tour') && !trigger.matches(':hover,:focus-visible')){
+            const move=moves[Math.floor(Math.random()*moves.length)];
+            trigger.animate(move.map(transform=>({transform})),{duration:1300,easing:'ease-in-out'});
+        }
+    }
+    const timer=setInterval(idle,6500);
+    window.addEventListener('pagehide',event=>{if(!event.persisted)clearInterval(timer)},{once:true});
     const failed = !celebrate && Array.from(container.querySelectorAll('.errorlist,[aria-invalid=true],[role=alert]'))
         .some(el=>el.getClientRects().length && (el.matches('[aria-invalid=true]') || el.textContent.trim()));
     const caption=root.querySelector('.caption');
     if(celebrate || failed){
-        caption.textContent=celebrate?'Angemeldet! Oben kannst du mich für Hilfe antippen.':'Nein – prüfe deine Eingabe.';
+        caption.textContent=celebrate?'Angemeldet! Du kannst mich für Hilfe antippen.':'Nein – prüfe deine Eingabe.';
         if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
             const poses=celebrate?['translateY(0)','translateY(-12px) rotate(-8deg)','translateY(0)']:['translateX(0)','translateX(-6px)','translateX(6px)','translateX(-3px)','translateX(0)'];
             cloud.animate(poses.map(transform=>({transform})),{duration:480,iterations:2});
         }
-        if(celebrate)setTimeout(()=>host.remove(),3200);
+        setTimeout(()=>{caption.textContent='';img.src='POSE_welcome'},3200);
     }
 })()

@@ -7,7 +7,6 @@
         ['.overview-actions a:last-child', 'Deine Geräte', 'Hier findest du deine angemeldeten Geräte. Prüfe die Liste, wenn du eine Anmeldung nicht zuordnen kannst.'],
         ['.appnav a:nth-of-type(1)', 'Übersicht', 'Dieser Tab bringt dich zur Übersicht zurück. Du kannst jederzeit zwischen den drei Bereichen wechseln.'],
         ['.appnav a:nth-of-type(2)', 'Profil', 'Im Profil kannst du deinen Namen bearbeiten. Hier kannst du auch ein eigenes Profilbild wählen.'],
-        ['#fuff-help-cloud', 'Deine Wolkenhilfe', 'Tippe oben auf die Wolke, um die Hilfe zu öffnen. Dort siehst du aktuell „Coming soon“.'],
         ['.appnav a:nth-of-type(3)', 'Sicherheit', 'In den Einstellungen richtest du Passkeys und die Zwei-Faktor-Anmeldung ein. Hier findest du auch die App-Sperre und deine Wiederherstellungscodes.'],
     ] : [
         ['.signin input[name="login"]', 'Willkommen bei Fuff ID', 'Hier beginnt deine Anmeldung. Gib deine E-Mail-Adresse oder deinen Benutzernamen ein.'],
@@ -29,8 +28,8 @@
         .guide { font: 16px system-ui, sans-serif; color: #fff; }
         .veil { position:absolute; inset:0; background:#0a0712a8; backdrop-filter:blur(8px); }
         svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:hidden; }
-        ellipse,.arrow { fill:none; stroke:#e3c9ff; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
-        ellipse { filter:drop-shadow(0 0 5px #a87bef); }
+        .ring,.arrow { fill:none; stroke:#e3c9ff; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
+        .ring { filter:drop-shadow(0 0 5px #a87bef); }
         .guide { position:absolute; width:min(340px,calc(100% - 24px)); display:grid; justify-items:center; }
         .card { box-sizing:border-box; width:100%; max-height:var(--card-limit, none); overflow:auto;
                 padding:16px; border:1px solid #544262; border-radius:20px; background:#21182c;
@@ -51,7 +50,7 @@
     root.adoptedStyleSheets = [styles];
     root.innerHTML = `
       <div class="veil"></div>
-      <svg aria-hidden="true"><ellipse></ellipse><path class="arrow"></path></svg>
+      <svg aria-hidden="true"><path class="ring"></path><path class="arrow"></path></svg>
       <div class="guide" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
         <div class="card">
           <div class="step"></div><h2 id="tour-title" tabindex="-1"></h2><p id="tour-text"></p>
@@ -63,17 +62,12 @@
     const heading = get('h2');
     const picture = get('img');
     const veil = get('.veil');
-    const ring = get('ellipse');
+    const ring = get('.ring');
     const arrow = get('.arrow');
     const next = get('.next');
     const skip = get('.skip');
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const poses = ['POSE_welcome', 'POSE_point', 'POSE_done'];
-    const props = ['⌂','✎','↗','▣','⌂','✎','?','✓'];
-    const prop = document.createElement('span');
-    prop.setAttribute('aria-hidden','true');
-    prop.style.cssText='position:absolute;bottom:15px;left:calc(50% + 15px);border-radius:8px;background:#a7f1cf;color:#182c30;font: bold 18px/25px system-ui;width:25px;text-align:center;pointer-events:none';
-    guide.append(prop);
     const previousFocus = document.activeElement;
     const background = Array.from(document.body.children).filter(el => !el.inert);
     const overflow = document.body.style.overflow;
@@ -93,9 +87,15 @@
         const visible = rect.bottom > 0 && rect.top < height && rect.width > 0;
         const cx = clamp((rect.left + rect.right)/2, 0, width);
         const cy = clamp((rect.top + rect.bottom)/2, 0, height);
-        const rx = Math.min(width/2, rect.width*.58+5);
-        const ry = rect.height*.60+5;
-        const targetSpot = {cx,cy,rx,ry};
+        const rx = Math.min(width/2, rect.width/2+3);
+        const ry = rect.height/2+3;
+        const style = getComputedStyle(target);
+        function corner(value) {
+            const n = parseFloat(value) || 0;
+            return Math.min(rx, ry, (value.includes('%') ? n*Math.min(rect.width,rect.height)/100 : n) + 3);
+        }
+        const targetSpot = {cx,cy,rx,ry,tl:corner(style.borderTopLeftRadius),
+            tr:corner(style.borderTopRightRadius),br:corner(style.borderBottomRightRadius),bl:corner(style.borderBottomLeftRadius)};
         const origin = currentSpot || targetSpot;
         cancelAnimationFrame(spotlightFrame);
         const began = performance.now();
@@ -107,12 +107,13 @@
             for (const key of Object.keys(targetSpot)) {
                 currentSpot[key] = origin[key] + (targetSpot[key]-origin[key])*progress;
             }
-            const {cx,cy,rx,ry} = currentSpot;
-            const hole = `M ${cx-rx} ${cy} a ${rx} ${ry} 0 1 0 ${2*rx} 0 a ${rx} ${ry} 0 1 0 ${-2*rx} 0 Z`;
+            const {cx,cy,rx,ry,tl,tr,br,bl} = currentSpot;
+            const l=cx-rx, r=cx+rx, top=cy-ry, bottom=cy+ry;
+            const hole = `M${l+tl} ${top} H${r-tr} Q${r} ${top} ${r} ${top+tr} V${bottom-br} Q${r} ${bottom} ${r-br} ${bottom} H${l+bl} Q${l} ${bottom} ${l} ${bottom-bl} V${top+tl} Q${l} ${top} ${l+tl} ${top} Z`;
             veil.style.clipPath = visible
                 ? `path(evenodd, "M0 0 H${width} V${height} H0 Z ${hole}")` : 'none';
             ring.style.display = visible ? '' : 'none';
-            for (const [key, value] of Object.entries({cx, cy, rx, ry})) ring.setAttribute(key, value);
+            ring.setAttribute('d',hole);
             if (t < 1) spotlightFrame = requestAnimationFrame(paint);
         }
         paint(began);
@@ -152,7 +153,6 @@
         get('p').textContent = copy;
         next.textContent = index === available.length-1 ? 'Los geht’s' : 'Weiter';
         picture.src = poses[index === 0 ? 0 : index === available.length-1 ? 2 : 1];
-        prop.textContent = (location.pathname === "/account/" ? props : ["@", "●", "✓", "⚿", "↺", "+"])[steps.indexOf(available[index])];
         place(animate);
         heading.focus({preventScroll:true});
     }
