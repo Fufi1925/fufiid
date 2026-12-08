@@ -65,26 +65,34 @@ public class AccountWidget extends AppWidgetProvider {
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
         view.setOnClickPendingIntent(R.id.configure_widget,
                 PendingIntent.getActivity(context, id, setup, PendingIntent.FLAG_IMMUTABLE));
-        boolean showPiko = prefs(context).getBoolean("piko_" + id, true);
-        view.setViewVisibility(R.id.widget_pet, showPiko ? android.view.View.VISIBLE : android.view.View.GONE);
-        if (showPiko) {
-            view.setImageViewResource(R.id.widget_pet, pikoFace(context, id));
-            Intent play = new Intent(context, info.provider.getClassName().equals(SecurityWidget.class.getName())
-                    ? SecurityWidget.class : AccountWidget.class)
-                    .setAction(PLAY_PIKO).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
-            view.setOnClickPendingIntent(R.id.widget_pet,
-                    PendingIntent.getBroadcast(context, id, play, PendingIntent.FLAG_IMMUTABLE));
+        WidgetArt art = WidgetArt.selected(context, id);
+        boolean showCloud = prefs(context).getBoolean("piko_" + id, true);
+        view.setViewVisibility(R.id.widget_pet, showCloud ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (showCloud) {
+            view.setImageViewResource(R.id.widget_pet,
+                    art == WidgetArt.AUTO ? cloudFace(context, id) : art.image);
+            view.setContentDescription(R.id.widget_pet, art == WidgetArt.AUTO
+                    ? "Wolke antippen" : art.label);
+            if (art == WidgetArt.AUTO) {
+                Intent play = new Intent(context, security ? SecurityWidget.class : AccountWidget.class)
+                        .setAction(PLAY_PIKO).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+                view.setOnClickPendingIntent(R.id.widget_pet,
+                        PendingIntent.getBroadcast(context, id, play, PendingIntent.FLAG_IMMUTABLE));
+            } else {
+                view.setOnClickPendingIntent(R.id.widget_pet,
+                        PendingIntent.getActivity(context, id, setup, PendingIntent.FLAG_IMMUTABLE));
+            }
         }
         manager.updateAppWidget(id, view);
     }
 
     private static final String PLAY_PIKO = "id.fuff.account.PLAY_PIKO";
 
-    private static int pikoFace(Context context, int id) {
+    private static int cloudFace(Context context, int id) {
         long today = java.time.LocalDate.now().toEpochDay();
-        if (prefs(context).getLong("piko_wink_" + id, -1) == today) return R.drawable.piko_wink;
+        if (prefs(context).getLong("piko_wink_" + id, -1) == today) return R.drawable.cloud_cheer;
         int hour = java.time.LocalTime.now().getHour();
-        return hour < 7 || hour >= 22 ? R.drawable.piko_nap : R.drawable.piko_hello;
+        return hour < 7 || hour >= 22 ? R.drawable.cloud_sleep : R.drawable.cloud_smile;
     }
 
     @Override public void onReceive(Context context, Intent intent) {
@@ -110,7 +118,7 @@ public class AccountWidget extends AppWidgetProvider {
 
     @Override public void onDeleted(Context context, int[] ids) {
         android.content.SharedPreferences.Editor editor = prefs(context).edit();
-        for (int id : ids) editor.remove("mode_" + id).remove("piko_" + id).remove("piko_wink_" + id);
+        for (int id : ids) editor.remove("mode_" + id).remove("piko_" + id).remove("piko_wink_" + id).remove("art_" + id);
         editor.apply();
     }
 
