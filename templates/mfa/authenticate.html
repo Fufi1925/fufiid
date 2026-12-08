@@ -7,7 +7,7 @@
 {% endblock head_title %}
 {% block content %}
 {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
-<div class="task-screen">
+<div class="task-screen factor-entry">
   {% url 'mfa_authenticate' as action_url %}
   {% if request.GET.method == 'options' %}
     {% include 'mobile/back.html' with back_url=action_url %}
@@ -31,7 +31,9 @@
   {% else %}
     <h1>Anmeldung bestätigen</h1>
     <form method="post" action="{{ action_url }}">
-      {% csrf_token %}{{ form.as_p }}
+      {% csrf_token %}{{ form.non_field_errors }}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+      {% for field in form.visible_fields %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}{% endfor %}
       <button type="submit" data-pending="Code wird geprüft …">Bestätigen</button>
     </form>
     {% if webauthn_form %}<a class="app-button app-button-secondary" href="?method=options">Andere Methode</a>{% endif %}

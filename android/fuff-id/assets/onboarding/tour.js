@@ -1,13 +1,20 @@
 (() => {
     if (document.getElementById('fuff-cloud-tour')) return true;
     const steps = location.pathname === '/account/' ? [
-        ['.appnav a:nth-of-type(1)', 'Deine Übersicht', 'Hier findest du deine verbundenen Apps und angemeldeten Geräte.'],
-        ['.appnav a:nth-of-type(2)', 'Dein Profil', 'Hier kannst du deinen Namen und dein Profilbild ändern.'],
-        ['.appnav a:nth-of-type(3)', 'Deine Sicherheit', 'Unter Einstellungen verwaltest du Passkeys, Zwei-Faktor-Anmeldung und die App-Sperre.'],
+        ['.greeting', 'Willkommen zurück', 'Hier beginnt deine Kontoübersicht. Sie fasst die wichtigsten Zugriffe zusammen.'],
+        ['.identity', 'Dein Konto', 'Hier erkennst du dein aktives Konto. Tippe auf die Karte, um dein Profil zu öffnen.'],
+        ['.overview-actions a:first-child', 'Verbundene Apps', 'Hier siehst du Apps mit Zugriff auf dein Konto. Öffne eine App, um ihre Berechtigungen anzusehen.'],
+        ['.overview-actions a:last-child', 'Deine Geräte', 'Hier findest du deine angemeldeten Geräte. Prüfe die Liste, wenn du eine Anmeldung nicht zuordnen kannst.'],
+        ['.appnav a:nth-of-type(1)', 'Übersicht', 'Dieser Tab bringt dich zur Übersicht zurück. Du kannst jederzeit zwischen den drei Bereichen wechseln.'],
+        ['.appnav a:nth-of-type(2)', 'Profil', 'Im Profil kannst du deinen Namen bearbeiten. Hier kannst du auch ein eigenes Profilbild wählen.'],
+        ['.appnav a:nth-of-type(3)', 'Sicherheit', 'In den Einstellungen richtest du Passkeys und die Zwei-Faktor-Anmeldung ein. Hier findest du auch die App-Sperre und deine Wiederherstellungscodes.'],
     ] : [
-        ['.signin form button[type="submit"]', 'Willkommen bei Fuff ID', 'Hier meldest du dich mit deinem Konto an.'],
-        ['.login-alternatives', 'Andere Methode', 'Hier findest du weitere Anmeldeoptionen, etwa deinen Passkey.'],
-        ['.login-actions a[href*="signup"]', 'Konto erstellen', 'Hier legst du ein neues Fuff-ID-Konto an.'],
+        ['.signin input[name="login"]', 'Willkommen bei Fuff ID', 'Hier beginnt deine Anmeldung. Gib deine E-Mail-Adresse oder deinen Benutzernamen ein.'],
+        ['.signin input[type="password"]', 'Dein Passwort', 'Gib hier dein Passwort ein. Ich halte mir dabei die Augen zu.'],
+        ['.signin form button[type="submit"]', 'Anmelden', 'Hier bestätigst du deine Eingaben. Wenn du einen zweiten Faktor eingerichtet hast, folgt die Bestätigung.'],
+        ['.login-alternatives', 'Andere Methode', 'Hier siehst du deine weiteren Anmeldeoptionen. Mit einem eingerichteten Passkey kannst du dich auf deinem Gerät bestätigen.'],
+        ['.login-actions a[href*="reset"]', 'Zugang wiederherstellen', 'Hast du dein Passwort vergessen? Hier startest du die Wiederherstellung.'],
+        ['.login-actions a[href*="signup"]', 'Konto erstellen', 'Hier erstellst du deine eigene Fuff ID. Nach der Anmeldung zeige ich dir dein Konto.'],
     ];
     const available = steps.filter(([selector]) => document.querySelector(selector)?.getClientRects().length);
     if (!available.length) return false;
@@ -61,6 +68,11 @@
     const skip = get('.skip');
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const poses = ['POSE_welcome', 'POSE_point', 'POSE_done'];
+    const props = ['⌂','✎','↗','▣','⌂','✎','✓'];
+    const prop = document.createElement('span');
+    prop.setAttribute('aria-hidden','true');
+    prop.style.cssText='position:absolute;bottom:15px;left:calc(50% + 15px);border-radius:8px;background:#a7f1cf;color:#182c30;font: bold 18px/25px system-ui;width:25px;text-align:center;pointer-events:none';
+    guide.append(prop);
     const previousFocus = document.activeElement;
     const background = Array.from(document.body.children).filter(el => !el.inert);
     const overflow = document.body.style.overflow;
@@ -121,6 +133,7 @@
         get('p').textContent = copy;
         next.textContent = index === available.length-1 ? 'Los geht’s' : 'Weiter';
         picture.src = poses[index === 0 ? 0 : index === available.length-1 ? 2 : 1];
+        prop.textContent = (location.pathname === "/account/" ? props : ["@", "●", "✓", "⚿", "↺", "+"])[steps.indexOf(available[index])];
         place(animate);
         heading.focus({preventScroll:true});
     }

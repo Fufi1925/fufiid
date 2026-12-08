@@ -93,7 +93,7 @@ public final class AccountActivity extends Activity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageCommitVisible(WebView view, String url) {
-                if (startup != null) startup.postDelayed(AccountActivity.this::finishStartup, 180);
+                if (startup != null) startup.postDelayed(AccountActivity.this::finishStartup, 800);
             }
             @Override public void onPageFinished(WebView view, String url) {
                 CookieManager.getInstance().flush();
@@ -311,10 +311,10 @@ public final class AccountActivity extends Activity {
         splash.setGravity(Gravity.CENTER);
         splash.setClickable(true);
         ImageView mark = new ImageView(this);
-        mark.setImageResource(R.drawable.mark);
-        mark.setBackground(rounded(0xff151518, 18));
-        mark.setClipToOutline(true);
-        splash.addView(mark, dp(68), dp(68));
+        try (java.io.InputStream art = getAssets().open("onboarding/point.webp")) {
+            mark.setImageBitmap(android.graphics.BitmapFactory.decodeStream(art));
+        } catch (IOException ignored) { mark.setImageResource(R.drawable.mark); }
+        splash.addView(mark, dp(118), dp(86));
         TextView title = new TextView(this);
         title.setText("Fuff ID");
         title.setTextSize(24);
@@ -326,7 +326,8 @@ public final class AccountActivity extends Activity {
         shell.addView(splash, new FrameLayout.LayoutParams(-1, -1));
         mark.setScaleX(.88f);
         mark.setScaleY(.88f);
-        mark.animate().scaleX(1f).scaleY(1f).setDuration(240).start();
+        mark.animate().scaleX(1f).scaleY(1f).rotation(360f).translationY(-dp(12))
+                .setDuration(740).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         splash.postDelayed(this::finishStartup, 1100);
     }
     private void finishStartup() {

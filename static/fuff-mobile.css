@@ -212,3 +212,8 @@ main .profile-details button {width:auto;min-height:48px;padding:8px 12px}
 .profile-id-value {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-top:12px}
 .profile-id-value code {min-width:0;padding:8px;border-radius:8px;background:#252525;color:#eee;overflow-wrap:anywhere}
 .profile-details [data-copy-status]:not(:empty) {margin:8px 0 0}
+
+main.narrow .factor-entry { max-width:400px; margin:16px auto; padding:8px; border:0; background:transparent; box-shadow:none }
+main.narrow .factor-entry form:has(button) { background:transparent; border:0; box-shadow:none; padding:0; margin:12px 0 }
+main.narrow .factor-entry :is(button.outline,.app-button-secondary) { min-height:44px; margin:0 auto; width:fit-content; color:inherit; background:transparent; border:0 }
+.factor-entry input:not([type=hidden]) { width:100%; min-width:0; box-sizing:border-box }

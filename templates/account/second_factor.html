@@ -2,7 +2,7 @@
 {% block head_title %}Anmeldung bestätigen · Fuff ID{% endblock %}
 {% block extra_head %}{% include 'account/hosted_login_style.html' %}{% endblock %}
 {% block content %}
-<div class="task-screen partner-signin confirmation">
+<div class="task-screen partner-signin factor-entry">
   <h1>Anmeldung bestätigen</h1>
   {% if error %}<p role="alert" class="errorlist">{{ error }}</p>{% endif %}
   {% if show_choices %}
@@ -13,7 +13,7 @@
     {% endfor %}
     </div>
   {% elif method_label %}
-    <h2>{{ method_label }}</h2>
+
     {% if method == 'email' %}
     <form method="post" data-pending="Code wird gesendet …">
       {% csrf_token %}<input type="hidden" name="method" value="email">
