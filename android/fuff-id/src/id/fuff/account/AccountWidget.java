@@ -65,7 +65,43 @@ public class AccountWidget extends AppWidgetProvider {
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
         view.setOnClickPendingIntent(R.id.configure_widget,
                 PendingIntent.getActivity(context, id, setup, PendingIntent.FLAG_IMMUTABLE));
+        boolean showPiko = prefs(context).getBoolean("piko_" + id, true);
+        view.setViewVisibility(R.id.widget_pet, showPiko ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (showPiko) {
+            view.setImageViewResource(R.id.widget_pet, pikoFace(context, id));
+            Intent play = new Intent(context, info.provider.getClassName().equals(SecurityWidget.class.getName())
+                    ? SecurityWidget.class : AccountWidget.class)
+                    .setAction(PLAY_PIKO).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+            view.setOnClickPendingIntent(R.id.widget_pet,
+                    PendingIntent.getBroadcast(context, id, play, PendingIntent.FLAG_IMMUTABLE));
+        }
         manager.updateAppWidget(id, view);
+    }
+
+    private static final String PLAY_PIKO = "id.fuff.account.PLAY_PIKO";
+
+    private static int pikoFace(Context context, int id) {
+        long today = java.time.LocalDate.now().toEpochDay();
+        if (prefs(context).getLong("piko_wink_" + id, -1) == today) return R.drawable.piko_wink;
+        int hour = java.time.LocalTime.now().getHour();
+        return hour < 7 || hour >= 22 ? R.drawable.piko_nap : R.drawable.piko_hello;
+    }
+
+    @Override public void onReceive(Context context, Intent intent) {
+        if (!PLAY_PIKO.equals(intent.getAction())) {
+            super.onReceive(context, intent);
+            return;
+        }
+        int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        android.appwidget.AppWidgetProviderInfo info = manager.getAppWidgetInfo(id);
+        if (info == null || !getClass().getName().equals(info.provider.getClassName())) return;
+        long today = java.time.LocalDate.now().toEpochDay();
+        String wink = "piko_wink_" + id;
+        android.content.SharedPreferences state = prefs(context);
+        if (state.getLong(wink, -1) == today) state.edit().remove(wink).apply();
+        else state.edit().putLong(wink, today).apply();
+        render(context, manager, id);
     }
 
     @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
@@ -74,7 +110,7 @@ public class AccountWidget extends AppWidgetProvider {
 
     @Override public void onDeleted(Context context, int[] ids) {
         android.content.SharedPreferences.Editor editor = prefs(context).edit();
-        for (int id : ids) editor.remove("mode_" + id);
+        for (int id : ids) editor.remove("mode_" + id).remove("piko_" + id).remove("piko_wink_" + id);
         editor.apply();
     }
 

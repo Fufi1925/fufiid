@@ -47,10 +47,16 @@ public final class WidgetSettings extends Activity {
         int fallback = SecurityWidget.class.getName().equals(info.provider.getClassName()) ? 1 : 0;
         choices.check(1 + AccountWidget.prefs(this).getInt("mode_" + id, fallback));
         content.addView(choices);
+        android.widget.Switch pet = new android.widget.Switch(this);
+        pet.setText("Piko anzeigen");
+        pet.setMinHeight(pad * 2);
+        pet.setChecked(AccountWidget.prefs(this).getBoolean("piko_" + id, true));
+        content.addView(pet);
         Button save = new Button(this);
         save.setText("Speichern");
         save.setOnClickListener(v -> {
-            AccountWidget.prefs(this).edit().putInt("mode_" + id, choices.getCheckedRadioButtonId() - 1).apply();
+            AccountWidget.prefs(this).edit().putInt("mode_" + id, choices.getCheckedRadioButtonId() - 1)
+                    .putBoolean("piko_" + id, pet.isChecked()).apply();
             AccountWidget.render(this, manager, id);
             setResult(RESULT_OK, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id));
             finish();
