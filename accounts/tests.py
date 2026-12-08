@@ -498,6 +498,18 @@ class AccountTests(TestCase):
         second_device.force_login(other)
         self.assertNotEqual(second_device.get(url).json()["account"], initial["account"])
 
+    def test_widget_summary_requires_a_session_and_is_account_scoped(self):
+        from .models import DeviceSession, SecurityEvent
+        url = reverse("android_widget_summary")
+        self.assertEqual(self.client.get(url).status_code, 401)
+        self.client.force_login(self.user)
+        event = SecurityEvent.objects.create(user=self.user, action="Anmeldung")
+        SecurityEvent.objects.filter(pk=event.pk).update(created=timezone.now() - timezone.timedelta(days=8))
+        stranger = get_user_model().objects.create_user("widget-stranger")
+        SecurityEvent.objects.create(user=stranger, action="Anmeldung")
+        DeviceSession.objects.create(user=stranger, key="widget-other", label="Other")
+        self.assertEqual(self.client.get(url).json(), {"activity": 1, "devices": 1})
+
     def test_android_update_describes_the_public_apk(self):
         response = self.client.get(reverse("android_update"))
         self.assertEqual(response.status_code, 200)

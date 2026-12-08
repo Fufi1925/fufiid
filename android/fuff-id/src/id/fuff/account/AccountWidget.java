@@ -10,7 +10,7 @@ import android.widget.RemoteViews;
 public class AccountWidget extends AppWidgetProvider {
     enum Destination {
         ACCOUNT("/account/"), PROFILE("/account/profil/"), CHECK("/account/einstellungen/kontocheck/"),
-        ACTIVITY("/account/aktivitaeten/");
+        ACTIVITY("/account/aktivitaeten/"), DEVICES("/account/geraete/");
 
         final String path;
         Destination(String path) { this.path = path; }
@@ -29,14 +29,61 @@ public class AccountWidget extends AppWidgetProvider {
         }
     }
 
-    @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-        boolean security = this instanceof SecurityWidget;
+    static final String[] MODES = {"Uhrzeit", "Datum", "Aktive Sitzungen", "Aktivität · 7 Tage"};
+
+    static android.content.SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences("widgets", Context.MODE_PRIVATE);
+    }
+
+    static void render(Context context, AppWidgetManager manager, int id) {
+        android.appwidget.AppWidgetProviderInfo info = manager.getAppWidgetInfo(id);
+        if (info == null) return;
+        boolean security = SecurityWidget.class.getName().equals(info.provider.getClassName());
+        int mode = prefs(context).getInt("mode_" + id, security ? 1 : 0);
         RemoteViews view = new RemoteViews(context.getPackageName(),
                 security ? R.layout.widget_security : R.layout.widget_account);
-        view.setOnClickPendingIntent(R.id.first_action,
-                (security ? Destination.CHECK : Destination.ACCOUNT).open(context));
-        view.setOnClickPendingIntent(R.id.second_action,
-                (security ? Destination.ACTIVITY : Destination.PROFILE).open(context));
-        manager.updateAppWidget(ids, view);
+        view.setTextViewText(R.id.widget_label, "Fuff ID · " + MODES[mode]);
+        view.setViewVisibility(R.id.widget_clock, mode < 2 ? android.view.View.VISIBLE : android.view.View.GONE);
+        view.setViewVisibility(R.id.widget_value, mode < 2 ? android.view.View.GONE : android.view.View.VISIBLE);
+        view.setCharSequence(R.id.widget_clock, "setFormat12Hour", mode == 1 ? "d. MMM" : null);
+        view.setCharSequence(R.id.widget_clock, "setFormat24Hour", mode == 1 ? "d. MMM" : null);
+        String detail = mode == 0 ? "Ortszeit" : "Heute";
+        if (mode >= 2) {
+            int value = prefs(context).getInt(mode == 2 ? "devices" : "activity", -1);
+            view.setTextViewText(R.id.widget_value, value < 0 ? "—" : String.valueOf(value));
+            if (value < 0) detail = "Fuff ID zum Laden öffnen";
+            else {
+                long time = prefs(context).getLong("updated", 0);
+                detail = "Stand " + android.text.format.DateFormat.getDateFormat(context).format(time)
+                        + " " + android.text.format.DateFormat.getTimeFormat(context).format(time);
+            }
+        }
+        view.setTextViewText(R.id.widget_detail, detail);
+        view.setOnClickPendingIntent(R.id.widget_main, (mode == 3 ? Destination.ACTIVITY
+                : mode == 2 ? Destination.DEVICES : security ? Destination.CHECK : Destination.ACCOUNT).open(context));
+        Intent setup = new Intent(context, WidgetSettings.class)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+        view.setOnClickPendingIntent(R.id.configure_widget,
+                PendingIntent.getActivity(context, id, setup, PendingIntent.FLAG_IMMUTABLE));
+        manager.updateAppWidget(id, view);
+    }
+
+    @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
+        for (int id : ids) render(context, manager, id);
+    }
+
+    @Override public void onDeleted(Context context, int[] ids) {
+        android.content.SharedPreferences.Editor editor = prefs(context).edit();
+        for (int id : ids) editor.remove("mode_" + id);
+        editor.apply();
+    }
+
+    static void renderAll(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        for (Class<?> provider : new Class<?>[]{AccountWidget.class, SecurityWidget.class}) {
+            for (int id : manager.getAppWidgetIds(new android.content.ComponentName(context, provider))) {
+                render(context, manager, id);
+            }
+        }
     }
 }

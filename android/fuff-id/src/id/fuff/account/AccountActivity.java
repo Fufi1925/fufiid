@@ -93,6 +93,7 @@ public final class AccountActivity extends Activity {
             }
             @Override public void onPageFinished(WebView view, String url) {
                 CookieManager.getInstance().flush();
+                refreshWidgetData();
                 updateLockLabel();
                 refreshWebPage();
                 offerUpdate();
@@ -238,6 +239,56 @@ public final class AccountActivity extends Activity {
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
         if (code == NOTICE_PERMISSION && results.length > 0) enableNotices();
+    }
+
+    private final java.util.concurrent.ExecutorService widgetWorker =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+    private boolean widgetLoading;
+
+    private void refreshWidgetData() {
+        if (widgetLoading) return;
+        String endpoint = ROOT + "/android/widget-summary/";
+        String cookie = CookieManager.getInstance().getCookie(endpoint);
+        widgetLoading = true;
+        widgetWorker.execute(() -> {
+            org.json.JSONObject summary = null;
+            javax.net.ssl.HttpsURLConnection connection = null;
+            try {
+                if (cookie != null && !cookie.isEmpty()) {
+                    connection = (javax.net.ssl.HttpsURLConnection) new java.net.URL(endpoint).openConnection();
+                    connection.setInstanceFollowRedirects(false);
+                    connection.setConnectTimeout(5000);
+                    connection.setReadTimeout(5000);
+                    connection.setRequestProperty("Cookie", cookie);
+                    if (connection.getResponseCode() == 200) {
+                        try (java.io.BufferedReader reader = new java.io.BufferedReader(
+                                new java.io.InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+                            summary = new org.json.JSONObject(reader.readLine());
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+                // Leave the widget blank if current account data could not be verified.
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+            org.json.JSONObject result = summary;
+            runOnUiThread(() -> {
+                widgetLoading = false;
+                if (isDestroyed()) return;
+                if (!java.util.Objects.equals(cookie, CookieManager.getInstance().getCookie(endpoint))) {
+                    refreshWidgetData();
+                    return;
+                }
+                android.content.SharedPreferences.Editor edit = AccountWidget.prefs(this).edit();
+                if (result == null) edit.remove("devices").remove("activity").remove("updated");
+                else edit.putInt("devices", result.optInt("devices", -1))
+                        .putInt("activity", result.optInt("activity", -1))
+                        .putLong("updated", System.currentTimeMillis());
+                edit.apply();
+                AccountWidget.renderAll(this);
+            });
+        });
     }
 
     private void updateLockLabel() {
@@ -661,6 +712,7 @@ public final class AccountActivity extends Activity {
         super.onStart();
         inForeground = true;
         updates.check(this::onWebRelease);
+        refreshWidgetData();
     }
 
     @Override protected void onResume() {
@@ -689,6 +741,7 @@ public final class AccountActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        widgetWorker.shutdownNow();
         updates.close();
         if (profileImagePicker != null) {
             profileImagePicker.onReceiveValue(null);

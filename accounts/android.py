@@ -70,3 +70,18 @@ def download(request):
     apk = update_directory() / "Fuff-ID.apk"
     return FileResponse(apk.open("rb"), as_attachment=True, filename="Fuff-ID.apk",
                         content_type="application/vnd.android.package-archive")
+
+
+@require_safe
+def widget_summary(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({}, status=401)
+    from datetime import timedelta
+    from django.utils import timezone
+    from .views import active_devices
+
+    cutoff = timezone.now() - timedelta(days=7)
+    return JsonResponse({
+        "activity": SecurityEvent.objects.filter(user=request.user, created__gte=cutoff).count(),
+        "devices": active_devices(request.user).count(),
+    })
