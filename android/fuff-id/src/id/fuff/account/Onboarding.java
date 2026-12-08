@@ -32,7 +32,8 @@ final class Onboarding {
         boolean account = "/account/".equals(path);
         boolean factor = path != null && (path.startsWith("/accounts/2fa/authenticate/")
                 || path.equals("/accounts/zwei-faktor/") || path.equals("/accounts/login/code/confirm/"));
-        if (!account && !login && !factor) return;
+        boolean accountArea = path != null && path.startsWith("/account/");
+        if (!accountArea && !login && !factor) return;
         try {
             if (script == null) {
                 script = new String(asset("tour.js"), StandardCharsets.UTF_8);
@@ -47,7 +48,7 @@ final class Onboarding {
             boolean celebrate = account && loginPending;
             if (account) loginPending = false;
             web.evaluateJavascript(companion.replace("CELEBRATE_LOGIN", Boolean.toString(celebrate)), null);
-            if (factor || !start.endsWith("/account/")) return;
+            if ((!account && !login) || !start.endsWith("/account/")) return;
             seenKey = account ? "account_cloud_tour_v2" : "login_cloud_tour_v2";
             if (preferences.getBoolean(seenKey, false)) return;
             activePage = page;

@@ -7,6 +7,7 @@
         ['.overview-actions a:last-child', 'Deine Geräte', 'Hier findest du deine angemeldeten Geräte. Prüfe die Liste, wenn du eine Anmeldung nicht zuordnen kannst.'],
         ['.appnav a:nth-of-type(1)', 'Übersicht', 'Dieser Tab bringt dich zur Übersicht zurück. Du kannst jederzeit zwischen den drei Bereichen wechseln.'],
         ['.appnav a:nth-of-type(2)', 'Profil', 'Im Profil kannst du deinen Namen bearbeiten. Hier kannst du auch ein eigenes Profilbild wählen.'],
+        ['#fuff-help-cloud', 'Deine Wolkenhilfe', 'Tippe oben auf die Wolke, um die Hilfe zu öffnen. Dort siehst du aktuell „Coming soon“.'],
         ['.appnav a:nth-of-type(3)', 'Sicherheit', 'In den Einstellungen richtest du Passkeys und die Zwei-Faktor-Anmeldung ein. Hier findest du auch die App-Sperre und deine Wiederherstellungscodes.'],
     ] : [
         ['.signin input[name="login"]', 'Willkommen bei Fuff ID', 'Hier beginnt deine Anmeldung. Gib deine E-Mail-Adresse oder deinen Benutzernamen ein.'],
@@ -68,7 +69,7 @@
     const skip = get('.skip');
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const poses = ['POSE_welcome', 'POSE_point', 'POSE_done'];
-    const props = ['⌂','✎','↗','▣','⌂','✎','✓'];
+    const props = ['⌂','✎','↗','▣','⌂','✎','?','✓'];
     const prop = document.createElement('span');
     prop.setAttribute('aria-hidden','true');
     prop.style.cssText='position:absolute;bottom:15px;left:calc(50% + 15px);border-radius:8px;background:#a7f1cf;color:#182c30;font: bold 18px/25px system-ui;width:25px;text-align:center;pointer-events:none';
@@ -79,6 +80,8 @@
     let index = 0;
     let motion;
     let scheduled;
+    let spotlightFrame;
+    let currentSpot;
     const clamp = (value, min, max) => Math.min(Math.max(min,max), Math.max(min, value));
 
     function place(animate) {
@@ -92,11 +95,27 @@
         const cy = clamp((rect.top + rect.bottom)/2, 0, height);
         const rx = Math.min(width/2, rect.width*.58+5);
         const ry = rect.height*.60+5;
-        const hole = `M ${cx-rx} ${cy} a ${rx} ${ry} 0 1 0 ${2*rx} 0 a ${rx} ${ry} 0 1 0 ${-2*rx} 0 Z`;
-        veil.style.clipPath = visible
-            ? `path(evenodd, "M0 0 H${width} V${height} H0 Z ${hole}")` : 'none';
-        ring.style.display = visible ? '' : 'none';
-        for (const [key, value] of Object.entries({cx, cy, rx, ry})) ring.setAttribute(key, value);
+        const targetSpot = {cx,cy,rx,ry};
+        const origin = currentSpot || targetSpot;
+        cancelAnimationFrame(spotlightFrame);
+        const began = performance.now();
+        const duration = animate && !reduceMotion.matches ? 420 : 0;
+        function paint(now) {
+            const t = duration ? Math.min(1, (now-began)/duration) : 1;
+            const progress = 1-Math.pow(1-t,3);
+            currentSpot = {};
+            for (const key of Object.keys(targetSpot)) {
+                currentSpot[key] = origin[key] + (targetSpot[key]-origin[key])*progress;
+            }
+            const {cx,cy,rx,ry} = currentSpot;
+            const hole = `M ${cx-rx} ${cy} a ${rx} ${ry} 0 1 0 ${2*rx} 0 a ${rx} ${ry} 0 1 0 ${-2*rx} 0 Z`;
+            veil.style.clipPath = visible
+                ? `path(evenodd, "M0 0 H${width} V${height} H0 Z ${hole}")` : 'none';
+            ring.style.display = visible ? '' : 'none';
+            for (const [key, value] of Object.entries({cx, cy, rx, ry})) ring.setAttribute(key, value);
+            if (t < 1) spotlightFrame = requestAnimationFrame(paint);
+        }
+        paint(began);
         const old = guide.getBoundingClientRect();
         const above = rect.top >= old.height + ry + 22;
         const x = clamp(cx-old.width/2, 12, width-old.width-12);
@@ -119,7 +138,7 @@
                 {transform:`translate(${dx}px,${dy}px)`},
                 {transform:`translate(${dx*.35}px,${dy*.35-16}px)`,offset:.55},
                 {transform:'translate(0,0)'}
-            ], {duration:420,easing:'cubic-bezier(.23,.71,.24,1)'});
+            ], {duration:420,easing:'cubic-bezier(.22,1,.36,1)'});
         }
     }
 
@@ -140,6 +159,7 @@
 
     function finish() {
         motion?.cancel();
+        cancelAnimationFrame(spotlightFrame);
         cancelAnimationFrame(scheduled);
         removeEventListener('resize', schedule);
         removeEventListener('scroll', schedule, true);
@@ -151,7 +171,7 @@
     }
     function schedule() {
         cancelAnimationFrame(scheduled);
-        scheduled = requestAnimationFrame(() => place(false));
+        scheduled = requestAnimationFrame(() => place(!!currentSpot));
     }
     root.addEventListener('keydown', event => {
         if (event.key === 'Escape') finish();
