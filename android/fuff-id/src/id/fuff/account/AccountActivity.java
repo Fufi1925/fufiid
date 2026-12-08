@@ -1,5 +1,7 @@
 package id.fuff.account;
 
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.KeyguardManager;
@@ -20,6 +22,8 @@ import android.os.CancellationSignal;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.animation.AccelerateInterpolator;
+import android.view.animation.DecelerateInterpolator;
 import android.webkit.*;
 import android.widget.*;
 import androidx.webkit.WebSettingsCompat;
@@ -37,6 +41,7 @@ public final class AccountActivity extends Activity {
     private static final int PICK_PROFILE_IMAGE = 1;
     private static final int SAVE_RECOVERY_FILE = 2;
     private static final String RECOVERY_PATH = "/accounts/2fa/recovery-codes/reveal/";
+    private static final String FUFFEL_DISABLED = "fuffel_disabled";
     private static final String FINGERPRINT_ENABLED = "fingerprint_enabled";
     private WebView web;
     private AppUpdates updates;
@@ -89,12 +94,19 @@ public final class AccountActivity extends Activity {
                         }
                     });
             settings.setUserAgentString(settings.getUserAgentString() + " FuffIDRecoveryFile/1");
+            androidx.webkit.WebViewCompat.addWebMessageListener(web, "FuffelPreference",
+                    Collections.singleton(ROOT), (view, message, origin, mainFrame, reply) -> {
+                        if (!mainFrame || !trusted(origin) || !trusted(view.getUrl() == null
+                                ? null : Uri.parse(view.getUrl()))) return;
+                        String preference = message.getData();
+                        if ("enabled".equals(preference) || "disabled".equals(preference)) {
+                            getPreferences(MODE_PRIVATE).edit()
+                                    .putBoolean(FUFFEL_DISABLED, "disabled".equals(preference)).apply();
+                        }
+                    });
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebViewClient(new WebViewClient() {
-            @Override public void onPageCommitVisible(WebView view, String url) {
-                if (startup != null) startup.postDelayed(AccountActivity.this::finishStartup, 800);
-            }
             @Override public void onPageFinished(WebView view, String url) {
                 CookieManager.getInstance().flush();
                 if (url.equals(view.getUrl()) && trusted(Uri.parse(url))
@@ -268,7 +280,8 @@ public final class AccountActivity extends Activity {
         setContentView(shell);
         if (!started) {
             started = true;
-            if (!lockedSetting() && ValueAnimator.areAnimatorsEnabled()) showStartup();
+            if (!lockedSetting() && ValueAnimator.areAnimatorsEnabled()
+                    && !getPreferences(MODE_PRIVATE).getBoolean(FUFFEL_DISABLED, false)) showStartup();
             web.loadUrl(start);
         } else {
             refreshWebPage();
@@ -306,33 +319,69 @@ public final class AccountActivity extends Activity {
         updates.offerInstallation(false);
     }
     private void showStartup() {
-        LinearLayout splash = column();
+        FrameLayout splash = new FrameLayout(this);
         splash.setBackgroundColor(0xff050505);
-        splash.setGravity(Gravity.CENTER);
         splash.setClickable(true);
-        ImageView mark = new ImageView(this);
-        try (java.io.InputStream art = getAssets().open("onboarding/point.webp")) {
-            mark.setImageBitmap(android.graphics.BitmapFactory.decodeStream(art));
-        } catch (IOException ignored) { mark.setImageResource(R.drawable.mark); }
-        splash.addView(mark, dp(118), dp(86));
+
         TextView title = new TextView(this);
         title.setText("Fuff ID");
         title.setTextSize(24);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setTextColor(0xfffafafa);
-        title.setPadding(0, dp(16), 0, 0);
-        splash.addView(title);
+        splash.addView(title, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        title.setAlpha(0f);
+
+        View trail = new View(this);
+        GradientDrawable exhaust = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xeaf0e7ff, 0x997b42be, 0x001d0e35});
+        exhaust.setCornerRadius(dp(18));
+        trail.setBackground(exhaust);
+        splash.addView(trail, new FrameLayout.LayoutParams(dp(26), dp(100), Gravity.CENTER));
+        trail.setAlpha(0f);
+
+        ImageView mark = new ImageView(this);
+        try (java.io.InputStream art = getAssets().open("onboarding/point.webp")) {
+            mark.setImageBitmap(android.graphics.BitmapFactory.decodeStream(art));
+        } catch (IOException ignored) { mark.setImageResource(R.drawable.mark); }
+        splash.addView(mark, new FrameLayout.LayoutParams(dp(136), dp(98), Gravity.CENTER));
+        mark.setAlpha(0f);
+
         startup = splash;
         shell.addView(splash, new FrameLayout.LayoutParams(-1, -1));
-        mark.setTranslationY(dp(42));
-        mark.setScaleY(.72f);
-        mark.setScaleX(1.12f);
-        mark.animate().translationY(dp(48)).scaleY(.62f).setDuration(150).withEndAction(() ->
-                mark.animate().translationY(-dp(18)).scaleY(1.08f).scaleX(.96f).setDuration(330)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                        .withEndAction(() -> mark.animate().translationY(0).scaleX(1f).scaleY(1f)
-                                .setDuration(200).start()).start()).start();
-        splash.postDelayed(this::finishStartup, 1100);
+        splash.post(() -> {
+            if (startup != splash) return;
+            float launchPad = Math.max(dp(48), splash.getHeight() / 2f - dp(80));
+            float offscreen = -splash.getHeight() / 2f - dp(150);
+            mark.setTranslationY(launchPad + dp(45));
+            mark.setAlpha(1f);
+            trail.setTranslationY(launchPad + dp(58));
+
+            AnimatorSet charge = new AnimatorSet();
+            charge.playTogether(
+                    ObjectAnimator.ofFloat(mark, View.TRANSLATION_Y, launchPad + dp(45), launchPad, launchPad + dp(8)),
+                    ObjectAnimator.ofFloat(mark, View.SCALE_X, .93f, 1f, 1.16f),
+                    ObjectAnimator.ofFloat(mark, View.SCALE_Y, .93f, 1f, .76f),
+                    ObjectAnimator.ofFloat(trail, View.ALPHA, 0f, .16f, .7f));
+            charge.setDuration(300);
+            charge.setInterpolator(new DecelerateInterpolator());
+
+            AnimatorSet launch = new AnimatorSet();
+            launch.playTogether(
+                    ObjectAnimator.ofFloat(mark, View.TRANSLATION_Y, launchPad + dp(8), offscreen),
+                    ObjectAnimator.ofFloat(mark, View.SCALE_X, 1.16f, .85f, .95f),
+                    ObjectAnimator.ofFloat(mark, View.SCALE_Y, .76f, 1.24f, 1.08f),
+                    ObjectAnimator.ofFloat(trail, View.TRANSLATION_Y, launchPad + dp(58), offscreen + dp(70)),
+                    ObjectAnimator.ofFloat(trail, View.SCALE_Y, 1f, 2.45f),
+                    ObjectAnimator.ofFloat(trail, View.ALPHA, .7f, .8f, 0f),
+                    ObjectAnimator.ofFloat(title, View.ALPHA, 0f, 1f));
+            launch.setDuration(470);
+            launch.setInterpolator(new AccelerateInterpolator(1.35f));
+
+            AnimatorSet animation = new AnimatorSet();
+            animation.playSequentially(charge, launch);
+            animation.start();
+        });
+        splash.postDelayed(this::finishStartup, 1050);
     }
     private void finishStartup() {
         View splash = startup;

@@ -6,7 +6,7 @@ Der Android App Link gilt für https://fufi.eu.pythonanywhere.com/authorize/. De
 
 ## Einführung
 
-Beim ersten normalen App-Start erklärt die Fuff-ID-Wolke die sichtbaren Bedienelemente. Die Tour lässt sich überspringen. Android-Widgets wurden ab Version 1.0.21 entfernt.
+Beim ersten normalen App-Start erklärt Fuffel die sichtbaren Bedienelemente. Die Tour lässt sich überspringen. Android-Widgets wurden ab Version 1.0.21 entfernt.
 
 ## Updates
 

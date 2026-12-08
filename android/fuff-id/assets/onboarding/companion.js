@@ -48,28 +48,44 @@
     const controls = new CSSStyleSheet();
     controls.replaceSync(`
       .trigger {display:block;border:0;border-radius:20px;padding:0;background:transparent;cursor:pointer}
-      .cloud {width:clamp(64px,18vw,88px);height:auto;aspect-ratio:1.38}
+      .cloud {width:clamp(60px,16vw,80px);height:auto;aspect-ratio:1.38}
       .private .peek {animation:none}
-      .caption:not(:empty){max-width:145px;background:#23172f;padding:4px 8px;border-radius:8px}
-      dialog{background:#21182c;color:white;border:1px solid #554363;border-radius:20px;padding:22px;font:600 16px system-ui}
-      dialog::backdrop{background:#080610aa;backdrop-filter:blur(4px)}
+      .caption:not(:empty){max-width:145px;background:#171717;color:#fff;padding:6px 9px;border-radius:8px}
+      dialog{box-sizing:border-box;width:min(340px,calc(100% - 32px));margin:auto;background:#101010;color:#fff;
+             border:1px solid #333;border-radius:22px;padding:22px;text-align:left;font:16px system-ui}
+      dialog::backdrop{background:#000a;backdrop-filter:blur(4px)}
+      dialog h2{margin:0;font-size:1.25rem}
+      dialog p{margin:8px 0 20px;color:#c4c4c4;font-size:.92rem}
+      dialog form{display:grid;gap:8px}
       dialog button,.restore{font:600 14px system-ui;min-height:44px;border-radius:12px;padding:0 12px;cursor:pointer}
-      .restore{background:#21182c;color:white;border:1px solid #554363}
+      .primary{background:#fff;color:#111;border:1px solid #fff}
+      .disable,.restore{background:#171717;color:#fff;border:1px solid #404040}
+      button:focus-visible{outline:2px solid #fff;outline-offset:3px}
     `);
     root.adoptedStyleSheets=[...root.adoptedStyleSheets,controls];
     const trigger=document.createElement('button');
     trigger.className='trigger';
-    trigger.setAttribute('aria-label','Wolkenhilfe öffnen');
+    trigger.setAttribute('aria-label','Fuffel öffnen');
     cloud.replaceWith(trigger);
     trigger.append(cloud);
     const dialog=document.createElement('dialog');
-    dialog.setAttribute('aria-label','Wolkenhilfe');
-    dialog.innerHTML='<p>Coming soon</p><form method="dialog"><button class="disable">Wolke ausschalten</button> <button>Schließen</button></form>';
+    dialog.setAttribute('aria-labelledby','fuffel-title');
+    dialog.setAttribute('aria-describedby','fuffel-status');
+    dialog.innerHTML=`
+        <h2 id="fuffel-title">Fuffel</h2>
+        <p id="fuffel-status">Hilfe kommt bald.</p>
+        <form method="dialog">
+            <button class="primary" autofocus>Schließen</button>
+            <button class="disable" type="button">Fuffel ausschalten</button>
+        </form>`;
     const restore=document.createElement('button');
     restore.className='restore';
-    restore.textContent='Wolke einschalten';
+    restore.textContent='Fuffel einschalten';
     root.append(dialog,restore);
-    trigger.onclick=()=>dialog.showModal();
+    trigger.onclick=()=>{
+        drift?.cancel();
+        dialog.showModal();
+    };
     const settingsPage=location.pathname==='/account/einstellungen/';
     let enabled=localStorage.getItem('fuff-cloud-disabled')!=='1';
     function visibility() {
@@ -81,11 +97,22 @@
     function toggle(value){
         enabled=value;
         localStorage.setItem('fuff-cloud-disabled',value?'0':'1');
+        window.FuffelPreference?.postMessage(value?'enabled':'disabled');
         visibility();
     }
-    dialog.querySelector('.disable').onclick=()=>toggle(false);
+    dialog.querySelector('.disable').onclick=()=>{
+        dialog.close();
+        toggle(false);
+        if(settingsPage) restore.focus();
+    };
+    dialog.onclick=event=>{
+        const area=dialog.getBoundingClientRect();
+        if(event.target===dialog && (event.clientX<area.left || event.clientX>area.right
+                || event.clientY<area.top || event.clientY>area.bottom)) dialog.close();
+    };
     restore.onclick=()=>toggle(true);
     visibility();
+    if(!enabled) window.FuffelPreference?.postMessage('disabled');
     const privateSelector='input[type=password],input[autocomplete=one-time-code],input[name=code],input[autocomplete^="cc-"]';
     const privatePage=!!document.querySelector('.recovery-code-list, [data-recovery-codes], input[autocomplete=one-time-code]') ||
         /recovery-codes\/reveal|totp\/activate/.test(location.pathname);
@@ -98,28 +125,56 @@
     document.addEventListener('focusout',()=>requestAnimationFrame(privacy));
     privacy();
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-    const moves=[
-        ['translateY(0)','translate(-16px,-12px) rotate(-8deg)','translateY(0)'],
-        ['rotateX(0)','rotateX(-180deg) translateY(8px)','rotateX(-360deg)'],
-        ['rotate(0)','rotate(-8deg)','rotate(7deg)','rotate(0)'],
-        ['translate(0,0)','translate(-28px,-24px)','translate(-14px,-34px)','translate(0,0)']
-    ];
-    if(enabled && !reduced.matches) trigger.animate([{transform:'translate(40px,22px)',opacity:0},{transform:'none',opacity:1}],{duration:480});
-    function idle(){
-        if(enabled && !document.hidden && !reduced.matches && !dialog.open && !cloud.matches('.cover')
-                && !document.querySelector('#fuff-cloud-tour') && !trigger.matches(':hover,:focus-visible')){
-            const move=moves[Math.floor(Math.random()*moves.length)];
-            trigger.animate(move.map(transform=>({transform})),{duration:1300,easing:'ease-in-out'});
-        }
+    let drift;
+    let timer;
+    function stopDrift(){
+        clearTimeout(timer);
+        drift?.cancel();
     }
-    const timer=setInterval(idle,6500);
-    window.addEventListener('pagehide',event=>{if(!event.persisted)clearInterval(timer)},{once:true});
+    function scheduleDrift(){
+        clearTimeout(timer);
+        if(!enabled || reduced.matches || document.hidden) return;
+        timer=setTimeout(()=>{
+            if(!dialog.open && !cloud.matches('.cover') && !document.querySelector('#fuff-cloud-tour')
+                    && !trigger.matches(':hover,:focus-visible')){
+                const turn=Math.random() < .5 ? -4 : 4;
+                drift=trigger.animate([
+                    {transform:'none'},
+                    {transform:`translate(-10px,-5px) rotate(${turn}deg)`},
+                    {transform:'translate(-4px,-10px) rotate(-2deg)'},
+                    {transform:'none'}
+                ],{duration:2800,easing:'ease-in-out'});
+            }
+            scheduleDrift();
+        },14000+Math.random()*8000);
+    }
+    if(enabled && !reduced.matches && !cloud.matches('.cover')){
+        drift=trigger.animate([
+            {transform:'translate(12px,6px)',opacity:0},
+            {transform:'none',opacity:1}
+        ],{duration:360,easing:'ease-out'});
+    }
+    scheduleDrift();
+    document.addEventListener('visibilitychange',()=>{
+        stopDrift();
+        scheduleDrift();
+    });
+    document.addEventListener('focusin',()=>{if(cloud.matches('.cover')) drift?.cancel();});
+    trigger.addEventListener('pointerenter',()=>drift?.cancel());
+    dialog.addEventListener('close',scheduleDrift);
+    restore.addEventListener('click',scheduleDrift);
+    reduced.addEventListener('change',()=>{
+        stopDrift();
+        scheduleDrift();
+    });
+    window.addEventListener('pagehide',stopDrift);
+    window.addEventListener('pageshow',scheduleDrift);
     const failed = !celebrate && Array.from(container.querySelectorAll('.errorlist,[aria-invalid=true],[role=alert]'))
         .some(el=>el.getClientRects().length && (el.matches('[aria-invalid=true]') || el.textContent.trim()));
     const caption=root.querySelector('.caption');
     if(celebrate || failed){
-        caption.textContent=celebrate?'Angemeldet! Du kannst mich für Hilfe antippen.':'Nein – prüfe deine Eingabe.';
-        if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        caption.textContent=celebrate?'Angemeldet!':'Prüfe deine Eingabe.';
+        if(!reduced.matches && !cloud.matches('.cover')){
             const poses=celebrate?['translateY(0)','translateY(-12px) rotate(-8deg)','translateY(0)']:['translateX(0)','translateX(-6px)','translateX(6px)','translateX(-3px)','translateX(0)'];
             cloud.animate(poses.map(transform=>({transform})),{duration:480,iterations:2});
         }

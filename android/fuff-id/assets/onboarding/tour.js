@@ -1,7 +1,8 @@
 (() => {
+    if (localStorage.getItem('fuff-cloud-disabled') === '1') return false;
     if (document.getElementById('fuff-cloud-tour')) return true;
     const steps = location.pathname === '/account/' ? [
-        ['.greeting', 'Willkommen zurück', 'Hier beginnt deine Kontoübersicht. Sie fasst die wichtigsten Zugriffe zusammen.'],
+        ['.greeting', 'Willkommen zurück', 'Ich bin Fuffel. Hier beginnt deine Kontoübersicht. Sie fasst die wichtigsten Zugriffe zusammen.'],
         ['.identity', 'Dein Konto', 'Hier erkennst du dein aktives Konto. Tippe auf die Karte, um dein Profil zu öffnen.'],
         ['.overview-actions a:first-child', 'Verbundene Apps', 'Hier siehst du Apps mit Zugriff auf dein Konto. Öffne eine App, um ihre Berechtigungen anzusehen.'],
         ['.overview-actions a:last-child', 'Deine Geräte', 'Hier findest du deine angemeldeten Geräte. Prüfe die Liste, wenn du eine Anmeldung nicht zuordnen kannst.'],
@@ -9,7 +10,7 @@
         ['.appnav a:nth-of-type(2)', 'Profil', 'Im Profil kannst du deinen Namen bearbeiten. Hier kannst du auch ein eigenes Profilbild wählen.'],
         ['.appnav a:nth-of-type(3)', 'Sicherheit', 'In den Einstellungen richtest du Passkeys und die Zwei-Faktor-Anmeldung ein. Hier findest du auch die App-Sperre und deine Wiederherstellungscodes.'],
     ] : [
-        ['.signin input[name="login"]', 'Willkommen bei Fuff ID', 'Hier beginnt deine Anmeldung. Gib deine E-Mail-Adresse oder deinen Benutzernamen ein.'],
+        ['.signin input[name="login"]', 'Willkommen bei Fuff ID', 'Ich bin Fuffel und begleite dich bei der Anmeldung. Gib deine E-Mail-Adresse oder deinen Benutzernamen ein.'],
         ['.signin input[type="password"]', 'Dein Passwort', 'Gib hier dein Passwort ein. Ich halte mir dabei die Augen zu.'],
         ['.signin form button[type="submit"]', 'Anmelden', 'Hier bestätigst du deine Eingaben. Wenn du einen zweiten Faktor eingerichtet hast, folgt die Bestätigung.'],
         ['.login-alternatives', 'Andere Methode', 'Hier siehst du deine weiteren Anmeldeoptionen. Mit einem eingerichteten Passkey kannst du dich auf deinem Gerät bestätigen.'],
