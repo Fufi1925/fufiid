@@ -7,13 +7,20 @@
 {% else %}
 <div class="clientmark">{% if application.apppolicy.icon %}<img alt="" src="{% url 'app_logo' application.client_id %}">{% else %}{{ application.name|first|upper }}{% endif %}</div>
 <h1>Bei {{ application.name }} anmelden</h1>
+{% if application.client_id == "fuff-codes-android" %}
+<p class="intro">Verbinde Fuff Codes mit deinem Konto.</p>
+<details class="consent-permissions">
+  <summary>Welche Daten werden geteilt?</summary>
+{% else %}
 <p class="intro">{{ application.name }} möchte sich mit deiner Fuff ID anmelden und folgende Daten von dir erhalten.</p>
+{% endif %}
 <div class="mcard scopes">{% for scope in scopes %}<div>
 {% if scope == 'profile' %}{% include 'mobile/icon.html' with name='user-round' %}<span><strong>Benutzername</strong><small>Dein öffentlicher Benutzername bei Fuff ID</small></span>
 {% elif scope == 'picture' %}{% include 'mobile/icon.html' with name='image' %}<span><strong>Profilbild</strong><small>Dein Profilbild bei Fuff ID</small></span>
 {% elif scope == 'email' %}{% include 'mobile/icon.html' with name='mail' %}<span><strong>E-Mail-Adresse</strong><small>Deine bestätigte E-Mail-Adresse bei Fuff ID</small></span>
 {% elif scope == 'openid' %}{% include 'mobile/icon.html' with name='shield-check' %}<span><strong>Anmeldestatus</strong><small>Bestätigung deiner Identität</small></span>
 {% else %}{% include 'mobile/icon.html' with name='database' %}<span><strong>App-Daten</strong><small>Daten für diese App verwalten</small></span>{% endif %}</div>{% endfor %}</div>
+{% if application.client_id == "fuff-codes-android" %}</details>{% endif %}
 <p>Du kannst den Zugriff jederzeit unter „Verbundene Apps“ widerrufen.</p>
 <form method="post">
 {% csrf_token %}{% for field in form.hidden_fields %}{{ field }}{% endfor %}
