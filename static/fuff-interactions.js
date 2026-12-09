@@ -91,6 +91,9 @@ document.addEventListener("click", event => {
 window.addEventListener("pageshow", clearProgress);
 window.addEventListener("pagehide", clearProgress);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const motionStyles = getComputedStyle(document.documentElement);
+const settle = motionStyles.getPropertyValue("--motion-settle").trim();
+const exit = motionStyles.getPropertyValue("--motion-exit").trim();
 
 document.querySelectorAll(".app-message").forEach(card => {
     const button = card.querySelector("[data-dismiss-message]");
@@ -103,8 +106,8 @@ document.querySelectorAll(".app-message").forEach(card => {
         }
         if (card.classList.contains("app-message-exit")) return;
         card.classList.add("app-message-exit");
-        card.animate([{transform:"translateY(0)",opacity:1}, {transform:"translateY(32px)",opacity:0}],
-            {duration:280,easing:"cubic-bezier(.45,0,.8,.45)", fill:"forwards"}).finished.then(() => card.remove(), () => card.remove());
+        card.animate([{transform:"translateY(0)",opacity:1}, {transform:"translateY(10px)",opacity:0}],
+            {duration:140,easing:exit, fill:"forwards"}).finished.then(() => card.remove(), () => card.remove());
     }
     function schedule() {
         clearTimeout(timer);
@@ -177,7 +180,6 @@ if (tabBar && tabPage) {
     const tabs = Array.from(tabBar.querySelectorAll("a"));
     const indicator = tabBar.querySelector(".appnav-indicator");
     const main = tabPage.closest("main");
-    const curve = "cubic-bezier(.22,1,.36,1)";
     let current = tabs.findIndex(tab => tab.hasAttribute("aria-current"));
     let pending;
     let finishMotion;
@@ -186,7 +188,7 @@ if (tabBar && tabPage) {
     function slide(element, from, to, duration) {
         return element.animate(
             [{transform:"translateX(" + from + ")"}, {transform:"translateX(" + to + ")"}],
-            {duration,easing:curve,fill:"both"}
+            {duration,easing:settle,fill:"both"}
         );
     }
 
@@ -194,6 +196,8 @@ if (tabBar && tabPage) {
         pending?.abort();
         const request = new AbortController();
         pending = request;
+        tabBar.querySelector("[data-tab-pending]")?.removeAttribute("data-tab-pending");
+        tabs[target].setAttribute("data-tab-pending", "");
         showProgress("Wird geladen …");
         const timeout = setTimeout(() => request.abort("timeout"), 5000);
         try {
@@ -239,7 +243,7 @@ if (tabBar && tabPage) {
             const width = document.documentElement.clientWidth;
             const distance = direction * width;
             const steps = skipped ? 2 : 1;
-            const duration = skipped ? 470 : 290;
+            const duration = skipped ? 310 : 235;
             const panel = old.parentElement;
             const originalMinHeight = panel.style.minHeight;
             panel.style.minHeight = Math.max(oldHeight, tabPage.offsetHeight) + "px";
@@ -284,7 +288,10 @@ if (tabBar && tabPage) {
             else location.reload();
         } finally {
             clearTimeout(timeout);
-            if (pending === request) pending = null;
+            if (pending === request) {
+                pending = null;
+                tabs[target].removeAttribute("data-tab-pending");
+            }
         }
     }
 
@@ -302,6 +309,7 @@ if (tabBar && tabPage) {
                 const request = pending;
                 pending = null;
                 request?.abort();
+                tabBar.querySelector("[data-tab-pending]")?.removeAttribute("data-tab-pending");
                 clearProgress();
                 return;
             }
@@ -312,10 +320,14 @@ if (tabBar && tabPage) {
             if (event.state?.fuffTab && target >= 0) switchTab(location.href, target, false);
         });
     }
+    reducedMotion.addEventListener("change", () => {
+        if (reducedMotion.matches) finishMotion?.();
+    });
     window.addEventListener("pagehide", () => {
         const request = pending;
         pending = null;
         request?.abort();
+        tabBar.querySelector("[data-tab-pending]")?.removeAttribute("data-tab-pending");
         finishMotion?.();
     });
 }

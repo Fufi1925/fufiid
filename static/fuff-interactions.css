@@ -1,3 +1,10 @@
+/* Keep related changes on the same timing curve and give taps immediate feedback. */
+:root {
+    --motion-settle:cubic-bezier(.22,1,.36,1);
+    --motion-exit:cubic-bezier(.4,0,1,1);
+    --motion-tap:120ms;
+    --motion-reveal:220ms;
+}
 .app-progress,.app-message {
     display:flex;align-items:center;gap:12px;padding:12px 14px;
     background:#202020;border:1px solid #494949;border-radius:14px;
@@ -27,7 +34,6 @@ body:has(.appnav) :is(.app-progress,.app-messages) {
     padding:0;margin:0;background:#303030;border:0;color:#fff;border-radius:9px;font-size:23px;
 }
 .app-action-pending {cursor:wait;opacity:.72}
-@keyframes app-message-in {from {opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce) {
     .app-spinner {animation:none}
 }
@@ -106,12 +112,20 @@ main input[autocomplete="one-time-code"] {font-variant-numeric:tabular-nums;lett
 .app-progress [role="status"] {line-height:1.35}
 .profile-hero small {overflow-wrap:anywhere}
 
-.app-message {animation:app-message-rise .55s cubic-bezier(.22,1,.36,1) both}
-@keyframes app-message-rise {
-    from {opacity:0;transform:translateY(34px) scale(.98)}
-    to {opacity:1;transform:translateY(0) scale(1)}
+.app-message {animation:app-feedback-in 260ms var(--motion-settle) both}
+@keyframes app-feedback-in {
+    from {opacity:0;transform:translateY(12px)}
 }
-.app-progress:not([hidden]) {animation:app-message-rise .26s cubic-bezier(.22,1,.36,1) both}
+@keyframes app-reveal {
+    from {opacity:0;transform:translateY(5px)}
+}
+@keyframes app-dialog-in {
+    from {opacity:0;transform:translateY(8px) scale(.985)}
+}
+@keyframes app-backdrop-in {
+    from {opacity:0}
+}
+.app-progress:not([hidden]) {animation:app-feedback-in var(--motion-reveal) var(--motion-settle) both}
 .app-dialog {
     box-sizing:border-box;width:min(380px,calc(100% - 32px));max-width:none;
     padding:22px;border:1px solid #494949;border-radius:16px;
@@ -119,9 +133,9 @@ main input[autocomplete="one-time-code"] {font-variant-numeric:tabular-nums;lett
     overflow-wrap:anywhere;
 }
 .app-dialog[open] {
-    display:block;animation:app-message-rise .3s cubic-bezier(.22,1,.36,1) both;
+    display:block;animation:app-dialog-in var(--motion-reveal) var(--motion-settle) both;
 }
-.app-dialog::backdrop {background:#000a}
+.app-dialog::backdrop {background:#000a;animation:app-backdrop-in var(--motion-reveal) ease-out both}
 .app-dialog h2 {margin:0 0 8px;color:inherit;font-size:20px}
 .app-dialog p {margin:0 0 18px;color:#bebebe}
 .app-dialog-actions {display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
@@ -149,7 +163,7 @@ main input[autocomplete="one-time-code"] {font-variant-numeric:tabular-nums;lett
 .mrow>.mi:last-child,.connection-card>.mi:last-child {transition:transform .18s ease}
 .mrow:active>.mi:last-child,.connection-card:active>.mi:last-child {transform:translateX(2px)}
 .keycard details[open] div,.account-details[open]>form {
-    animation:app-message-rise .23s cubic-bezier(.22,1,.36,1) both;
+    animation:app-reveal var(--motion-reveal) var(--motion-settle) both;
 }
 @media (prefers-reduced-motion:reduce) {
     .app-message,.app-progress:not([hidden]),.app-dialog[open],
@@ -167,13 +181,22 @@ dialog.app-dialog[open] {box-sizing:border-box;min-width:0}
 
 main.tab-page-moving {overflow-x:clip}
 .tab-page-moving .account-layout {position:relative}
-.tab-page-moving .account-body {pointer-events:none}
 .tab-page-preview {
     position:absolute;inset:0 0 auto;pointer-events:none;
 }
-.appnav a span {transition:background-color .18s ease, color .18s ease, scale .15s ease}
-.appnav a:active span {scale:.96}
+main :is(.task-heading,.task-screen,.signin):not(:has([autofocus])) {
+    animation:app-reveal var(--motion-reveal) var(--motion-settle) both;
+}
+.appnav a span,
+main :is(button:not([aria-disabled="true"]),.quiet-action,.mrow,.connection-card,.identity) {
+    transition:background-color var(--motion-tap) ease-out,
+        color var(--motion-tap) ease-out, scale var(--motion-reveal) var(--motion-settle);
+}
+.appnav a[data-tab-pending] span {background:#202020}
+.appnav a:active span,main button:not([aria-disabled="true"]):active {scale:.975}
 @media (prefers-reduced-motion:reduce) {
-    .appnav a span {transition:none}
-    .appnav a:active span {scale:1}
+    .app-dialog::backdrop,main :is(.task-heading,.task-screen,.signin) {animation:none}
+    .appnav a span,
+    main :is(button:not([aria-disabled="true"]),.quiet-action,.mrow,.connection-card,.identity) {transition:none}
+    .appnav a:active span,main button:active {scale:1}
 }

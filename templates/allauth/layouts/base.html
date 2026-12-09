@@ -11,8 +11,8 @@
   {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
   <link rel="stylesheet" href="{% static 'fuff-mobile.css' %}?v=account-details">
   <link rel="stylesheet" href="{% static 'account-panels.css' %}?v=activity-chips">
-  <link rel="stylesheet" href="{% static 'fuff-interactions.css' %}">
-  <script defer src="{% static 'fuff-interactions.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'fuff-interactions.css' %}?v=motion">
+  <script defer src="{% static 'fuff-interactions.js' %}?v=motion"></script>
   {% elif 'FuffIDAndroid/1' in request.META.HTTP_USER_AGENT %}
   <link rel="stylesheet" href="{% static 'fuff-android.css' %}">
   {% endif %}
