@@ -2,6 +2,13 @@
 
 Django-Identitätsanbieter mit OIDC, Passkeys und einer nach Account und Client getrennten Daten-API. Der Zugang zur Registrierung ist standardmäßig geschlossen. Der Textspeicher ist eine eigenständige Django-Anwendung und greift ausschließlich über OIDC und HTTPS beziehungsweise lokales HTTP auf das Backend zu.
 
+## Fuff Labs
+
+Dieses Repository enthält Fuff ID mit Server, Website, Android-App und Login-Dokumentation. Die eigenständigen Apps findest du in ihren eigenen Repositories.
+
+- [Fuff Codes](https://github.com/fufflabs/fuff-codes) für Offline-Einmalcodes.
+- [Fusch](https://github.com/fufflabs/Fusch) mit eigenem Android-Quellcode und Releases.
+
 ## Geschlossener Test
 
 Die [Kontoverwaltung](https://fufi.eu.pythonanywhere.com/account/) läuft auf PythonAnywhere EU. Bestehende Konten können sich anmelden. Für neue Konten trägt ein berechtigter Betreiber die Adresse unter [Entwicklerbereich → Testfreigaben](https://fufi.eu.pythonanywhere.com/developer/accounts/testparticipant/) ein. Danach kann die Person ihr Konto selbst erstellen und die Adresse über den zugesandten Link bestätigen. Mit `ACCOUNTS_OPEN_SIGNUP=0` ist die Registrierung auch für freigegebene Adressen geschlossen. Lokale Wegwerftests mit `ACCOUNTS_LOCAL=1` benötigen keine Freigabeliste.
