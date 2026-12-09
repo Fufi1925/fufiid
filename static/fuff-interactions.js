@@ -95,6 +95,79 @@ const motionStyles = getComputedStyle(document.documentElement);
 const settle = motionStyles.getPropertyValue("--motion-settle").trim();
 const exit = motionStyles.getPropertyValue("--motion-exit").trim();
 
+// The installed Android app injects Fuffel after the page loads.
+const messageStack = document.querySelector(".app-messages");
+const signInMessage = document.querySelector("[data-app-signin]");
+let cloud;
+let cloudFlight;
+let cloudLift = 0;
+let cloudFrame;
+
+function placeCloud() {
+    const host = document.getElementById("fuff-login-cloud");
+    if (!host) return;
+    if (host !== cloud) {
+        cloud = host;
+        cloudLift = 0;
+        if (signInMessage && cloud.shadowRoot) {
+            // Keep the installed companion's celebration pose and use the sheet for its text.
+            const captionStyle = new CSSStyleSheet();
+            captionStyle.replaceSync(".caption {display:none!important}");
+            const root = cloud.shadowRoot;
+            root.adoptedStyleSheets = [...root.adoptedStyleSheets, captionStyle];
+        }
+    }
+
+    const viewportHeight = document.documentElement.clientHeight;
+    const baseBottom = parseFloat(getComputedStyle(cloud).bottom);
+    if (!Number.isFinite(baseBottom)) return;
+    let lift = 0;
+    for (const sheet of [progress, messageStack]) {
+        if (!sheet || sheet.hidden || !sheet.offsetHeight) continue;
+        const sheetBottom = parseFloat(getComputedStyle(sheet).bottom);
+        if (Number.isFinite(sheetBottom)) {
+            lift = Math.max(lift, sheetBottom + sheet.offsetHeight - baseBottom + 18);
+        }
+    }
+    const available = Math.max(0, viewportHeight - baseBottom - cloud.offsetHeight - 8);
+    lift = Math.min(available, Math.ceil(lift));
+    if (lift === cloudLift) return;
+
+    const from = getComputedStyle(cloud).translate;
+    const previousLift = cloudLift;
+    cloudLift = lift;
+    cloudFlight?.cancel();
+    cloud.style.translate = `0 ${-lift}px`;
+    if (reducedMotion.matches || !cloud.offsetHeight) return;
+
+    const frames = [{translate:from === "none" ? "0 0" : from}];
+    if (!lift) {
+        frames.push({translate:`-16px ${-previousLift * .45}px`, offset:.52});
+    } else {
+        frames.push({translate:`-6px ${-lift * .7}px`, offset:.58});
+    }
+    frames.push({translate:cloud.style.translate});
+    cloudFlight = cloud.animate(frames, {duration:lift ? 260 : 340, easing:settle});
+}
+
+function scheduleCloud() {
+    cancelAnimationFrame(cloudFrame);
+    cloudFrame = requestAnimationFrame(placeCloud);
+}
+
+const feedbackSize = new ResizeObserver(scheduleCloud);
+feedbackSize.observe(progress);
+if (messageStack) feedbackSize.observe(messageStack);
+const companionArrival = new MutationObserver(scheduleCloud);
+companionArrival.observe(document.body, {childList:true});
+window.addEventListener("resize", scheduleCloud);
+window.addEventListener("pageshow", scheduleCloud);
+reducedMotion.addEventListener("change", () => {
+    if (reducedMotion.matches) cloudFlight?.cancel();
+    scheduleCloud();
+});
+scheduleCloud();
+
 document.querySelectorAll(".app-message").forEach(card => {
     const button = card.querySelector("[data-dismiss-message]");
     let timer;

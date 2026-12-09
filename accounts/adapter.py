@@ -10,6 +10,14 @@ from .mail import ACTIONS, NOTICES
 
 
 class AccountAdapter(DefaultAccountAdapter):
+    def add_message(self, request, level, message_template=None, message_context=None,
+                    extra_tags="", message=None):
+        if (message_template == "account/messages/logged_in.txt"
+                and "FuffIDAndroid/2" in request.headers.get("User-Agent", "")):
+            message = "Du bist erfolgreich angemeldet."
+            extra_tags = f"{extra_tags} app-signin".strip()
+        super().add_message(request, level, message_template, message_context, extra_tags, message)
+
     def is_open_for_signup(self, request):
         return os.getenv("ACCOUNTS_OPEN_SIGNUP") == "1"
 

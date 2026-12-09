@@ -597,7 +597,7 @@ class AccountTests(TestCase):
             "login": self.user.username, "password": self.password,
         }, follow=True, **headers)
         self.assertContains(result, "Du bist erfolgreich angemeldet.")
-        self.assertContains(result, 'data-message-level="success"')
+        self.assertContains(result, 'data-message-level="success"', count=1)
         self.assertNotContains(self.client.get(reverse("dashboard"), **headers),
                                "Du bist erfolgreich angemeldet.")
 
