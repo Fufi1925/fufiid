@@ -125,3 +125,11 @@ main .partner-signin .login-method-list .method-link {margin:0;border-radius:0;b
 main .partner-signin .login-method-list .method-link+.method-link {border-top:1px solid #343434}
 main .partner-signin .login-method-list .method-link:is(:hover,:active) {background:#292929}
 body:has(.password-visibility[aria-pressed="true"]) #fuff-login-cloud {visibility:hidden}
+
+.partner-consent .verified-app-status {
+    display:grid;justify-items:center;gap:3px;width:fit-content;max-width:100%;
+    margin:12px auto 16px;padding:8px 14px;border:1px solid #554467;border-radius:14px;
+    background:#231c2e;color:#f0e2ff;text-align:center;
+}
+.verified-app-status strong {font-size:14px}
+.verified-app-status span {font-size:12px;color:#d4c3e6}

@@ -189,18 +189,8 @@ public final class AccountActivity extends Activity {
             }
         });
         verifiedCodesRequest = isVerifiedCodesRequest(link);
+        shell.addView(web, new FrameLayout.LayoutParams(-1, -1));
         if (verifiedCodesRequest) {
-            LinearLayout content = column();
-            TextView badge = new TextView(this);
-            badge.setText("✓  Offizielle Fuff-App\nFuff Codes · Vertrauensstatus: bestätigt");
-            badge.setTextColor(0xffe6d5ff);
-            badge.setTextSize(14);
-            badge.setAccessibilityHeading(true);
-            badge.setPadding(dp(18), dp(12), dp(18), dp(12));
-            badge.setBackgroundColor(0xff21192b);
-            content.addView(badge, new LinearLayout.LayoutParams(-1, -2));
-            content.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
-            shell.addView(content, new FrameLayout.LayoutParams(-1, -1));
             web.setWebViewClient(new WebViewClient() {
                 @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest req) {
                     if (!req.isForMainFrame()) return true;
@@ -214,10 +204,12 @@ public final class AccountActivity extends Activity {
 
                 @Override public void onPageFinished(WebView view, String url) {
                     CookieManager.getInstance().flush();
+                    Uri page = Uri.parse(url);
+                    if (url.equals(view.getUrl()) && trusted(page) && "/authorize/".equals(page.getPath())) {
+                        showVerifiedConsentBadge(view);
+                    }
                 }
             });
-        } else {
-            shell.addView(web, new FrameLayout.LayoutParams(-1, -1));
         }
 
     }
@@ -316,6 +308,21 @@ public final class AccountActivity extends Activity {
                     + org.json.JSONObject.quote(label) + ")", null);
         }
     }
+    private void showVerifiedConsentBadge(WebView view) {
+        view.evaluateJavascript("(function(){"
+                + "const sheet=document.querySelector('.consent-panel[data-fuff-codes-consent]');"
+                + "const heading=sheet?.querySelector('.clientmark + h1');"
+                + "if(!heading||sheet.querySelector('.verified-app-status'))return;"
+                + "const status=document.createElement('p');"
+                + "status.className='verified-app-status';"
+                + "const badge=document.createElement('strong');"
+                + "badge.textContent='✓ Offizielle Fuff-App';"
+                + "const description=document.createElement('span');"
+                + "description.textContent='Vertrauensstatus: bestätigt';"
+                + "status.append(badge,description);heading.after(status);"
+                + "})()", null);
+    }
+
     private boolean isVerifiedCodesRequest(Uri uri) {
         String caller = getCallingPackage();
         if (!"id.fuff.authenticator".equals(caller)

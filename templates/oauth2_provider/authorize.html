@@ -2,7 +2,7 @@
 {% block head_title %}Anmeldung freigeben · Fuff ID{% endblock %}
 {% block extra_head %}{% include 'account/hosted_login_style.html' %}{% endblock %}
 {% block content %}
-<section class="consent-panel partner-consent">
+<section class="consent-panel partner-consent"{% if application.client_id == "fuff-codes-android" and not error %} data-fuff-codes-consent{% endif %}>
 {% if error %}<h1>App-Verbindung fehlgeschlagen</h1><p>{{ error.description }}</p>
 {% else %}
 <div class="clientmark">{% if application.apppolicy.icon %}<img alt="" src="{% url 'app_logo' application.client_id %}">{% else %}{{ application.name|first|upper }}{% endif %}</div>
