@@ -142,6 +142,19 @@ public final class AccountActivity extends Activity {
                     }
                     return true;
                 }
+                if (req.isForMainFrame() && req.hasGesture() && "fuffcodes".equals(uri.getScheme())
+                        && "login".equals(uri.getEncodedAuthority()) && "/callback".equals(uri.getEncodedPath())) {
+                    Uri current = w.getUrl() == null ? null : Uri.parse(w.getUrl());
+                    if (trusted(current) && "/fuff-codes/callback/".equals(current.getEncodedPath())
+                            && (!lockedSetting() || unlocked)) {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, uri).setPackage("id.fuff.authenticator"));
+                        } catch (ActivityNotFoundException e) {
+                            showNotice("Fuff Codes ist nicht installiert.");
+                        }
+                    }
+                    return true;
+                }
                 if (trusted(uri)) return false;
                 if (req.isForMainFrame() && ("https".equals(uri.getScheme()) ||
                         ("fuschid".equals(uri.getScheme()) && "login".equals(uri.getHost()) &&

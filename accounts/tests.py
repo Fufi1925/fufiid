@@ -159,6 +159,41 @@ class AccountTests(TestCase):
         self.assertFalse(get_user_model().objects.filter(pk=self.user.pk).exists())
         self.assertEqual(self.client.get("/api/v1/records/", headers=token).status_code, 401)
 
+    def test_fuff_codes_connects_with_pkce_and_minimal_profile(self):
+        client = get_application_model().objects.get(client_id="fuff-codes-android")
+        self.client.force_login(self.user)
+        verifier = secrets.token_urlsafe(48)
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+        params = {
+            "client_id": client.client_id, "redirect_uri": client.redirect_uris,
+            "response_type": "code", "scope": "openid profile", "state": "expected-state",
+            "code_challenge": challenge, "code_challenge_method": "S256",
+        }
+        consent = self.client.get("/authorize/?" + urlencode(params))
+        self.assertContains(consent, "Fuff Codes")
+        fields = {key: value for key, value in consent.context["form"].initial.items() if value is not None}
+        verify = self.client.post("/authorize/", {**fields, "allow": "Authorize"}).url
+        finish = parse_qs(urlsplit(verify).query)["next"][0]
+        self.assertEqual(self.client.post(verify, {"password": self.password, "next": finish}).url, finish)
+        callback = self.client.get(finish)
+        self.assertTrue(callback.url.startswith(client.redirect_uris + "?"))
+        result = parse_qs(urlsplit(callback.url).query)
+        self.assertEqual(result["state"], ["expected-state"])
+        self.assertIn("iss", result)
+        request = {
+            "grant_type": "authorization_code", "code": result["code"][0],
+            "client_id": client.client_id, "redirect_uri": client.redirect_uris, "code_verifier": verifier,
+        }
+        token = self.client.post("/token/", request)
+        self.assertEqual(token.status_code, 200, token.content)
+        profile = self.client.get("/userinfo/", headers={
+            "Authorization": "Bearer " + token.json()["access_token"],
+        }).json()
+        self.assertEqual(profile, {"sub": str(self.user.pk), "preferred_username": self.user.username})
+        bridge = self.client.get(reverse("codes_callback"), {"state": "expected-state", "iss": result["iss"][0]})
+        self.assertContains(bridge, "fuffcodes://login/callback?")
+        self.assertEqual(bridge["Referrer-Policy"], "no-referrer")
+
     def test_oidc_discovery_and_code_exchange(self):
         metadata = self.client.get("/.well-known/openid-configuration").json()
         self.assertEqual(metadata["code_challenge_methods_supported"], ["S256"])

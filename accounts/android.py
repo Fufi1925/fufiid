@@ -7,6 +7,9 @@ from fido2.rpid import verify_rp_id
 from fido2.server import Fido2Server
 
 from django.http import FileResponse, Http404, JsonResponse
+from django.shortcuts import render
+from django.views.decorators.cache import never_cache
+from urllib.parse import urlencode
 from django.views.decorators.http import require_safe
 from django.utils.crypto import salted_hmac
 
@@ -49,7 +52,23 @@ def asset_links(request):
             "namespace": "android_app", "package_name": "id.fuff.account",
             "sha256_cert_fingerprints": [CERTIFICATE],
         },
+    }, {
+        "relation": ["delegate_permission/common.handle_all_urls"],
+        "target": {
+            "namespace": "android_app", "package_name": "id.fuff.authenticator",
+            "sha256_cert_fingerprints": [CERTIFICATE],
+        },
     }], safe=False)
+
+
+@require_safe
+@never_cache
+def codes_callback(request):
+    values = {key: request.GET[key] for key in ("code", "state", "error", "iss") if key in request.GET}
+    uri = "fuffcodes://login/callback?" + urlencode(values)
+    response = render(request, "codes_callback.html", {"return_uri": uri})
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 def update_directory():
