@@ -74,3 +74,53 @@ main .profile-editor .quiet-action:hover,main .filter-form .quiet-action:hover {
 main .account-details a,main .signup-action a,main .signin .reset-link {text-decoration:none;font-weight:650}
 main .account-details a:hover,main .signup-action a:hover,main .signin .reset-link:hover {text-decoration:underline}
 main :is(.mrow,.inline-action,.quiet-action,.method-link):focus-visible {outline:2px solid #f1f1f1;outline-offset:-2px}
+
+.management-heading {margin:8px 0 20px}
+.management-heading p {margin:7px 0 0}
+.management-icon {
+    display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:12px;
+    background:#272727;color:#fafafa;
+}
+.management-heading>.management-icon {margin-bottom:13px;width:50px;height:50px}
+.session-filter {
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
+    padding:4px;background:#1a1a1a;border:1px solid #303030;border-radius:15px;
+}
+.session-filter a {
+    display:grid;place-items:center;min-height:44px;padding:4px;color:#c8c8c8;
+    font-size:14px;font-weight:650;text-align:center;text-decoration:none;border-radius:11px;
+}
+.session-filter a:is(:active,[aria-current]) {background:#3a3a3a;color:#fff}
+.session-entry {margin:0;padding:0}
+.session-entry+.session-entry,.session-actions form+form {border-top:1px solid #303030}
+.session-entry>summary {
+    display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:64px;
+    color:#fafafa;cursor:pointer;margin:0;
+}
+.session-entry>summary::after {display:none}
+.session-entry>summary>.mi {width:17px;height:17px;opacity:.65}
+.session-entry[open]>summary>.mi {transform:rotate(90deg)}
+.session-copy {min-width:0;flex:1}
+.session-copy small,.session-detail small {display:block}
+.session-detail {padding:0 14px 14px;overflow-wrap:anywhere}
+.session-detail p {margin:0 0 10px}
+.session-detail button,.session-actions form,.session-actions button {margin:0;width:100%}
+main .session-actions button.mrow {
+    min-height:59px;justify-content:flex-start;border:0;border-radius:0;text-align:left;background:transparent;
+}
+main .session-actions button.mrow:active,.session-entry>summary:active {background:#252525}
+.session-empty {margin:0;padding:18px}
+.deletion-effects {padding:16px}
+main .deletion-effects h2 {margin:0 0 12px;font-size:16px}
+.deletion-effects ul {margin:0;padding:0}
+.deletion-effects li {display:flex;align-items:center;gap:10px;list-style:none;padding-block:6px}
+.deletion-effects .mi {width:19px;height:19px}
+.deletion-actions {display:grid;gap:8px;margin:16px 0 0}
+.deletion-actions button {margin:0}
+main .deletion-actions .app-button {background:#f3f3f3;color:#121212;border-color:#f3f3f3}
+main button.destructive-action,.app-dialog button.destructive-action {color:#ffb5ad}
+.session-entry>summary:focus-visible,.session-filter a:focus-visible {outline:2px solid #eee;outline-offset:-3px}
+@media (prefers-reduced-motion:no-preference) {
+    .session-entry>summary>.mi {transition:transform 150ms ease-out}
+    .session-entry[open] .session-detail {animation:app-reveal 180ms ease-out both}
+}

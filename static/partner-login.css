@@ -101,3 +101,27 @@ main .partner-methods .mcard {border:1px solid #333;border-radius:14px;backgroun
 main .partner-methods .mcard .mrow {margin:0;border:0;border-radius:0;background:transparent}
 main .partner-methods .mcard .mrow+.mrow {border-top:1px solid #333}
 main .partner-methods .mcard .mrow:is(:hover,:active) {background:#252525}
+
+.login-heading .signin-symbol {margin-bottom:13px}
+.login-heading p {margin:8px 0 0}
+main.narrow .partner-signin form.login-credentials {margin-top:20px}
+.login-credentials .login-field {margin:0 0 12px}
+.login-credentials .login-field input {margin:0}
+.login-password {position:relative}
+main .login-password button.password-visibility {
+    position:absolute;right:4px;top:50%;translate:0 -50%;
+    width:auto;min-height:44px;margin:0;padding:4px 8px;
+    background:transparent;border:0;color:#ddd;font-size:12px;
+}
+main .login-password button.password-visibility[aria-pressed="true"] {background:#323232;color:white}
+.login-password:has(.password-visibility:not([hidden])) input {padding-inline-end:114px}
+main .login-credentials>.inline-action {margin:-5px 0 5px}
+.login-methods {margin-top:14px}
+.login-methods>p {font-size:13px;text-align:center;margin:0 0 9px}
+main .partner-signin .login-method-list {
+    display:block;margin:0;padding:0;border:1px solid #343434;border-radius:12px;background:#191919;
+}
+main .partner-signin .login-method-list .method-link {margin:0;border-radius:0;background:transparent}
+main .partner-signin .login-method-list .method-link+.method-link {border-top:1px solid #343434}
+main .partner-signin .login-method-list .method-link:is(:hover,:active) {background:#292929}
+body:has(.password-visibility[aria-pressed="true"]) #fuff-login-cloud {visibility:hidden}

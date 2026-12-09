@@ -21,7 +21,7 @@ from django.views.decorators.http import require_POST, require_safe
 from oauth2_provider.models import AccessToken, Grant, IDToken, RefreshToken
 from PIL import Image, ImageOps
 
-from .account_overview import connected_apps, mask_email
+from .account_overview import connected_apps, device_label, mask_email
 from .models import AppRecord, DeviceSession, EmailSecondFactor, SecurityEvent, User
 
 
@@ -114,10 +114,18 @@ def dashboard(request, section="uebersicht"):
         device_filter = request.GET.get("filter", "")
         if device_filter not in ("current", "other"):
             device_filter = ""
+        current_key = request.session.session_key
+        other_devices = devices.exclude(key=current_key)
+        if mobile_app:
+            context["has_other_devices"] = other_devices.exists()
         if device_filter == "current":
-            devices = devices.filter(key=request.session.session_key)
+            devices = devices.filter(key=current_key)
         elif device_filter == "other":
-            devices = devices.exclude(key=request.session.session_key)
+            devices = other_devices
+        if mobile_app:
+            devices = list(devices)
+            for device in devices:
+                device.display_label = device_label(device.label)
         context.update(devices=devices, device_filter=device_filter)
     elif section == "apps":
         connections = list(connected_apps(user).values())

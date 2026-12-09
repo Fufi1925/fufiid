@@ -1,30 +1,67 @@
 {% url 'dashboard' as back_url %}{% include 'mobile/back.html' with back_url=back_url only %}
-<h1>Geräte</h1>
-<p>Verwalte die aktiven Sitzungen deines Kontos.</p>
-<nav class="activity-filters" aria-label="Sitzungen filtern">
-  <a href="?"{% if not device_filter %} aria-current="page"{% endif %}>Alle</a>
-  <a href="?filter=current"{% if device_filter == 'current' %} aria-current="page"{% endif %}>Aktuelle Sitzung</a>
-  <a href="?filter=other"{% if device_filter == 'other' %} aria-current="page"{% endif %}>Andere Sitzungen</a>
-</nav>
-<div class="device-list">
-{% for device in devices %}
-  <section class="mcard device-card">
-    <h2>{% if device.key == request.session.session_key %}Aktuelle Sitzung{% else %}Weitere Sitzung{% endif %}</h2>
-    <p>Angemeldet seit {{ device.created|date:"d.m.Y, H:i" }} UTC</p>
-    <details class="device-browser"><summary>Browserdetails</summary><p>{{ device.label }}</p></details>
-    <form action="{% url 'end_device' device.pk %}" method="post">
-      {% csrf_token %}<button type="submit" class="outline" data-pending="Sitzung wird beendet …">{% if device.key == request.session.session_key %}Hier abmelden{% else %}Sitzung beenden{% endif %}</button>
+<section class="session-screen" aria-labelledby="devices-title">
+  <header class="management-heading">
+    <span class="management-icon">{% include 'mobile/icon.html' with name='laptop' %}</span>
+    <h1 id="devices-title">Geräte &amp; Sitzungen</h1>
+    <p>Hier siehst du, wo dein Konto angemeldet ist.</p>
+  </header>
+  <nav class="session-filter" aria-label="Sitzungen filtern">
+    <a href="?"{% if not device_filter %} aria-current="page"{% endif %}>Alle</a>
+    <a href="?filter=current"{% if device_filter == 'current' %} aria-current="page"{% endif %}>Aktuell</a>
+    <a href="?filter=other"{% if device_filter == 'other' %} aria-current="page"{% endif %}>Weitere</a>
+  </nav>
+
+  <h2 class="group-title">Aktive Sitzungen</h2>
+  <div class="mcard session-list">
+  {% for device in devices %}
+    {% with current_key=request.session.session_key %}
+    <details class="session-entry"{% if device_filter == 'current' %} open{% endif %}>
+      <summary>
+        <span class="management-icon">{% include 'mobile/icon.html' with name='laptop' %}</span>
+        <span class="session-copy">
+          <strong>{{ device.display_label }}</strong>
+          <small>{% if device.key == current_key %}Diese Sitzung · {% endif %}Seit <time datetime="{{ device.created|date:'c' }}">{{ device.created|date:"d.m.Y, H:i" }} UTC</time></small>
+        </span>
+        {% include 'mobile/icon.html' with name='chevron-right' %}
+      </summary>
+      <div class="session-detail">
+        <p><strong>Browser und System</strong><small>{{ device.label|default:"Keine Browserdaten verfügbar." }}</small></p>
+        <form action="{% url 'end_device' device.pk %}" method="post">
+          {% csrf_token %}
+          <button type="submit" class="outline destructive-action"
+                  data-confirm-title="Sitzung beenden?"
+                  data-confirm-description="{% if device.key == current_key %}Du wirst auf diesem Gerät abgemeldet.{% else %}Auf diesem Gerät ist danach eine neue Anmeldung nötig.{% endif %}"
+                  data-pending="Sitzung wird beendet …">{% if device.key == current_key %}Hier abmelden{% else %}Sitzung beenden{% endif %}</button>
+        </form>
+      </div>
+    </details>
+    {% endwith %}
+  {% empty %}
+    <p class="session-empty">Für diese Auswahl gibt es keine aktiven Sitzungen.</p>
+  {% endfor %}
+  </div>
+
+  <h2 class="group-title">Zugriff beenden</h2>
+  <div class="mcard session-actions">
+    {% if has_other_devices %}
+    <form method="post" action="{% url 'end_other_devices' %}">
+      {% csrf_token %}
+      <button type="submit" class="mrow outline"
+              data-confirm-title="Andere Sitzungen beenden?"
+              data-confirm-description="Du bleibst in der aktuellen Sitzung angemeldet."
+              data-pending="Andere Sitzungen werden beendet …">
+        {% include 'mobile/icon.html' with name='log-out' %}<span><strong>Andere Sitzungen beenden</strong><small>Diese Sitzung bleibt aktiv</small></span>
+      </button>
     </form>
-  </section>
-{% empty %}<p class="activity-empty">Keine aktiven Sitzungen für diese Auswahl.</p>{% endfor %}
-</div>
-<details class="mcard account-details">
-  <summary>Andere Sitzungen beenden</summary>
-  <p>Du bleibst in der aktuellen Sitzung angemeldet.</p>
-  <form method="post" action="{% url 'end_other_devices' %}">{% csrf_token %}<button type="submit" class="outline" data-pending="Andere Sitzungen werden beendet …">Andere Sitzungen abmelden</button></form>
-</details>
-<details class="mcard account-details">
-  <summary>Überall abmelden</summary>
-  <p>Beendet alle Sitzungen und widerruft den Zugriff verbundener Apps.</p>
-  <form method="post" action="{% url 'end_all' %}">{% csrf_token %}<button type="submit" class="outline" data-pending="Geräte und Apps werden abgemeldet …">Alle Geräte und Apps abmelden</button></form>
-</details>
+    {% endif %}
+    <form method="post" action="{% url 'end_all' %}">
+      {% csrf_token %}
+      <button type="submit" class="mrow outline destructive-action"
+              data-confirm-title="Überall abmelden?"
+              data-confirm-description="Alle Sitzungen enden und verbundene Apps verlieren ihren Zugriff."
+              data-pending="Geräte und Apps werden abgemeldet …">
+        {% include 'mobile/icon.html' with name='shield-check' %}<span><strong>Überall abmelden</strong><small>Geräte und App-Zugriffe</small></span>
+      </button>
+    </form>
+  </div>
+</section>

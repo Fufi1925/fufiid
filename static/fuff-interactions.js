@@ -130,15 +130,19 @@ const acceptDialog = confirmDialog.querySelector("[data-dialog-confirm]");
 let confirmedAction;
 if (typeof confirmDialog.showModal === "function") {
     document.addEventListener("click", event => {
-        const button = event.target.closest('.email-management button[name="action_remove"]');
+        const button = event.target.closest('button[data-confirm-title], .email-management button[name="action_remove"]');
         if (!button || !button.form || event.defaultPrevented) return;
+        const description = button.dataset.confirmDescription || button.form.dataset.emailLabel;
+        if (!description) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         if (busy || confirmDialog.open || !button.form.reportValidity()) return;
-        const label = button.form.dataset.emailLabel;
-        if (!label) return;
-        confirmDialog.querySelector("h2").textContent = "E-Mail-Adresse entfernen?";
-        confirmDialog.querySelector("p").textContent = label;
+        confirmDialog.querySelector("h2").textContent = button.dataset.confirmTitle || "E-Mail-Adresse entfernen?";
+        confirmDialog.querySelector("p").textContent = description;
+        acceptDialog.textContent = button.dataset.confirmTitle
+            ? (button.querySelector("strong") || button).textContent.trim()
+            : "Entfernen";
+        acceptDialog.classList.toggle("destructive-action", button.hasAttribute("data-confirm-title"));
         confirmedAction = button;
         confirmDialog.showModal();
         cancelDialog.focus();

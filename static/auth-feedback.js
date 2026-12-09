@@ -28,3 +28,20 @@ for (const form of document.querySelectorAll("[data-auth-feedback]")) {
         }
     });
 }
+
+
+for (const toggle of document.querySelectorAll("[data-password-visibility]")) {
+    const field = document.getElementById(toggle.getAttribute("aria-controls"));
+    if (!(field instanceof HTMLInputElement)) continue;
+    toggle.hidden = false;
+    toggle.addEventListener("click", () => {
+        const show = field.type === "password";
+        field.type = show ? "text" : "password";
+        toggle.setAttribute("aria-pressed", String(show));
+    });
+    field.form.addEventListener("focusout", event => {
+        if (field.parentElement.contains(event.relatedTarget)) return;
+        field.type = "password";
+        toggle.setAttribute("aria-pressed", "false");
+    });
+}

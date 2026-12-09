@@ -16,17 +16,42 @@
     <p>Bestätige die Anmeldung auf deinem Gerät.</p>
     <button class="primary-action" type="submit" form="mfa_login" id="passkey_login">{% include 'mobile/icon.html' with name='key-round' %}Passkey verwenden</button>
   {% else %}
-    {% if not app_brand %}<div class="signin-symbol">{% include 'mobile/icon.html' with name='lock-keyhole' %}</div>{% endif %}
-    <h1>{% if app_brand %}Bei {{ app_brand.name }} anmelden{% else %}Bei Fuff ID anmelden{% endif %}</h1>
-    {% if app_brand %}<p>Melde dich mit deiner Fuff ID an.</p>{% else %}<p>Öffne dein Konto und verwalte deine Zugriffe.</p>{% endif %}
-    <form data-pending="Anmeldung wird geprüft …" data-auth-feedback data-login-feedback method="post" action="{% url 'account_login' %}">
+    <header class="login-heading">
+      {% if not app_brand %}<div class="signin-symbol">{% include 'mobile/icon.html' with name='lock-keyhole' %}</div>{% endif %}
+      <h1>{% if app_brand %}Bei {{ app_brand.name }} anmelden{% else %}Anmelden{% endif %}</h1>
+      <p>{% if app_brand %}Melde dich mit deiner Fuff ID an.{% else %}Melde dich bei deinem Fuff-ID-Konto an.{% endif %}</p>
+    </header>
+    <form class="login-credentials" data-pending="Anmeldung wird geprüft …" data-auth-feedback data-login-feedback method="post" action="{% url 'account_login' %}">
       {% csrf_token %}{{ redirect_field }}{{ form.non_field_errors }}
-      <label for="{{ form.login.id_for_label }}">E-Mail oder Benutzername</label>{{ form.login }}{{ form.login.errors }}
-      <label for="{{ form.password.id_for_label }}">Passwort</label>{{ form.password }}{{ form.password.errors }}
+      <div class="login-field">
+        <label for="{{ form.login.id_for_label }}">E-Mail oder Benutzername</label>
+        {{ form.login }}{{ form.login.errors }}
+      </div>
+      <div class="login-field">
+        <label for="{{ form.password.id_for_label }}">Passwort</label>
+        <div class="login-password">
+          {{ form.password }}
+          <button type="button" class="password-visibility" data-password-visibility hidden
+                  aria-controls="{{ form.password.id_for_label }}" aria-pressed="false">Passwort anzeigen</button>
+        </div>
+        {{ form.password.errors }}
+      </div>
       <a class="inline-action" href="{% url 'account_reset_password' %}">Passwort vergessen?</a>
       <button type="submit">Anmelden</button>
     </form>
-    {% if PASSKEY_LOGIN_ENABLED or LOGIN_BY_CODE_ENABLED %}<a class="login-alternatives method-link" href="?method=options{% if redirect_field_value %}&amp;next={{ redirect_field_value|urlencode:'' }}{% endif %}">{% include 'mobile/icon.html' with name='key-round' %}<span>Andere Anmeldemethode</span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>{% endif %}
+    {% if PASSKEY_LOGIN_ENABLED or LOGIN_BY_CODE_ENABLED %}
+      <div class="login-methods">
+        <p>Oder anmelden mit</p>
+        <div class="login-method-list login-alternatives">
+          {% if PASSKEY_LOGIN_ENABLED %}
+            <a class="method-link" href="?method=passkey{% if redirect_field_value %}&amp;next={{ redirect_field_value|urlencode:'' }}{% endif %}">{% include 'mobile/icon.html' with name='key-round' %}<span>Passkey</span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>
+          {% endif %}
+          {% if LOGIN_BY_CODE_ENABLED %}
+            <a class="method-link" href="{{ request_login_code_url }}">{% include 'mobile/icon.html' with name='mail' %}<span>E-Mail-Code</span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
     {% if signup_url %}<div class="signin-links login-actions"><span>Neu bei Fuff ID?</span><a class="inline-action" href="{{ signup_url }}">Konto erstellen</a></div>{% endif %}
   {% endif %}
 </div>

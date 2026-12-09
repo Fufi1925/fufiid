@@ -44,7 +44,11 @@ def connected_apps(user):
 
 
 def session_label(request):
-    agent = request.headers.get("User-Agent", "").lower()
+    return device_label(request.headers.get("User-Agent", ""))
+
+
+def device_label(user_agent):
+    agent = user_agent.lower()
     if "fuffidandroid/" in agent:
         return "Fuff ID · Android"
     browser = next((title for marker, title in (
