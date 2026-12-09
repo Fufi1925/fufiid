@@ -40,6 +40,8 @@ final class AppUpdates {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private boolean checking;
     private boolean closed;
+    private boolean manualCheck;
+    private boolean checkFailed;
     private String readyVersion;
     private String readyHash;
     private String shownHash;
@@ -57,6 +59,7 @@ final class AppUpdates {
         worker.execute(() -> {
             String name = null;
             String hash = null;
+            boolean failed = false;
             try {
                 JSONObject info = readMetadata();
                 String release = info.getString("webRelease");
@@ -81,15 +84,28 @@ final class AppUpdates {
                     UpdateFileProvider.apk(activity).delete();
                 }
             } catch (Exception error) {
+                failed = true;
                 Log.w(LOG, "Could not check or prepare app update", error);
             }
             String versionName = name;
             String sha256 = hash;
+            boolean failedCheck = failed;
             activity.runOnUiThread(() -> {
                 if (closed) return;
                 checking = false;
+                checkFailed = failedCheck;
                 readyVersion = versionName;
                 readyHash = sha256;
+                if (manualCheck) {
+                    manualCheck = false;
+                    if (dialog != null) {
+                        CardDialog progress = dialog;
+                        dialog = null;
+                        progress.dismiss();
+                        offerInstallation(true);
+                        return;
+                    }
+                }
                 onUpdateReady.run();
             });
         });
@@ -191,20 +207,29 @@ final class AppUpdates {
         if (closed || dialog != null) return;
         if (readyVersion == null || checking) {
             if (manual) {
-                showCard("App-Updates", checking ? "Fuff ID prüft auf Updates."
-                        : "Zurzeit ist kein Update verfügbar.", "Schließen", null, null);
+                manualCheck = checking;
+                if (checking) {
+                    showCard("Suche nach Updates", "Fuff ID prüft, ob eine neue Version verfügbar ist.",
+                            "Schließen", null, null);
+                } else if (checkFailed) {
+                    showCard("Update-Prüfung fehlgeschlagen", "Prüfe deine Verbindung und versuche es erneut.",
+                            "Schließen", null, null);
+                } else {
+                    showCard("Du bist auf dem neuesten Stand", "Fuff ID ist aktuell.",
+                            "Schließen", null, null);
+                }
             }
             return;
         }
         if (!manual && readyHash.equals(shownHash)) return;
         shownHash = readyHash;
-        showCard("Fuff ID " + readyVersion + " ist bereit",
-                "Das Update wurde geladen. Bestätige die Installation in Android.",
+        showCard("Update bereit",
+                "Fuff ID " + readyVersion + " wurde geladen. Bestätige die Installation in Android.",
                 "Später", "Installieren", this::install);
     }
 
     private void showCard(String title, String message, String cancel, String action, Runnable callback) {
-        CardDialog card = new CardDialog(activity, title, message, cancel, action, callback);
+        CardDialog card = new CardDialog(activity, title, message, cancel, action, callback, true);
         dialog = card;
         card.setOnDismissListener(window -> {
             if (dialog == card) dialog = null;

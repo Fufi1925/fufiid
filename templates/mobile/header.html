@@ -1,5 +1,6 @@
+{% load static %}
 <header class="appbar">
-  {% if section == 'uebersicht' %}{% include 'mobile/icon.html' with name='link' %}{% else %}<span class="appmark" aria-hidden="true">F</span>{% endif %}
-  <div><strong>Fuff ID</strong><small>Account-Manager</small></div>
+  <img class="appbar-brand-mark" src="{% static 'fuff-cloud-mark.svg' %}" width="36" height="36" alt="">
+  <strong class="appbar-wordmark">Fuff <span>ID</span></strong>
   {% if section == 'uebersicht' %}<a href="{% url 'account_activity' %}" aria-label="Kontoaktivität">{% include 'mobile/icon.html' with name='bell' %}</a>{% endif %}
 </header>

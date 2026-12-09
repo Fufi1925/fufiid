@@ -1,0 +1,28 @@
+{% extends "account/base_manage.html" %}
+{% load i18n %}
+{% block head_title %}{% trans "Sign Out" %} · Fuff ID{% endblock %}
+{% block content %}
+  {% url 'account_settings' as back_url %}
+  {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
+  <section class="task-screen account-exit" aria-labelledby="logout-title">
+    {% include 'mobile/back.html' %}
+    <header class="management-heading">
+      <span class="management-icon">{% include 'mobile/icon.html' with name='log-out' %}</span>
+      <h1 id="logout-title">Abmelden</h1>
+      <p>Du meldest dich auf diesem Gerät ab. Andere Sitzungen bleiben aktiv.</p>
+    </header>
+    <form method="post" action="{% url 'account_logout' %}" class="exit-actions">
+      {% csrf_token %}{{ redirect_field }}
+      <a class="app-button app-button-secondary" href="{{ back_url }}">Angemeldet bleiben</a>
+      <button type="submit" class="outline" data-pending="Du wirst abgemeldet …">Auf diesem Gerät abmelden</button>
+    </form>
+  </section>
+  {% else %}
+    <h1>{% trans "Sign Out" %}</h1>
+    <p>{% trans "Are you sure you want to sign out?" %}</p>
+    <form method="post" action="{% url 'account_logout' %}">
+      {% csrf_token %}{{ redirect_field }}
+      <button type="submit">{% trans "Sign Out" %}</button>
+    </form>
+  {% endif %}
+{% endblock %}

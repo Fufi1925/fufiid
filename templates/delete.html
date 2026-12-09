@@ -2,30 +2,26 @@
 {% block head_title %}Konto löschen · Fufi ID{% endblock %}
 {% block content %}
 {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}
-<div class="task-screen deletion-screen">
+<section class="task-screen account-exit" aria-labelledby="delete-title">
   {% url 'account_settings' as back_url %}{% include 'mobile/back.html' %}
   <header class="management-heading">
-    <span class="management-icon">{% include 'mobile/icon.html' with name='user-round' %}</span>
-    <h1>Konto löschen</h1>
-    <p>Die Löschung ist dauerhaft. Dein Konto wird auf allen Geräten abgemeldet.</p>
+    <span class="management-icon">{% include 'mobile/icon.html' with name='trash-2' %}</span>
+    <h1 id="delete-title">Fuff-ID-Konto löschen</h1>
+    <p>Du wirst auf allen Geräten abgemeldet. Die Löschung kann nicht rückgängig gemacht werden.</p>
   </header>
-  <section class="mcard deletion-effects" aria-labelledby="deletion-effects-title">
-    <h2 id="deletion-effects-title">Diese Daten werden gelöscht</h2>
-    <ul>
-      <li>{% include 'mobile/icon.html' with name='user-round' %}Konto und Profil</li>
-      <li>{% include 'mobile/icon.html' with name='key-round' %}Passkeys und Anmeldemethoden</li>
-      <li>{% include 'mobile/icon.html' with name='database' %}Gespeicherte App-Daten</li>
-    </ul>
-  </section>
-  <form method="post" class="deletion-actions">
+  <dl class="exit-effects" aria-label="Folgen der Kontolöschung">
+    <div><dt>Profil und Anmeldemethoden</dt><dd>Dein Profil, deine Passkeys und deine Wiederherstellungscodes werden gelöscht.</dd></div>
+    <div><dt>Verbundene Apps</dt><dd>Die Apps verlieren ihren Fuff-ID-Zugriff. In Fuff ID gespeicherte App-Daten werden gelöscht.</dd></div>
+  </dl>
+  <form method="post" class="exit-actions">
     {% csrf_token %}
     <a class="app-button app-button-secondary" href="{{ back_url }}">Konto behalten</a>
     <button type="submit" class="outline destructive-action"
             data-confirm-title="Konto endgültig löschen?"
-            data-confirm-description="Dein Fuff-ID-Konto und die gespeicherten App-Daten werden dauerhaft gelöscht."
+            data-confirm-description="Dein Profil, deine Anmeldemethoden und deine in Fuff ID gespeicherten App-Daten werden gelöscht."
             data-pending="Konto wird gelöscht …">Konto dauerhaft löschen</button>
   </form>
-</div>
+</section>
 {% else %}
 <a class="account-back" href="{% url 'account_settings' %}">← Zu den Einstellungen</a>
 <h1>Konto löschen</h1>

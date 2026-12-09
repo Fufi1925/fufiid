@@ -137,8 +137,8 @@ public final class AccountActivity extends Activity {
                 }
                 if (trusted(uri) && "/android/check-update/".equals(uri.getPath())) {
                     if (req.isForMainFrame() && req.hasGesture() && (!lockedSetting() || unlocked)) {
-                        updates.offerInstallation(true);
                         updates.check(AccountActivity.this::onWebRelease);
+                        updates.offerInstallation(true);
                     }
                     return true;
                 }
