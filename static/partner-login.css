@@ -54,3 +54,50 @@ main .partner-consent button[name=allow] {background:#fafafa;border:1px solid #f
 .partner-signin :is(a,button,input):focus-visible, .partner-consent :is(button,select):focus-visible {
   outline:2px solid #fff;outline-offset:3px;
 }
+
+/* A disclosure row navigates to the choice screen. Form submissions keep their own visual weight. */
+main :is(.method-link, .partner-signin .method-link) {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:12px;
+  min-height:48px;
+  margin-top:12px;
+  padding:10px 12px;
+  border:0;
+  border-radius:12px;
+  background:#1b1b1b;
+  color:#fafafa;
+  text-decoration:none;
+  font-weight:600;
+}
+main .method-link span {flex:1}
+main .method-link .mi {width:19px;height:19px;flex:none}
+main .method-link .mi:last-child {width:16px;height:16px;opacity:.65}
+main .method-link:is(:hover,:active) {background:#292929;text-decoration:none}
+main .partner-signin a.inline-action {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  color:#e7e7e7;
+  font-size:14px;
+  font-weight:650;
+  text-decoration:none;
+}
+main .partner-signin a.inline-action:is(:hover,:active) {color:white;text-decoration:underline}
+main .partner-signin form .inline-action {margin:-8px 0 6px}
+main .partner-signin .login-actions {
+  justify-content:center;
+  align-items:center;
+  gap:0 8px;
+  margin-top:14px;
+  padding-top:10px;
+  border-top:1px solid #2e2e2e;
+  color:#bdbdbd;
+  font-size:14px;
+}
+main .partner-signin .login-actions a {padding:0;background:transparent}
+main .partner-methods .mcard {border:1px solid #333;border-radius:14px;background:#191919}
+main .partner-methods .mcard .mrow {margin:0;border:0;border-radius:0;background:transparent}
+main .partner-methods .mcard .mrow+.mrow {border-top:1px solid #333}
+main .partner-methods .mcard .mrow:is(:hover,:active) {background:#252525}

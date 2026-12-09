@@ -1,5 +1,6 @@
 {% load i18n %}
 <h1>Einstellungen</h1>
+<p class="screen-intro">Konto, Anmeldung und Zugriff verwalten.</p>
 <a class="mcard identity settings-id" href="{{ profile_url }}">{% if user.avatar %}<img class="portrait" src="{% url 'avatar' %}" alt="">{% else %}<span class="portrait">{{ display_username|first|upper }}</span>{% endif %}<span class="identity-text"><strong>{{ user.get_full_name|default:display_username }}</strong><small>{{ masked_email }}</small></span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>
 <h2 class="group-title">Anmeldung &amp; Schutz</h2>
 <div class="mcard rows prefs">
@@ -34,9 +35,12 @@
 {% include 'mobile/row.html' with href=password_url icon='lock-keyhole' label='Passwort ändern' description='Ein neues Passwort festlegen' %}
 {% url 'mfa_view_recovery_codes' as recovery_url %}
 {% include 'mobile/row.html' with href=recovery_url icon='key-round' label='Wiederherstellungscodes' description='Notfallcodes verwalten' %}
+</div>
+<h2 class="group-title">Sitzung und Konto</h2>
+<div class="mcard rows prefs">
+{% url 'account_logout' as signout %}{% include 'mobile/row.html' with href=signout icon='log-out' label='Abmelden' description='Diese Sitzung beenden' %}
 {% url 'delete_account' as deletion_url %}
 {% include 'mobile/row.html' with href=deletion_url icon='user-round' label='Konto löschen' description='Kontolöschung prüfen' %}
-{% url 'account_logout' as signout %}{% include 'mobile/row.html' with href=signout icon='log-out' label='Abmelden' description='Diese Sitzung beenden' %}
 </div>
 
 {% if 'FuffIDUpdater/1' in request.META.HTTP_USER_AGENT %}

@@ -3,7 +3,8 @@
   {% if user.avatar %}<img class="portrait" src="{% url 'avatar' %}" alt="">{% else %}<span class="portrait">{% include 'mobile/icon.html' with name='user-round' %}</span>{% endif %}
   <span class="identity-text"><strong>{{ display_username }}</strong><small>{{ masked_email }}</small></span><span class="successchip">{% include 'mobile/icon.html' with name='check' %} Angemeldet</span>
 </a>
-<div class="overview-actions">
+<h2 class="group-title">Zugriffe</h2>
+<div class="mcard rows prefs overview-actions">
   {% include 'mobile/row.html' with href=apps_url icon='layout-grid' label='Verbundene Apps' description='App-Berechtigungen ansehen' %}
   {% include 'mobile/row.html' with href=devices_url icon='laptop' label='Geräte' description='Aktive Sitzungen prüfen' %}
 </div>

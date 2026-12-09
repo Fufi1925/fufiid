@@ -54,3 +54,23 @@ main .activity-search-actions :is(button,a) {width:auto;min-height:48px;margin:0
 .activity-empty p {margin:4px 0}
 .activity-empty .activity-chip {margin-top:12px}
 .activity-screen .activity-list li {min-height:64px;overflow-wrap:anywhere}
+
+main .screen-intro {margin:8px 0 20px;font-size:15px}
+main .overview-actions.rows {display:block;margin-top:8px}
+main .overview-actions.rows .mrow {min-height:64px;border:0;border-radius:0;background:transparent}
+main .overview-actions.rows .mrow+.mrow {border-top:1px solid #303030}
+main .overview-actions.rows .mrow:active {background:#232323}
+main .settings-id {margin-top:0}
+main .check-screen .check-heading {text-align:left}
+main .check-heading .signin-symbol {margin-inline:0}
+main .profile-editor {padding:16px;margin-top:0}
+main .profile-editor .profile-fields label {margin-bottom:6px}
+main .profile-editor .profile-fields input {min-height:48px}
+main .profile-editor .quiet-action,
+main .filter-form .quiet-action {
+    padding:0 12px;border-radius:8px;text-decoration:none;font-weight:600;
+}
+main .profile-editor .quiet-action:hover,main .filter-form .quiet-action:hover {background:#242424}
+main .account-details a,main .signup-action a,main .signin .reset-link {text-decoration:none;font-weight:650}
+main .account-details a:hover,main .signup-action a:hover,main .signin .reset-link:hover {text-decoration:underline}
+main :is(.mrow,.inline-action,.quiet-action,.method-link):focus-visible {outline:2px solid #f1f1f1;outline-offset:-2px}

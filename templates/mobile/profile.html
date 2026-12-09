@@ -1,16 +1,18 @@
 {% load static %}
-{% include 'mobile/profile_summary.html' %}
 {% if request.GET.edit == 'name' or request.GET.edit == 'picture' or form.errors %}
-  <form class="mcard editform" data-pending="{% if request.GET.edit == 'picture' %}Bild wird gespeichert …{% else %}Name wird gespeichert …{% endif %}" method="post" enctype="multipart/form-data">
+  {% url 'account_profile' as back_url %}
+  {% include 'mobile/back.html' %}
+  <h1>{% if request.GET.edit == 'picture' %}Profilbild ändern{% else %}Name bearbeiten{% endif %}</h1>
+  <p class="screen-intro">{% if request.GET.edit == 'picture' %}Wähle ein Bild für dein Fuff-ID-Profil.{% else %}So erscheint dein Name in deinem Profil.{% endif %}</p>
+  <form class="mcard editform profile-editor" data-pending="{% if request.GET.edit == 'picture' %}Bild wird gespeichert …{% else %}Name wird gespeichert …{% endif %}" method="post" enctype="multipart/form-data">
     {% csrf_token %}{{ form.non_field_errors }}
     {% if request.GET.edit == 'picture' %}
-      <h2>Profilbild ändern</h2>
       <img class="profile-portrait" data-avatar-preview alt="Vorschau" hidden>
       {{ form.picture.as_field_group }}
       <small>Bis 250 KiB und 4 Megapixel.</small>
       <p class="avatar-feedback" data-avatar-status role="status"></p>
     {% else %}
-      <h2>Name bearbeiten</h2>{{ form.first_name.as_field_group }}{{ form.last_name.as_field_group }}
+      <div class="profile-fields">{{ form.first_name.as_field_group }}{{ form.last_name.as_field_group }}</div>
     {% endif %}
     <button type="submit">{% if request.GET.edit == 'picture' %}Profilbild speichern{% else %}Name speichern{% endif %}</button>
     <a class="quiet-action" href="{% url 'account_profile' %}">Abbrechen</a>
@@ -20,7 +22,8 @@
       <form method="post" action="{% url 'remove_avatar' %}">{% csrf_token %}<button class="outline" type="submit" data-pending="Bild wird entfernt …">Profilbild entfernen</button></form>
     </details>
   {% endif %}
-{% endif %}
+{% else %}
+{% include 'mobile/profile_summary.html' %}
 <section class="profile-details" aria-labelledby="profile-details-title">
   <h2 id="profile-details-title" class="group-title">Kontodaten</h2>
   <dl class="mcard profile-facts profile-detail-list">
@@ -39,4 +42,5 @@
   </div>
   <p data-copy-status role="status"></p>
 </section>
+{% endif %}
 <script defer src="{% static 'fuff-mobile.js' %}"></script>

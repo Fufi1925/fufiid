@@ -16,16 +16,18 @@
     <p>Bestätige die Anmeldung auf deinem Gerät.</p>
     <button class="primary-action" type="submit" form="mfa_login" id="passkey_login">{% include 'mobile/icon.html' with name='key-round' %}Passkey verwenden</button>
   {% else %}
+    {% if not app_brand %}<div class="signin-symbol">{% include 'mobile/icon.html' with name='lock-keyhole' %}</div>{% endif %}
     <h1>{% if app_brand %}Bei {{ app_brand.name }} anmelden{% else %}Bei Fuff ID anmelden{% endif %}</h1>
-    {% if app_brand %}<p>Melde dich mit deiner Fuff ID an.</p>{% endif %}
+    {% if app_brand %}<p>Melde dich mit deiner Fuff ID an.</p>{% else %}<p>Öffne dein Konto und verwalte deine Zugriffe.</p>{% endif %}
     <form data-pending="Anmeldung wird geprüft …" data-auth-feedback data-login-feedback method="post" action="{% url 'account_login' %}">
       {% csrf_token %}{{ redirect_field }}{{ form.non_field_errors }}
       <label for="{{ form.login.id_for_label }}">E-Mail oder Benutzername</label>{{ form.login }}{{ form.login.errors }}
       <label for="{{ form.password.id_for_label }}">Passwort</label>{{ form.password }}{{ form.password.errors }}
+      <a class="inline-action" href="{% url 'account_reset_password' %}">Passwort vergessen?</a>
       <button type="submit">Anmelden</button>
     </form>
-    {% if PASSKEY_LOGIN_ENABLED or LOGIN_BY_CODE_ENABLED %}<a class="login-alternatives app-button-secondary" href="?method=options{% if redirect_field_value %}&amp;next={{ redirect_field_value|urlencode:'' }}{% endif %}">{% include 'mobile/icon.html' with name='key-round' %}Andere Methode{% include 'mobile/icon.html' with name='chevron-right' %}</a>{% endif %}
-    <div class="signin-links login-actions"><a href="{% url 'account_reset_password' %}">Passwort vergessen?</a>{% if signup_url %}<a href="{{ signup_url }}">Konto erstellen</a>{% endif %}</div>
+    {% if PASSKEY_LOGIN_ENABLED or LOGIN_BY_CODE_ENABLED %}<a class="login-alternatives method-link" href="?method=options{% if redirect_field_value %}&amp;next={{ redirect_field_value|urlencode:'' }}{% endif %}">{% include 'mobile/icon.html' with name='key-round' %}<span>Andere Anmeldemethode</span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>{% endif %}
+    {% if signup_url %}<div class="signin-links login-actions"><span>Neu bei Fuff ID?</span><a class="inline-action" href="{{ signup_url }}">Konto erstellen</a></div>{% endif %}
   {% endif %}
 </div>
 {% endif %}

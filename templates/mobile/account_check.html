@@ -18,9 +18,9 @@
     <header class="check-heading">
       <div class="signin-symbol">{% include 'mobile/icon.html' with name='shield-check' %}</div>
       <h1>Sicherheitscheck</h1>
-      <p>Sieh, wie dein Konto geschützt ist. Tippe auf einen Bereich, um ihn zu prüfen oder zu ändern.</p>
+      <p>Prüfe deine Anmeldemethoden und aktiven Sitzungen.</p>
     </header>
-    <h2>Anmeldung</h2>
+    <h2 class="group-title">Anmeldung</h2>
     <div class="mcard rows prefs">
       {% url 'account_email' as email_url %}
       {% if email_verified %}{% include 'mobile/row.html' with href=email_url icon='mail' label='E-Mail-Adresse' description='Bestätigt' %}
@@ -32,7 +32,7 @@
       {% if totp or email_factor %}{% include 'mobile/row.html' with href=factor_url icon='shield-check' label='Zwei-Faktor-Anmeldung' description='Aktiv' %}
       {% else %}{% include 'mobile/row.html' with href=factor_url icon='shield-check' label='Zwei-Faktor-Anmeldung' description='Nicht aktiv' %}{% endif %}
     </div>
-    <h2>Konto und Geräte</h2>
+    <h2 class="group-title">Konto und Geräte</h2>
     <div class="mcard rows prefs">
       {% if recovery %}{% url 'mfa_view_recovery_codes' as recovery_url %}{% include 'mobile/row.html' with href=recovery_url icon='lock-keyhole' label='Wiederherstellung' description='Codes eingerichtet' %}
       {% else %}{% url 'mfa_view_recovery_codes' as recovery_url %}{% include 'mobile/row.html' with href=recovery_url icon='lock-keyhole' label='Wiederherstellung' description='Keine Codes eingerichtet' %}{% endif %}

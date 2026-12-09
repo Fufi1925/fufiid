@@ -1,6 +1,6 @@
 {% extends "account/base_entrance.html" %}
 {% load i18n %}
-{% block extra_head %}{{ block.super }}{% if '/freigabe/' in redirect_field_value %}{% include 'account/hosted_login_style.html' %}{% endif %}{% endblock %}
+{% block extra_head %}{{ block.super }}{% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT or '/freigabe/' in redirect_field_value %}{% include 'account/hosted_login_style.html' %}{% endif %}{% endblock %}
 {% block main_class %}{% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT %}reauth-page{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
 {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT or '/freigabe/' in redirect_field_value %}
@@ -14,7 +14,7 @@
 {% block reauthenticate_content %}{% endblock %}
 {% if 'FuffIDAndroid/2' in request.META.HTTP_USER_AGENT or '/freigabe/' in redirect_field_value %}
   {% if reauthentication_alternatives or '/freigabe/' in redirect_field_value %}
-  <a class="app-button app-button-secondary" href="{% url 'mobile_confirmation_methods' %}{% if redirect_field_value %}?next={{ redirect_field_value|urlencode:'' }}{% endif %}">Andere Methode</a>
+  <a class="method-link" href="{% url 'mobile_confirmation_methods' %}{% if redirect_field_value %}?next={{ redirect_field_value|urlencode:'' }}{% endif %}">{% include 'mobile/icon.html' with name='key-round' %}<span>Andere Methode wählen</span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>
   {% endif %}
 </section>
 {% else %}

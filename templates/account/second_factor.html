@@ -9,7 +9,7 @@
     <p>Wähle deine Bestätigungsmethode.</p>
     <div class="mcard rows prefs">
     {% for key, label in methods %}
-      <a class="mrow" href="?method={{ key }}">{{ label }}</a>
+      <a class="mrow" href="?method={{ key }}">{% include 'mobile/icon.html' with name='key-round' %}<span><strong>{{ label }}</strong></span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>
     {% endfor %}
     </div>
   {% elif method_label %}
@@ -26,7 +26,7 @@
       <input id="id_second_code" name="code" autocomplete="one-time-code" inputmode="{% if method == 'recovery_codes' %}text{% else %}numeric{% endif %}" enterkeyhint="done" autocapitalize="off" spellcheck="false" maxlength="64" required>
       <button type="submit" data-pending="Code wird geprüft …">Bestätigen</button>
     </form>
-    {% if methods|length > 1 %}<a class="app-button app-button-secondary" href="?options">Andere Methode</a>{% endif %}
+    {% if methods|length > 1 %}<a class="method-link" href="?options">{% include 'mobile/icon.html' with name='key-round' %}<span>Andere Methode wählen</span>{% include 'mobile/icon.html' with name='chevron-right' %}</a>{% endif %}
   {% else %}
     <p>Gerade ist keine Bestätigungsmethode verfügbar.</p>
     {% if methods %}<a href="?options">Verfügbare Methoden ansehen</a>{% endif %}
