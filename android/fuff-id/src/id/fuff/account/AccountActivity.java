@@ -48,6 +48,7 @@ public final class AccountActivity extends Activity {
     private Onboarding onboarding;
     private boolean inForeground;
     private boolean refreshWeb;
+    private boolean verifiedCodesRequest;
     private FrameLayout shell;
     private View startup;
     private String start;
@@ -187,7 +188,37 @@ public final class AccountActivity extends Activity {
                 return true;
             }
         });
-        shell.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        verifiedCodesRequest = isVerifiedCodesRequest(link);
+        if (verifiedCodesRequest) {
+            LinearLayout content = column();
+            TextView badge = new TextView(this);
+            badge.setText("✓  Offizielle Fuff-App\nFuff Codes · Vertrauensstatus: bestätigt");
+            badge.setTextColor(0xffe6d5ff);
+            badge.setTextSize(14);
+            badge.setAccessibilityHeading(true);
+            badge.setPadding(dp(18), dp(12), dp(18), dp(12));
+            badge.setBackgroundColor(0xff21192b);
+            content.addView(badge, new LinearLayout.LayoutParams(-1, -2));
+            content.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
+            shell.addView(content, new FrameLayout.LayoutParams(-1, -1));
+            web.setWebViewClient(new WebViewClient() {
+                @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest req) {
+                    if (!req.isForMainFrame()) return true;
+                    Uri uri = req.getUrl();
+                    if (!trusted(uri)) return true;
+                    if (!"/fuff-codes/callback/".equals(uri.getEncodedPath())) return false;
+                    setResult(RESULT_OK, new Intent().setData(uri));
+                    finish();
+                    return true;
+                }
+
+                @Override public void onPageFinished(WebView view, String url) {
+                    CookieManager.getInstance().flush();
+                }
+            });
+        } else {
+            shell.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        }
 
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -285,6 +316,18 @@ public final class AccountActivity extends Activity {
                     + org.json.JSONObject.quote(label) + ")", null);
         }
     }
+    private boolean isVerifiedCodesRequest(Uri uri) {
+        String caller = getCallingPackage();
+        if (!"id.fuff.authenticator".equals(caller)
+                || getPackageManager().checkSignatures(getPackageName(), caller)
+                        != android.content.pm.PackageManager.SIGNATURE_MATCH
+                || !trusted(uri) || !"/authorize/".equals(uri.getEncodedPath())) return false;
+        return uri.getQueryParameters("client_id").equals(Collections.singletonList("fuff-codes-android"))
+                && uri.getQueryParameters("redirect_uri").equals(Collections.singletonList(ROOT + "/fuff-codes/callback/"))
+                && uri.getQueryParameters("response_type").equals(Collections.singletonList("code"))
+                && uri.getQueryParameters("code_challenge_method").equals(Collections.singletonList("S256"));
+    }
+
     private boolean trusted(Uri uri) {
         return uri != null && "https".equals(uri.getScheme()) && HOST.equals(uri.getEncodedAuthority());
     }
@@ -293,7 +336,7 @@ public final class AccountActivity extends Activity {
         setContentView(shell);
         if (!started) {
             started = true;
-            if (!lockedSetting() && ValueAnimator.areAnimatorsEnabled()
+            if (!verifiedCodesRequest && !lockedSetting() && ValueAnimator.areAnimatorsEnabled()
                     && !getPreferences(MODE_PRIVATE).getBoolean(FUFFEL_DISABLED, false)) showStartup();
             web.loadUrl(start);
         } else {
@@ -324,6 +367,7 @@ public final class AccountActivity extends Activity {
     }
 
     private void offerUpdate() {
+        if (verifiedCodesRequest) return;
         if (!inForeground || onboarding.isShowing(web) || showingLockSettings || (lockedSetting() && !unlocked)
                 || profileImagePicker != null || pinSignal != null) return;
         Uri page = web.getUrl() == null ? Uri.parse(start) : Uri.parse(web.getUrl());
@@ -776,7 +820,9 @@ public final class AccountActivity extends Activity {
         pinSignal = null;
         if (request != null) request.cancel();
         stopFingerprint();
-        shell.removeView(web);
+        if (web.getParent() instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) web.getParent()).removeView(web);
+        }
         web.destroy();
         super.onDestroy();
     }
